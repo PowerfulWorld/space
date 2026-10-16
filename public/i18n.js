@@ -258,18 +258,10 @@ class I18nManager {
   }
 
   detectLocale() {
-    const nav = (navigator.language || navigator.userLanguage || 'ru').toLowerCase();
-    if (nav.startsWith('ru') || nav.startsWith('be') || nav.startsWith('uk') || nav.startsWith('kz')) return 'ru';
-    if (nav.startsWith('zh')) return 'zh';
-    if (nav.startsWith('es')) return 'es';
     return 'en';
   }
 
   detectCurrency() {
-    if (this.currentLocale === 'ru') return 'RUB';
-    if (this.currentLocale === 'zh') return 'USD';
-    const nav = (navigator.language || '').toLowerCase();
-    if (nav.includes('es') || nav.includes('de') || nav.includes('fr') || nav.includes('it')) return 'EUR';
     return 'USD';
   }
 

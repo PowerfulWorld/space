@@ -88,8 +88,10 @@ class Particle {
       // Floating damage number
       ctx.font = this.isCrit ? '900 19px "Orbitron", sans-serif' : '700 13px "Orbitron", sans-serif';
       ctx.fillStyle = this.color;
-      ctx.shadowColor = this.color;
-      ctx.shadowBlur = this.isCrit ? 14 : 6;
+      if (!CanvasRenderer.isMobileOptimized) {
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = this.isCrit ? 14 : 6;
+      }
       ctx.textAlign = 'center';
       ctx.fillText(this.text, this.x, this.y);
     } else if (this.isDebris) {
@@ -97,8 +99,10 @@ class Particle {
       ctx.translate(this.x, this.y);
       ctx.rotate(this.rotation);
       ctx.fillStyle = this.color;
-      ctx.shadowColor = this.color;
-      ctx.shadowBlur = 8;
+      if (!CanvasRenderer.isMobileOptimized) {
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 8;
+      }
       ctx.beginPath();
       ctx.moveTo(-this.radius, -this.radius);
       ctx.lineTo(this.radius, -this.radius * 0.5);
@@ -108,8 +112,10 @@ class Particle {
       ctx.fill();
     } else {
       ctx.fillStyle = this.color;
-      ctx.shadowColor = this.color;
-      ctx.shadowBlur = this.radius * 2.2;
+      if (!CanvasRenderer.isMobileOptimized) {
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = this.radius * 2.2;
+      }
       ctx.beginPath();
       ctx.arc(this.x, this.y, Math.max(0.8, this.radius * this.alpha), 0, Math.PI * 2);
       ctx.fill();
@@ -248,17 +254,27 @@ class CanvasRenderer {
     this.ctx = canvas.getContext('2d');
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Mobile / Tablet thermal optimization
+    this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      ('ontouchstart' in window && window.innerWidth <= 1024);
+    CanvasRenderer.isMobileOptimized = this.isMobile;
+
+    // Clamp DPR to avoid 3x pixel inflation on mobile (1080x2400 is already extremely dense)
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.25)
+      : Math.min(window.devicePixelRatio || 1, 1.75);
 
     this.camera = new Camera();
-    this.particles = new ParticlePool(2500);
+    // 800 particles on mobile, 2000 on desktop
+    this.particles = new ParticlePool(this.isMobile ? 800 : 2000);
 
     // Hit-stop freeze frame timer
     this.hitStopTimer = 0;
 
     // Feature Toggles (managed via SettingsManager)
-    this.enableBloom = true;
-    this.enableScanlines = true;
+    this.enableBloom = !this.isMobile;
+    this.enableScanlines = false; // Scanlines handled via GPU CSS overlay
     this.enableDynamicLighting = true;
     this.showFps = true;
     this.shakeMultiplier = 1.0;
@@ -286,8 +302,9 @@ class CanvasRenderer {
   resize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.canvas.width = this.width * this.dpr;
-    this.canvas.height = this.height * this.dpr;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transform before scaling
     this.ctx.scale(this.dpr, this.dpr);
   }
 
@@ -396,13 +413,24 @@ class CanvasRenderer {
 
     const colors = secCfg.nebulaColors;
 
-    // Draw Volumetric Radial Nebulae
+    // Draw Volumetric Radial Nebulae (with Frustum Culling)
     ctx.globalCompositeOperation = 'lighter';
+    const zoom = this.camera.zoom || 1;
+    const viewHalfW = (this.width / zoom) * 0.6;
+    const viewHalfH = (this.height / zoom) * 0.6;
+    const minX = this.camera.x - viewHalfW;
+    const maxX = this.camera.x + viewHalfW;
+    const minY = this.camera.y - viewHalfH;
+    const maxY = this.camera.y + viewHalfH;
+
     this.nebulaClouds.forEach((c, idx) => {
       const pulse = 1 + Math.sin(c.pulsePhase) * 0.18;
       const r = c.radius * pulse;
-      const col = colors[idx % colors.length];
 
+      // Skip clouds outside camera view
+      if (c.x + r < minX || c.x - r > maxX || c.y + r < minY || c.y - r > maxY) return;
+
+      const col = colors[idx % colors.length];
       const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
       grad.addColorStop(0, col);
       grad.addColorStop(0.5, col.replace(/[\d\.]+\)$/, '0.05)'));
@@ -495,14 +523,31 @@ class CanvasRenderer {
     ctx.restore();
   }
 
-  // Dynamic Lighting Illumination on Arena Floor
+  // Dynamic Lighting Illumination on Arena Floor (with Frustum Culling & Mobile Cap)
   renderDynamicLights(lights) {
-    if (!this.enableDynamicLighting) return;
+    if (!this.enableDynamicLighting || !lights.length) return;
     const ctx = this.ctx;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    lights.forEach((light) => {
+    const zoom = this.camera.zoom || 1;
+    const viewHalfW = (this.width / zoom) * 0.55;
+    const viewHalfH = (this.height / zoom) * 0.55;
+    const minX = this.camera.x - viewHalfW;
+    const maxX = this.camera.x + viewHalfW;
+    const minY = this.camera.y - viewHalfH;
+    const maxY = this.camera.y + viewHalfH;
+
+    const maxLights = this.isMobile ? 8 : 20;
+    let renderedCount = 0;
+
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
+      if (light.x + light.radius < minX || light.x - light.radius > maxX ||
+          light.y + light.radius < minY || light.y - light.radius > maxY) {
+        continue;
+      }
+
       const grad = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
       grad.addColorStop(0, light.color);
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -511,7 +556,10 @@ class CanvasRenderer {
       ctx.beginPath();
       ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
       ctx.fill();
-    });
+
+      renderedCount++;
+      if (renderedCount >= maxLights) break;
+    }
 
     ctx.restore();
   }
@@ -578,7 +626,11 @@ class CanvasRenderer {
     const drawColor = isFlashing ? '#ffffff' : (isFrozen ? '#a0e8ff' : enemy.color);
 
     ctx.shadowColor = drawColor;
-    ctx.shadowBlur = isFlashing ? 26 : (enemy.isBoss ? 30 : 14);
+    if (this.isMobile) {
+      ctx.shadowBlur = isFlashing ? 12 : (enemy.isBoss ? 20 : 0);
+    } else {
+      ctx.shadowBlur = isFlashing ? 26 : (enemy.isBoss ? 30 : 12);
+    }
     ctx.lineWidth = enemy.isBoss ? 4.5 : 2.5;
     ctx.strokeStyle = drawColor;
     ctx.fillStyle = isFrozen ? 'rgba(0, 200, 255, 0.4)' : 'rgba(12, 14, 28, 0.9)';
@@ -1349,8 +1401,10 @@ class CanvasRenderer {
     } else if (b.isBeam) {
       ctx.strokeStyle = b.color;
       ctx.lineWidth = b.radius * 2;
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 18;
+      if (!this.isMobile) {
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 18;
+      }
       ctx.beginPath();
       const len = b.length || 32;
       const angle = Math.atan2(b.vy, b.vx);
@@ -1359,15 +1413,18 @@ class CanvasRenderer {
       ctx.stroke();
     } else {
       ctx.fillStyle = b.color;
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = b.radius * 3;
+      if (!this.isMobile) {
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = b.radius * 3;
+      }
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
 
+      // Sharp glowing white core
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.4), 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.45), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -1501,20 +1558,17 @@ class CanvasRenderer {
       this.lastFpsUpdate = now;
     }
 
-    if (this.enableScanlines) {
+    // Mobile / Desktop optimized scanline & vignette:
+    // Scanlines are rendered via GPU CSS overlay (.scanlines-overlay).
+    // Vignette drawn only when bloom/effects enabled on desktop
+    if (this.enableScanlines && !this.isMobile) {
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
-      for (let y = 0; y < this.height; y += 3) {
-        ctx.fillRect(0, y, this.width, 1);
-      }
-
-      // Vignette
       const grad = ctx.createRadialGradient(
         this.width / 2, this.height / 2, this.width * 0.35,
         this.width / 2, this.height / 2, this.width * 0.75
       );
       grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      grad.addColorStop(1, 'rgba(3, 4, 12, 0.65)');
+      grad.addColorStop(1, 'rgba(3, 4, 12, 0.5)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, this.width, this.height);
       ctx.restore();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Hardware-Accelerated CRT Scanlines Overlay -->
+  <div class="scanlines-overlay"></div>
+
   <!-- Cinematic Splash & Loading Launch Screen -->
   <div id="splashLoadingScreen" class="splash-screen">
     <div class="splash-bg" style="background-image: url('assets/cover.jpg');"></div>
@@ -43,14 +46,14 @@
         </div>
 
         <div id="splashTelemetry" class="splash-telemetry-log">
-          ИНИЦИАЛИЗАЦИЯ КВАНТОВОГО ЯДРА v2.088...
+          INITIALIZING QUANTUM CORE v2.088...
         </div>
       </div>
 
       <!-- Launch Action Trigger (Reveals when loaded) -->
       <button id="splashLaunchBtn" class="splash-launch-btn hidden" aria-label="Start Game">
         <span class="launch-icon">⚡</span>
-        <span class="launch-text" data-i18n="tapToLaunch">НАЖМИТЕ ДЛЯ СТАРТА</span>
+        <span class="launch-text" data-i18n="tapToLaunch">ENGAGE SYSTEMS</span>
         <span class="launch-icon">⚡</span>
       </button>
 
@@ -68,12 +71,12 @@
       </div>
       <div class="rotate-arrow">↻</div>
     </div>
-    <h2 class="rotate-title" data-i18n="rotateTitle">ПОВЕРНИТЕ УСТРОЙСТВО</h2>
+    <h2 class="rotate-title" data-i18n="rotateTitle">ROTATE DEVICE</h2>
     <div class="rotate-desc" data-i18n="rotateDesc">
-      Пожалуйста, поверните смартфон или планшет горизонтально.
+      Please rotate your smartphone or tablet to landscape orientation.
     </div>
     <div class="rotate-sub">
-      PLEASE ROTATE YOUR DEVICE TO LANDSCAPE MODE
+      OPTIMIZED FOR WIDESCREEN COMBAT FLIGHT
     </div>
   </div>
 
@@ -109,7 +112,7 @@
 
     <!-- Boss Warning Siren Banner -->
     <div id="bossAlert" class="hidden">
-      <div id="bossAlertTitle">⚠️ ТРЕВОГА • ПРИБЛИЖАЕТСЯ БОСС ⚠️</div>
+      <div id="bossAlertTitle">⚠️ WARNING • BOSS APPROACHING ⚠️</div>
       <div id="bossAlertName">GIGA-BEHEMOTH PRIME</div>
       <div id="bossAlertSub">SURVIVE AT ALL COSTS</div>
     </div>
@@ -161,17 +164,17 @@
         <div class="lang-selector-container">
           <span style="font-size: 13px;">🌐</span>
           <select id="langSelector" class="lang-select">
+            <option value="en" selected>🇺🇸 English</option>
             <option value="ru">🇷🇺 Русский</option>
-            <option value="en">🇺🇸 English</option>
             <option value="es">🇪🇸 Español</option>
             <option value="zh">🇨🇳 中文</option>
           </select>
         </div>
         <div class="menu-top-actions">
-          <button id="btnStartAriaTour" class="secondary-btn aria-tour-btn" title="A.R.I.A. Голосовой ассистент">
-            🎙️ ГОЛОСОВОЙ ГИД A.R.I.A.
+          <button id="btnStartAriaTour" class="secondary-btn aria-tour-btn" title="A.R.I.A. Voice Assistant">
+            🎙️ A.R.I.A. VOICE GUIDE
           </button>
-          <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Полноэкранный режим" data-i18n="btnFullscreen">
+          <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Fullscreen Mode" data-i18n="btnFullscreen">
             ⛶
           </button>
         </div>
@@ -194,22 +197,22 @@
           <!-- Sector Selection Strip -->
           <div class="sector-select-box">
             <div class="sector-select-header">
-              <span class="sector-select-label">🌌 СЕКТОР ГАЛАКТИКИ:</span>
-              <span id="activeSectorBadge" class="sector-active-badge">СЕКТОР I</span>
+              <span class="sector-select-label">🌌 GALAXY SECTOR:</span>
+              <span id="activeSectorBadge" class="sector-active-badge">SECTOR I</span>
             </div>
             <select id="sectorSelector" class="lang-select sector-dropdown">
-              <option value="sector_nexus">🏙️ Сектор I: Неоновый Нексус (Кибер-Ядро)</option>
-              <option value="sector_bio_void">🧬 Сектор II: Био-Бездна Сциллы (Органический Рой)</option>
-              <option value="sector_singularity">🕳️ Сектор III: Горизонт Событий (Сингулярность)</option>
-              <option value="sector_solar_flare">☀️ Сектор IV: Солнечный Шторм (Плазма)</option>
-              <option value="sector_absolute_zero">❄️ Сектор V: Абсолютный Ноль (Крио-Стазис)</option>
+              <option value="sector_nexus">🏙️ Sector I: Neon Nexus (Cyber Core)</option>
+              <option value="sector_bio_void">🧬 Sector II: Bio-Void Scylla (Organic Swarm)</option>
+              <option value="sector_singularity">🕳️ Sector III: Event Horizon (Singularity)</option>
+              <option value="sector_solar_flare">☀️ Sector IV: Solar Tempest (Plasma Storm)</option>
+              <option value="sector_absolute_zero">❄️ Sector V: Absolute Zero (Cryo Stasis)</option>
             </select>
           </div>
 
           <!-- Primary Action Buttons -->
           <div class="menu-primary-actions">
-            <button class="start-btn hangar-accent-btn" id="btnOpenHangar" data-i18n="selectStarfighter">🚀 АНГАР ЗВЕЗДОЛЕТОВ</button>
-            <button class="secondary-btn quick-launch-btn" id="btnQuickLaunch" data-i18n="quickLaunch">⚡ БЫСТРЫЙ СТАРТ</button>
+            <button class="start-btn hangar-accent-btn" id="btnOpenHangar" data-i18n="selectStarfighter">🚀 COMBAT HANGAR</button>
+            <button class="secondary-btn quick-launch-btn" id="btnQuickLaunch" data-i18n="quickLaunch">⚡ QUICK SORTIE</button>
           </div>
         </div>
 
@@ -217,23 +220,23 @@
         <div class="menu-col-right">
           <div class="menu-hub-grid">
             <button class="secondary-btn hub-nav-btn academy-btn" id="btnOpenAcademy">
-              <span class="hub-icon">🎓</span> <span>АКАДЕМИЯ ПИЛОТОВ</span>
+              <span class="hub-icon">🎓</span> <span>PILOT ACADEMY</span>
             </button>
             <button class="secondary-btn hub-nav-btn ach-btn relative-badge-btn" id="btnOpenAchievements">
-              <span class="hub-icon">🏆</span> <span class="btn-text">ДОСТИЖЕНИЯ И ИВЕНТЫ</span>
+              <span class="hub-icon">🏆</span> <span class="btn-text">RANKS & BADGES</span>
               <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
             </button>
             <button class="secondary-btn hub-nav-btn shop-btn" id="btnOpenShop" data-i18n="cyberShop">
-              <span class="hub-icon">🛒</span> <span>КИБЕР-МАГАЗИН</span>
+              <span class="hub-icon">🛒</span> <span>CYBER STORE</span>
             </button>
             <button class="secondary-btn hub-nav-btn leader-btn" id="btnOpenLeaderboard" data-i18n="leaderboard">
-              <span class="hub-icon">🥇</span> <span>ЗАЛ СЛАВЫ</span>
+              <span class="hub-icon">🥇</span> <span>HALL OF FAME</span>
             </button>
             <button class="secondary-btn hub-nav-btn guide-btn" id="btnHowToPlay" data-i18n="synergiesGuide">
-              <span class="hub-icon">🧬</span> <span>СИНЕРГИИ И ГАЙД</span>
+              <span class="hub-icon">🧬</span> <span>SYNERGIES & GUIDE</span>
             </button>
             <button class="secondary-btn hub-nav-btn settings-btn" id="btnOpenSettings" data-i18n="settings">
-              <span class="hub-icon">⚙️</span> <span>НАСТРОЙКИ</span>
+              <span class="hub-icon">⚙️</span> <span>FLIGHT SETTINGS</span>
             </button>
           </div>
         </div>
@@ -241,8 +244,8 @@
 
       <!-- Footer Bar with Pilot Account & Cloud Sync Status -->
       <div class="menu-footer-bar">
-        <button class="secondary-btn account-pill-btn" id="btnOpenAccount" data-i18n="pilotAccount">👤 АККАУНТ ПИЛОТА</button>
-        <div id="cloudSyncStatus" class="menu-status-pill">⚪ ГОСТЕВОЙ РЕЖИМ</div>
+        <button class="secondary-btn account-pill-btn" id="btnOpenAccount" data-i18n="pilotAccount">👤 PILOT PROFILE</button>
+        <div id="cloudSyncStatus" class="menu-status-pill">⚪ GUEST PILOT</div>
       </div>
     </div>
   </div>

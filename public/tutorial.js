@@ -112,24 +112,24 @@ class PilotAcademy {
     modal.className = 'modal-overlay hidden';
     modal.style.zIndex = '9999';
     modal.innerHTML = `
-      <div class="modal-content" style="max-width: 680px; border-color: var(--neon-cyan); box-shadow: 0 0 35px rgba(0, 243, 255, 0.45);">
-        <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
-          <span style="font-size: 24px;">🎓</span>
+      <div class="modal-content academy-modal-box" style="max-width: 580px; border-color: var(--neon-cyan); box-shadow: 0 0 35px rgba(0, 243, 255, 0.45);">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
+          <span style="font-size: 22px;">🎓</span>
           <span class="splash-badge" style="margin-bottom: 0;">ACADEMY PROTOCOL // LEVEL 1 CADET</span>
         </div>
-        <h2 id="academyStepTitle" class="game-title" style="font-size: 24px; line-height: 1.2; margin-bottom: 4px; color: #ffffff;">НАЗВАНИЕ ЭТАПА</h2>
-        <div id="academyStepSub" class="game-subtitle" style="color: var(--neon-cyan); margin-bottom: 14px;">ПОДЗАГОЛОВОК</div>
+        <h2 id="academyStepTitle" class="game-title" style="font-size: 22px; line-height: 1.2; margin-bottom: 4px; color: #ffffff;">STAGE TITLE</h2>
+        <div id="academyStepSub" class="game-subtitle" style="color: var(--neon-cyan); margin-bottom: 10px; font-size: 11px;">SUBTITLE</div>
         
-        <div id="academyStepDesc" style="font-size: 15px; line-height: 1.6; color: #e0e8ff; background: rgba(0, 243, 255, 0.06); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 8px; padding: 16px 20px; text-align: left; margin-bottom: 18px;">
-          Описание задания
+        <div id="academyStepDesc" style="font-size: 14px; line-height: 1.5; color: #e0e8ff; background: rgba(0, 243, 255, 0.06); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 8px; padding: 12px 16px; text-align: left; margin-bottom: 14px;">
+          Mission description
         </div>
 
-        <div id="academyObjectiveBox" style="font-family: 'Orbitron', sans-serif; font-size: 13px; color: var(--neon-gold); margin-bottom: 16px; font-weight: 700; display: none;">
-          🎯 ЦЕЛЬ: <span id="academyObjectiveText">Облететь маяки (0/3)</span>
+        <div id="academyObjectiveBox" style="font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--neon-gold); margin-bottom: 12px; font-weight: 700; display: none;">
+          🎯 OBJECTIVE: <span id="academyObjectiveText">Maneuver through beacons (0/3)</span>
         </div>
 
         <div class="menu-options" style="margin-top: 0;">
-          <button id="academyActionBtn" class="start-btn" style="padding: 12px 36px; font-size: 15px;">ПОНЯТНО, В БОЙ</button>
+          <button id="academyActionBtn" class="start-btn" style="padding: 10px 32px; font-size: 14px;">ENGAGE MISSION</button>
         </div>
       </div>
     `;
@@ -140,9 +140,9 @@ class PilotAcademy {
     hudBanner.id = 'academyHudBanner';
     hudBanner.className = 'academy-hud-banner hidden';
     hudBanner.innerHTML = `
-      <div class="hud-banner-badge">🎓 ОБУЧЕНИЕ: ЭТАП <span id="academyHudStepNum">1</span></div>
-      <div id="academyHudTaskTitle" class="hud-banner-task">ЗАДАНИЕ</div>
-      <div id="academyHudTaskObjective" class="hud-banner-sub">ЦЕЛЬ: 0/3</div>
+      <div class="hud-banner-badge">🎓 CADET PROTOCOL • STAGE <span id="academyHudStepNum">1</span></div>
+      <div id="academyHudTaskTitle" class="hud-banner-task">MISSION</div>
+      <div id="academyHudTaskObjective" class="hud-banner-sub">OBJECTIVE: 0/3</div>
     `;
     document.body.appendChild(hudBanner);
 
@@ -183,17 +183,32 @@ class PilotAcademy {
     const step = this.steps[stepIndex];
     if (!step) return;
 
+    if (this.game.hideTouchControls) {
+      this.game.hideTouchControls();
+    }
+
     const modal = document.getElementById('academyTutorialModal');
     const titleEl = document.getElementById('academyStepTitle');
     const subEl = document.getElementById('academyStepSub');
     const descEl = document.getElementById('academyStepDesc');
     const btnEl = document.getElementById('academyActionBtn');
-    const isEn = window.i18n && window.i18n.currentLocale === 'en';
 
-    titleEl.textContent = isEn ? step.titleEn : step.title;
-    subEl.textContent = isEn ? step.subEn : step.sub;
-    descEl.textContent = isEn ? step.descEn : step.desc;
-    btnEl.textContent = isEn ? (step.btnTextEn || 'CONTINUE') : (step.btnText || 'ПРОДОЛЖИТЬ');
+    // Default to English as requested
+    titleEl.textContent = step.titleEn || step.title;
+    subEl.textContent = step.subEn || step.sub;
+
+    let desc = step.descEn || step.desc;
+    if (this.game.isTouchDevice) {
+      if (step.id === 'navigation') {
+        desc = 'Use the left virtual touch joystick to maneuver. Fly through 3 holographic navigation beacons.';
+      } else if (step.id === 'dash') {
+        desc = 'Tap the [⚡ DASH] button on the right. Dash grants 0.35s total invulnerability and clears clingers. Dash through the laser barrier!';
+      } else if (step.id === 'overdrive') {
+        desc = 'When the bottom-left gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
+      }
+    }
+    descEl.textContent = desc;
+    btnEl.textContent = step.btnTextEn || 'CONTINUE';
 
     modal.classList.remove('hidden');
     this.game.state = 'paused';
@@ -204,6 +219,10 @@ class PilotAcademy {
     modal.classList.add('hidden');
     this.game.state = 'playing';
     this.game.lastTime = performance.now();
+
+    if (this.game.showTouchControls) {
+      this.game.showTouchControls();
+    }
 
     const step = this.steps[this.currentStep];
     if (step && step.action) {
@@ -247,7 +266,8 @@ class PilotAcademy {
       { x: center, y: center + 300, radius: 45, reached: false, label: 'GAMMA' }
     ];
     this.activeWaypointIndex = 0;
-    this.updateHudTask('НАВИГАЦИЯ [WASD]', 'Облететь маяки (0/3)');
+    const moveHint = this.game.isTouchDevice ? 'JOYSTICK' : 'WASD';
+    this.updateHudTask(`THRUSTERS [${moveHint}]`, 'Reach beacons (0/3)');
   }
 
   // Stage 2: Laser Barrier Dash
@@ -266,7 +286,8 @@ class PilotAcademy {
       completed: false
     };
 
-    this.updateHudTask('ФАЗОВЫЙ РЫВОК [ПРОБЕЛ / DASH]', 'Преодолейте барьер рывком');
+    const dashHint = this.game.isTouchDevice ? '⚡ DASH' : 'SPACE';
+    this.updateHudTask(`TACTICAL DASH [${dashHint}]`, 'Dash through barrier');
   }
 
   // Stage 3: Combat drones & Radar
@@ -295,7 +316,7 @@ class PilotAcademy {
     });
 
     this.targetCountTotal = 8;
-    this.updateHudTask('ОГОНЬ И РАДАР', `Уничтожьте мишени (0/${this.targetCountTotal})`);
+    this.updateHudTask('RADAR & AUTO-FIRE', `Destroy targets (0/${this.targetCountTotal})`);
   }
 
   // Stage 4: Upgrade & Synergies
@@ -319,7 +340,8 @@ class PilotAcademy {
     this.dummyTitan.radius = 42;
     this.game.enemies = [this.dummyTitan];
 
-    this.updateHudTask('АКТИВИРУЙТЕ OVERDRIVE [E]', 'Уничтожьте титана в режиме Overdrive');
+    const odHint = this.game.isTouchDevice ? '🔥 OVER' : 'E';
+    this.updateHudTask(`ACTIVATE OVERDRIVE [${odHint}]`, 'Destroy Titan in Overdrive');
   }
 
   // Stage 6: Graduation
@@ -346,10 +368,14 @@ class PilotAcademy {
     const startMenu = document.getElementById('startMenu');
     if (startMenu) startMenu.classList.remove('hidden');
 
+    if (this.game.hideTouchControls) {
+      this.game.hideTouchControls();
+    }
+
     // Update Pilot badge in menu
     const badge = document.getElementById('cloudSyncStatus');
     if (badge) {
-      badge.innerHTML = '🟢 <strong>ЛИЦЕНЗИЯ ПИЛОТА АКТИВНА</strong> • ДОСТУП К ГАЛАКТИКЕ ОТКРЫТ';
+      badge.innerHTML = '🟢 <strong>PILOT LICENSE CERTIFIED</strong> • GALAXY CLEARANCE GRANTED';
       badge.style.color = '#00ff66';
     }
   }
@@ -371,7 +397,8 @@ class PilotAcademy {
           this.activeWaypointIndex++;
           if (window.soundEngine) window.soundEngine.playGemPickup();
 
-          this.updateHudTask('НАВИГАЦИЯ [WASD]', `Облететь маяки (${this.activeWaypointIndex}/3)`);
+          const moveHint = this.game.isTouchDevice ? 'JOYSTICK' : 'WASD';
+          this.updateHudTask(`THRUSTERS [${moveHint}]`, `Reach beacons (${this.activeWaypointIndex}/3)`);
 
           if (this.activeWaypointIndex >= this.waypoints.length) {
             // Completed Step 1!
@@ -395,7 +422,7 @@ class PilotAcademy {
     if (this.currentStep === 3) {
       const remaining = this.game.enemies.length;
       const killed = this.targetCountTotal - remaining;
-      this.updateHudTask('ОГОНЬ И РАДАР', `Уничтожьте мишени (${killed}/${this.targetCountTotal})`);
+      this.updateHudTask('RADAR & AUTO-FIRE', `Destroy targets (${killed}/${this.targetCountTotal})`);
 
       if (remaining === 0) {
         this.currentStep = 4;

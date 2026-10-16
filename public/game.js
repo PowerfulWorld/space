@@ -314,30 +314,59 @@ class NeonOverdrive {
     window.addEventListener('touchend', endTouchJoystick, { passive: true });
     window.addEventListener('touchcancel', endTouchJoystick, { passive: true });
 
-    // Touch Action Buttons
+    // Touch Action Buttons (Dash, Overdrive, Pause)
     const touchDash = document.getElementById('touchDashBtn');
     if (touchDash) {
-      touchDash.addEventListener('touchstart', (e) => {
+      const handleDash = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         this.triggerPlayerDash();
-      });
+      };
+      touchDash.addEventListener('touchstart', handleDash, { passive: false });
+      touchDash.addEventListener('click', handleDash);
     }
 
     const touchOverdrive = document.getElementById('touchOverdriveBtn');
     if (touchOverdrive) {
-      touchOverdrive.addEventListener('touchstart', (e) => {
+      const handleOverdrive = (e) => {
         e.preventDefault();
-        this.triggerOverdrive();
-      });
+        e.stopPropagation();
+        if (this.player.overdrive >= this.player.maxOverdrive) {
+          this.triggerOverdrive();
+        } else {
+          if (navigator.vibrate) try { navigator.vibrate(20); } catch (err) {}
+          touchOverdrive.classList.add('shake');
+          setTimeout(() => touchOverdrive.classList.remove('shake'), 250);
+        }
+      };
+      touchOverdrive.addEventListener('touchstart', handleOverdrive, { passive: false });
+      touchOverdrive.addEventListener('click', handleOverdrive);
     }
 
     const touchPause = document.getElementById('touchPauseBtn');
     if (touchPause) {
-      touchPause.addEventListener('touchstart', (e) => {
+      const handlePause = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         this.togglePause();
-      });
+      };
+      touchPause.addEventListener('touchstart', handlePause, { passive: false });
+      touchPause.addEventListener('click', handlePause);
     }
+
+    // App visibility lifecycle listener (saves battery and pauses on background)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (this.state === 'playing') {
+          this.togglePause();
+        }
+        if (window.soundEngine) window.soundEngine.stopMusic();
+      } else {
+        if (window.soundEngine && this.state === 'playing') {
+          window.soundEngine.startMusic();
+        }
+      }
+    });
   }
 
   initGamepads() {
@@ -433,19 +462,30 @@ class NeonOverdrive {
     document.getElementById('highScoreInputModal').classList.add('hidden');
 
     // Show Mobile Touch Controls if on touch-capable device
+    this.showTouchControls();
+  }
+
+  showTouchControls() {
     if (this.isTouchDevice) {
       const tc = document.getElementById('touchControls');
       if (tc) tc.classList.remove('hidden');
     }
   }
 
+  hideTouchControls() {
+    const tc = document.getElementById('touchControls');
+    if (tc) tc.classList.add('hidden');
+  }
+
   togglePause() {
     if (this.state === 'playing') {
       this.state = 'paused';
+      this.hideTouchControls();
       document.getElementById('pauseMenu').classList.remove('hidden');
       this.renderPauseDetails();
     } else if (this.state === 'paused') {
       this.state = 'playing';
+      this.showTouchControls();
       document.getElementById('pauseMenu').classList.add('hidden');
       this.lastTime = performance.now();
     }
@@ -453,7 +493,17 @@ class NeonOverdrive {
 
   triggerPlayerDash() {
     if (this.state !== 'playing') return;
-    if (this.player.isDashing || this.player.dashCooldownTimer > 0) return;
+    if (this.player.isDashing || this.player.dashCooldownTimer > 0) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(12); } catch (e) {}
+      }
+      const touchDash = document.getElementById('touchDashBtn');
+      if (touchDash) {
+        touchDash.classList.add('shake');
+        setTimeout(() => touchDash.classList.remove('shake'), 200);
+      }
+      return;
+    }
 
     this.player.isDashing = true;
     this.player.dashTimer = this.player.dashDuration;
@@ -578,7 +628,15 @@ class NeonOverdrive {
   gameLoop(now) {
     requestAnimationFrame((t) => this.gameLoop(t));
 
-    const dt = Math.min((now - this.lastTime) / 1000, 0.08);
+    if (!this.lastFrameTime) this.lastFrameTime = now;
+    const elapsed = now - this.lastFrameTime;
+
+    // Strict 60 FPS cap (16.6ms per frame) to prevent 120Hz overheating on devices like Samsung S21 FE
+    const minFrameInterval = 16.0;
+    if (elapsed < minFrameInterval) return;
+
+    const dt = Math.min(elapsed / 1000, 0.08);
+    this.lastFrameTime = now - (elapsed % minFrameInterval);
     this.lastTime = now;
 
     this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
@@ -1581,6 +1639,7 @@ class NeonOverdrive {
     if (window.soundEngine) window.soundEngine.playLevelUp();
 
     this.state = 'levelup';
+    this.hideTouchControls();
     const modal = document.getElementById('levelUpModal');
     modal.classList.remove('hidden');
 
@@ -1613,6 +1672,7 @@ class NeonOverdrive {
         this.applyUpgrade(choice);
         modal.classList.add('hidden');
         this.state = 'playing';
+        this.showTouchControls();
         this.lastTime = performance.now();
       });
 
@@ -2115,6 +2175,33 @@ class NeonOverdrive {
     const killsEl = document.getElementById('hudKills');
     if (timeEl) timeEl.textContent = this.formatTime(this.gameTime);
     if (killsEl) killsEl.textContent = `${this.kills} KILLS`;
+
+    // Dynamic Touch Buttons Feedback (for Mobile / Tablet)
+    const touchOd = document.getElementById('touchOverdriveBtn');
+    if (touchOd) {
+      if (p.isOverdrive) {
+        touchOd.className = 'touch-action-btn active';
+        touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">ACTIVE</span>`;
+      } else if (p.overdrive >= p.maxOverdrive) {
+        touchOd.className = 'touch-action-btn ready pulse-gold';
+        touchOd.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
+      } else {
+        touchOd.className = 'touch-action-btn charging';
+        touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">${Math.floor(odPct)}%</span>`;
+      }
+    }
+
+    const touchDash = document.getElementById('touchDashBtn');
+    if (touchDash) {
+      if (p.dashCooldownTimer > 0) {
+        touchDash.classList.add('cooling');
+        const sec = p.dashCooldownTimer.toFixed(1);
+        touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">${sec}s</span>`;
+      } else {
+        touchDash.classList.remove('cooling');
+        touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">DASH</span>`;
+      }
+    }
 
     this.renderInventoryHUD();
   }
