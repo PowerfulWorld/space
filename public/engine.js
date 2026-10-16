@@ -141,6 +141,14 @@ class ParticlePool {
     return null;
   }
 
+  getActiveTextCount() {
+    let count = 0;
+    for (let i = 0; i < this.pool.length; i++) {
+      if (this.pool[i].active && this.pool[i].text) count++;
+    }
+    return count;
+  }
+
   spawnBurst(x, y, count, color, speed = 260, life = 0.6, radius = 3.5, includeDebris = true) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -633,10 +641,7 @@ class CanvasRenderer {
 
     if (enemy.isBoss) {
       ctx.shadowColor = drawColor;
-      ctx.shadowBlur = 24;
-    } else if (isFlashing) {
-      ctx.shadowColor = '#ffffff';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 20;
     } else {
       ctx.shadowBlur = 0;
     }
@@ -1380,17 +1385,31 @@ class CanvasRenderer {
     ctx.restore();
   }
 
-  // Draw Projectiles
+  // Draw Projectiles (single fallback)
   renderBullet(b) {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    this._drawSingleBullet(ctx, b);
+    ctx.restore();
+  }
 
+  // High-performance batched bullet rendering: 1 save/restore, 1 blend mode switch
+  renderBullets(bullets) {
+    if (!bullets || bullets.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bullets.length; i++) {
+      this._drawSingleBullet(ctx, bullets[i]);
+    }
+    ctx.restore();
+  }
+
+  _drawSingleBullet(ctx, b) {
     if (b.isAcidSpore) {
-      // Bubbling Corrosive Acid Spore Globe
+      // Bubbling Corrosive Acid Spore Globe (no slow shadowBlur)
       ctx.fillStyle = '#39ff14';
-      ctx.shadowColor = '#39ff14';
-      ctx.shadowBlur = 20;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1403,9 +1422,9 @@ class CanvasRenderer {
 
       // Outer bio-mist ring
       ctx.strokeStyle = 'rgba(57, 255, 20, 0.6)';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 1.5, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.radius * 1.4, 0, Math.PI * 2);
       ctx.stroke();
     } else if (b.isBeam) {
       ctx.strokeStyle = b.color;
@@ -1428,7 +1447,6 @@ class CanvasRenderer {
       ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.45), 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
   }
 
   // Draw Shockwaves

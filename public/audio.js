@@ -38,6 +38,18 @@ class SoundEngine {
     // Pickup combo pitch tracker
     this.gemComboPitch = 0;
     this.lastGemTime = 0;
+
+    // SFX Throttles & Buffer Caches for High-Density Combat
+    this.lastLaserTime = 0;
+    this.lastMissileTime = 0;
+    this.lastExplosionTime = 0;
+    this.lastTeslaTime = 0;
+    this.lastBladeTime = 0;
+    this.lastPickupAudioTime = 0;
+
+    this.smallExplosionBuffer = null;
+    this.largeExplosionBuffer = null;
+    this.bladeSliceBuffer = null;
   }
 
   init() {
@@ -68,6 +80,37 @@ class SoundEngine {
     this.sfxGain.connect(this.masterGain);
     this.masterGain.connect(this.analyser);
     this.analyser.connect(this.ctx.destination);
+
+    this.initNoiseBuffers();
+  }
+
+  initNoiseBuffers() {
+    if (!this.ctx) return;
+    const sr = this.ctx.sampleRate;
+
+    // Small explosion noise buffer (0.22s)
+    const smallLen = Math.floor(sr * 0.22);
+    this.smallExplosionBuffer = this.ctx.createBuffer(1, smallLen, sr);
+    const sData = this.smallExplosionBuffer.getChannelData(0);
+    for (let i = 0; i < smallLen; i++) {
+      sData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (smallLen * 0.3));
+    }
+
+    // Large explosion noise buffer (0.45s)
+    const largeLen = Math.floor(sr * 0.45);
+    this.largeExplosionBuffer = this.ctx.createBuffer(1, largeLen, sr);
+    const lData = this.largeExplosionBuffer.getChannelData(0);
+    for (let i = 0; i < largeLen; i++) {
+      lData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (largeLen * 0.3));
+    }
+
+    // Blade slice noise buffer (0.12s)
+    const sliceLen = Math.floor(sr * 0.12);
+    this.bladeSliceBuffer = this.ctx.createBuffer(1, sliceLen, sr);
+    const slData = this.bladeSliceBuffer.getChannelData(0);
+    for (let i = 0; i < sliceLen; i++) {
+      slData[i] = (Math.random() * 2 - 1) * Math.sin((i / sliceLen) * Math.PI);
+    }
   }
 
   ensureContext() {
@@ -349,6 +392,9 @@ class SoundEngine {
 
   playLaser(isHighRate = false) {
     if (!this.ctx || this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastLaserTime < (isHighRate ? 25 : 45)) return;
+    this.lastLaserTime = now;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
@@ -375,6 +421,9 @@ class SoundEngine {
 
   playMissileLaunch() {
     if (!this.ctx || this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastMissileTime < 60) return;
+    this.lastMissileTime = now;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
@@ -397,6 +446,9 @@ class SoundEngine {
 
   playExplosion(isLarge = false) {
     if (!this.ctx || this.isMuted) return;
+    const now = performance.now();
+    if (!isLarge && now - this.lastExplosionTime < 45) return;
+    this.lastExplosionTime = now;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
@@ -417,35 +469,34 @@ class SoundEngine {
     osc.start(t);
     osc.stop(t + dur);
 
-    // Noise crunch
-    const bufferSize = this.ctx.sampleRate * dur;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+    // Reusable noise crunch buffer (zero allocation!)
+    const buffer = isLarge ? this.largeExplosionBuffer : this.smallExplosionBuffer;
+    if (buffer) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(isLarge ? 1100 : 700, t);
+      filter.frequency.exponentialRampToValueAtTime(120, t + dur);
+
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(isLarge ? 0.4 : 0.25, t);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(this.sfxGain);
+
+      noise.start(t);
     }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(isLarge ? 1100 : 700, t);
-    filter.frequency.exponentialRampToValueAtTime(120, t + dur);
-
-    const noiseGain = this.ctx.createGain();
-    noiseGain.gain.setValueAtTime(isLarge ? 0.4 : 0.25, t);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(this.sfxGain);
-
-    noise.start(t);
   }
 
   playTeslaArc() {
     if (!this.ctx || this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastTeslaTime < 45) return;
+    this.lastTeslaTime = now;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
@@ -470,35 +521,34 @@ class SoundEngine {
 
   playBladeSlice() {
     if (!this.ctx || this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastBladeTime < 50) return;
+    this.lastBladeTime = now;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
-    const bufferSize = this.ctx.sampleRate * 0.12;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+    const buffer = this.bladeSliceBuffer;
+    if (buffer) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1200, t);
+      filter.frequency.linearRampToValueAtTime(3400, t + 0.06);
+      filter.frequency.linearRampToValueAtTime(800, t + 0.12);
+      filter.Q.setValueAtTime(3.5, t);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+
+      source.start(t);
     }
-
-    const source = this.ctx.createBufferSource();
-    source.buffer = buffer;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1200, t);
-    filter.frequency.linearRampToValueAtTime(3400, t + 0.06);
-    filter.frequency.linearRampToValueAtTime(800, t + 0.12);
-    filter.Q.setValueAtTime(3.5, t);
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.3, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.sfxGain);
-
-    source.start(t);
   }
 
   playCryoFreeze() {
@@ -548,7 +598,6 @@ class SoundEngine {
 
   playGemPickup() {
     if (!this.ctx || this.isMuted) return;
-    this.ensureContext();
 
     const now = performance.now();
     if (now - this.lastGemTime < 450) {
@@ -557,6 +606,11 @@ class SoundEngine {
       this.gemComboPitch = 0;
     }
     this.lastGemTime = now;
+
+    // Throttle audio node creation to max 28 per second to prevent audio scheduler overload
+    if (now - this.lastPickupAudioTime < 35) return;
+    this.lastPickupAudioTime = now;
+    this.ensureContext();
 
     // Pentatonic scale chime: D5, E5, G5, A5, C6, D6, E6, G6
     const freqs = [587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98];

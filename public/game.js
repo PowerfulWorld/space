@@ -78,9 +78,42 @@ class NeonOverdrive {
     this.initInputs();
     this.initGamepads();
     this.setupInitialLoadout();
+    this.initSpatialGrid();
 
     // Start requestAnimationFrame loop
     requestAnimationFrame((t) => this.gameLoop(t));
+  }
+
+  initSpatialGrid() {
+    this.gridCellSize = 170;
+    this.gridCols = Math.ceil(this.arenaSize / this.gridCellSize);
+    this.gridRows = Math.ceil(this.arenaSize / this.gridCellSize);
+    const totalCells = this.gridCols * this.gridRows;
+    this.enemyGrid = new Array(totalCells);
+    for (let i = 0; i < totalCells; i++) {
+      this.enemyGrid[i] = [];
+    }
+  }
+
+  rebuildEnemyGrid() {
+    if (!this.enemyGrid) return;
+    const totalCells = this.enemyGrid.length;
+    for (let i = 0; i < totalCells; i++) {
+      this.enemyGrid[i].length = 0;
+    }
+
+    const cellSize = this.gridCellSize;
+    const cols = this.gridCols;
+    const rows = this.gridRows;
+    const enemies = this.enemies;
+    const len = enemies.length;
+
+    for (let i = 0; i < len; i++) {
+      const e = enemies[i];
+      const cx = Math.max(0, Math.min(cols - 1, (e.x / cellSize) | 0));
+      const cy = Math.max(0, Math.min(rows - 1, (e.y / cellSize) | 0));
+      this.enemyGrid[cy * cols + cx].push(e);
+    }
   }
 
   detectDeviceProfile() {
@@ -685,6 +718,7 @@ class NeonOverdrive {
     }
 
     this.updatePlayer(dt);
+    this.rebuildEnemyGrid();
     this.updateWeapons(dt);
     this.updateProjectiles(dt);
     this.updateEnemies(dt);
@@ -999,13 +1033,16 @@ class NeonOverdrive {
 
     while (chainsLeft > 0) {
       let closest = null;
-      let closestDist = Infinity;
+      let closestDistSq = Infinity;
 
-      for (let enemy of candidates) {
+      for (let i = 0; i < candidates.length; i++) {
+        const enemy = candidates[i];
         if (struckSet.has(enemy)) continue;
-        const d = Math.hypot(enemy.x - currentX, enemy.y - currentY);
-        if (d < closestDist) {
-          closestDist = d;
+        const dx = enemy.x - currentX;
+        const dy = enemy.y - currentY;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < closestDistSq) {
+          closestDistSq = dSq;
           closest = enemy;
         }
       }
@@ -1018,7 +1055,7 @@ class NeonOverdrive {
       this.damageEnemy(closest, dmg, isCrit, weapon.id);
       closest.stunTimer = 0.25;
 
-      this.renderer.particles.spawnBurst(closest.x, closest.y, 8, '#00e1ff', 180, 0.3);
+      this.renderer.particles.spawnBurst(closest.x, closest.y, 6, '#00e1ff', 180, 0.3);
 
       currentX = closest.x;
       currentY = closest.y;
@@ -1050,9 +1087,14 @@ class NeonOverdrive {
     const candidates = this.getEnemiesInRange(p.x, p.y, stats.range);
 
     if (stats.deflectsBullets) {
+      const rangeSq = stats.range * stats.range;
       for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
         const b = this.enemyBullets[i];
-        if (Math.hypot(b.x - p.x, b.y - p.y) < stats.range) {
+        const bdx = b.x - p.x;
+        if (bdx > stats.range || bdx < -stats.range) continue;
+        const bdy = b.y - p.y;
+        if (bdy > stats.range || bdy < -stats.range) continue;
+        if (bdx * bdx + bdy * bdy < rangeSq) {
           this.renderer.particles.spawnBurst(b.x, b.y, 6, '#00ffff', 180, 0.2);
           this.enemyBullets.splice(i, 1);
         }
@@ -1060,7 +1102,8 @@ class NeonOverdrive {
     }
 
     let hitAny = false;
-    for (let enemy of candidates) {
+    for (let i = 0; i < candidates.length; i++) {
+      const enemy = candidates[i];
       const angleToEnemy = Math.atan2(enemy.y - p.y, enemy.x - p.x);
       let diff = Math.abs(angleToEnemy - p.angle);
       if (diff > Math.PI) diff = Math.PI * 2 - diff;
@@ -1071,11 +1114,11 @@ class NeonOverdrive {
         const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
         this.damageEnemy(enemy, dmg, isCrit, weapon.id);
         enemy.applyKnockback(Math.cos(angleToEnemy) * 350, Math.sin(angleToEnemy) * 350);
-        this.renderer.particles.spawnBurst(enemy.x, enemy.y, 8, weapon.isEvolved ? '#00ffff' : '#ff00aa', 220, 0.3);
+        this.renderer.particles.spawnBurst(enemy.x, enemy.y, 6, weapon.isEvolved ? '#00ffff' : '#ff00aa', 220, 0.3);
       }
     }
 
-    this.renderer.particles.spawnBurst(p.x, p.y, 14, weapon.isEvolved ? '#00ffff' : '#ff00aa', 240, 0.25);
+    this.renderer.particles.spawnBurst(p.x, p.y, 10, weapon.isEvolved ? '#00ffff' : '#ff00aa', 240, 0.25);
     if (window.soundEngine) window.soundEngine.playBladeSlice();
   }
 
@@ -1089,32 +1132,44 @@ class NeonOverdrive {
 
     const count = stats.count;
     const radius = stats.radius;
+    const enemies = this.enemies;
+    const eLen = enemies.length;
 
     for (let i = 0; i < count; i++) {
       const a = weapon.orbitAngle + (i * Math.PI * 2) / count;
       const ox = p.x + Math.cos(a) * radius;
       const oy = p.y + Math.sin(a) * radius;
 
-      this.renderer.particles.spawn(ox, oy, 0, 0, weapon.isEvolved ? 7 : 4, weapon.isEvolved ? '#00ffea' : '#bd00ff', 0.15);
+      this.renderer.particles.spawn(ox, oy, 0, 0, weapon.isEvolved ? 6 : 4, weapon.isEvolved ? '#00ffea' : '#bd00ff', 0.15);
 
       if (stats.pullForce) {
-        for (let enemy of this.enemies) {
+        for (let j = 0; j < eLen; j++) {
+          const enemy = enemies[j];
           const edx = ox - enemy.x;
+          if (edx > 140 || edx < -140) continue;
           const edy = oy - enemy.y;
-          const edist = Math.hypot(edx, edy);
-          if (edist < 140 && edist > 10) {
+          if (edy > 140 || edy < -140) continue;
+          const edistSq = edx * edx + edy * edy;
+          if (edistSq < 19600 && edistSq > 100) {
+            const edist = Math.sqrt(edistSq);
             enemy.applyKnockback((edx / edist) * stats.pullForce, (edy / edist) * stats.pullForce);
           }
         }
       }
 
       if (weapon.lastHitTimer <= 0) {
-        for (let enemy of this.enemies) {
-          if (Math.hypot(enemy.x - ox, enemy.y - oy) < enemy.radius + 18) {
+        for (let j = 0; j < eLen; j++) {
+          const enemy = enemies[j];
+          const maxR = enemy.radius + 18;
+          const edx = enemy.x - ox;
+          if (edx > maxR || edx < -maxR) continue;
+          const edy = enemy.y - oy;
+          if (edy > maxR || edy < -maxR) continue;
+          if (edx * edx + edy * edy < maxR * maxR) {
             const isCrit = Math.random() < p.critChance;
             const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
             this.damageEnemy(enemy, dmg, isCrit, weapon.id);
-            this.renderer.particles.spawnBurst(ox, oy, 6, '#bd00ff', 160, 0.2);
+            this.renderer.particles.spawnBurst(ox, oy, 4, '#bd00ff', 160, 0.2);
             weapon.lastHitTimer = stats.hitRate;
           }
         }
@@ -1152,41 +1207,73 @@ class NeonOverdrive {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      for (let enemy of this.enemies) {
-        if (b.hitList && b.hitList.has(enemy)) continue;
+      // Spatial Grid lookup: only test enemies in adjacent cells
+      const bx = b.x;
+      const by = b.y;
+      const br = b.radius;
+      const cellSize = this.gridCellSize;
+      const cols = this.gridCols;
+      const rows = this.gridRows;
 
-        if (Math.hypot(enemy.x - b.x, enemy.y - b.y) < enemy.radius + b.radius) {
-          // Frontal Honeycomb Energy Shield Deflection (Aegis Sentinel)
-          if (enemy.hasFrontShield && enemy.shieldActive) {
-            const angToBullet = Math.atan2(b.y - enemy.y, b.x - enemy.x);
-            let diff = Math.abs(angToBullet - enemy.angle);
-            while (diff > Math.PI) diff = Math.PI * 2 - diff;
+      const minCX = Math.max(0, ((bx - br - 35) / cellSize) | 0);
+      const maxCX = Math.min(cols - 1, ((bx + br + 35) / cellSize) | 0);
+      const minCY = Math.max(0, ((by - br - 35) / cellSize) | 0);
+      const maxCY = Math.min(rows - 1, ((by + br + 35) / cellSize) | 0);
 
-            if (diff < enemy.shieldArc / 2) {
-              enemy.shieldFlashTimer = 0.15;
-              this.renderer.particles.spawnBurst(b.x, b.y, 8, '#00e5ff', 240, 0.25);
-              if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
-              b.life = 0;
-              break;
-            }
-          }
+      let bulletDone = false;
 
-          if (b.isMissile) {
-            this.explodeMissile(b);
-            b.life = 0;
-            break;
-          } else {
-            const isCrit = Math.random() < p.critChance;
-            const finalDmg = Math.round(b.damage * (isCrit ? p.critMult : 1));
-            this.damageEnemy(enemy, finalDmg, isCrit, b.weaponId);
+      for (let cy = minCY; cy <= maxCY && !bulletDone; cy++) {
+        const rowOffset = cy * cols;
+        for (let cx = minCX; cx <= maxCX && !bulletDone; cx++) {
+          const cellEnemies = this.enemyGrid[rowOffset + cx];
+          const cLen = cellEnemies.length;
+          for (let k = 0; k < cLen; k++) {
+            const enemy = cellEnemies[k];
+            if (b.hitList && b.hitList.has(enemy)) continue;
 
-            if (b.hitList) b.hitList.add(enemy);
-            b.pierce--;
-            this.renderer.particles.spawnBurst(b.x, b.y, 6, b.color, 180, 0.25);
+            const maxR = enemy.radius + br;
+            const dx = enemy.x - bx;
+            if (dx > maxR || dx < -maxR) continue;
+            const dy = enemy.y - by;
+            if (dy > maxR || dy < -maxR) continue;
 
-            if (b.pierce <= 0) {
-              b.life = 0;
-              break;
+            if (dx * dx + dy * dy < maxR * maxR) {
+              // Frontal Honeycomb Energy Shield Deflection (Aegis Sentinel)
+              if (enemy.hasFrontShield && enemy.shieldActive) {
+                const angToBullet = Math.atan2(by - enemy.y, bx - enemy.x);
+                let diff = Math.abs(angToBullet - enemy.angle);
+                while (diff > Math.PI) diff = Math.PI * 2 - diff;
+
+                if (diff < enemy.shieldArc / 2) {
+                  enemy.shieldFlashTimer = 0.15;
+                  this.renderer.particles.spawnBurst(bx, by, 6, '#00e5ff', 240, 0.25);
+                  if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+                  b.life = 0;
+                  bulletDone = true;
+                  break;
+                }
+              }
+
+              if (b.isMissile) {
+                this.explodeMissile(b);
+                b.life = 0;
+                bulletDone = true;
+                break;
+              } else {
+                const isCrit = Math.random() < p.critChance;
+                const finalDmg = Math.round(b.damage * (isCrit ? p.critMult : 1));
+                this.damageEnemy(enemy, finalDmg, isCrit, b.weaponId);
+
+                if (b.hitList) b.hitList.add(enemy);
+                b.pierce--;
+                this.renderer.particles.spawnBurst(bx, by, 4, b.color, 160, 0.2);
+
+                if (b.pierce <= 0) {
+                  b.life = 0;
+                  bulletDone = true;
+                  break;
+                }
+              }
             }
           }
         }
@@ -1197,29 +1284,36 @@ class NeonOverdrive {
       }
     }
 
+    const px = p.x;
+    const py = p.y;
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const b = this.enemyBullets[i];
       b.life -= dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      if (Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius) {
-        this.damagePlayer(b.damage);
-        this.renderer.particles.spawnBurst(b.x, b.y, 8, b.color, 200, 0.3);
-        if (b.isAcidSpore) {
-          this.shockwaves.push({
-            x: b.x,
-            y: b.y,
-            radius: 8,
-            maxRadius: 85,
-            speed: 300,
-            color: '#39ff14',
-            damage: 22,
-            isEnemy: true
-          });
+      const maxPR = p.radius + b.radius;
+      const edx = px - b.x;
+      if (edx <= maxPR && edx >= -maxPR) {
+        const edy = py - b.y;
+        if (edy <= maxPR && edy >= -maxPR && (edx * edx + edy * edy < maxPR * maxPR)) {
+          this.damagePlayer(b.damage);
+          this.renderer.particles.spawnBurst(b.x, b.y, 6, b.color, 180, 0.25);
+          if (b.isAcidSpore) {
+            this.shockwaves.push({
+              x: b.x,
+              y: b.y,
+              radius: 8,
+              maxRadius: 85,
+              speed: 300,
+              color: '#39ff14',
+              damage: 22,
+              isEnemy: true
+            });
+          }
+          this.enemyBullets.splice(i, 1);
+          continue;
         }
-        this.enemyBullets.splice(i, 1);
-        continue;
       }
 
       if (b.life <= 0 || b.x < 0 || b.x > this.arenaSize || b.y < 0 || b.y > this.arenaSize) {
@@ -1255,10 +1349,24 @@ class NeonOverdrive {
     this.renderer.particles.spawnBurst(b.x, b.y, 22, b.color, 320, 0.5, 4);
     if (window.soundEngine) window.soundEngine.playExplosion(false);
 
-    for (let enemy of this.enemies) {
-      const dist = Math.hypot(enemy.x - b.x, enemy.y - b.y);
-      if (dist < b.blastRadius + enemy.radius) {
-        const falloff = 1 - (dist / (b.blastRadius + enemy.radius)) * 0.4;
+    const br = b.blastRadius;
+    const bx = b.x;
+    const by = b.y;
+    const enemies = this.enemies;
+    const len = enemies.length;
+
+    for (let k = 0; k < len; k++) {
+      const enemy = enemies[k];
+      const maxR = br + enemy.radius;
+      const dx = enemy.x - bx;
+      if (dx > maxR || dx < -maxR) continue;
+      const dy = enemy.y - by;
+      if (dy > maxR || dy < -maxR) continue;
+
+      const dSq = dx * dx + dy * dy;
+      if (dSq < maxR * maxR) {
+        const dist = Math.sqrt(dSq);
+        const falloff = 1 - (dist / maxR) * 0.4;
         const isCrit = Math.random() < this.player.critChance;
         const dmg = Math.round(b.damage * falloff * (isCrit ? this.player.critMult : 1));
         this.damageEnemy(enemy, dmg, isCrit, b.weaponId);
@@ -1288,27 +1396,49 @@ class NeonOverdrive {
   }
 
   updateCryoMines(dt) {
+    const enemies = this.enemies;
+    const eLen = enemies.length;
+
     for (let i = this.cryoMines.length - 1; i >= 0; i--) {
       const m = this.cryoMines[i];
       m.life -= dt;
+      const mx = m.x;
+      const my = m.y;
+      const mr = m.radius;
 
-      for (let enemy of this.enemies) {
-        if (Math.hypot(enemy.x - m.x, enemy.y - m.y) < m.radius + enemy.radius) {
+      let triggered = false;
+      for (let j = 0; j < eLen; j++) {
+        const enemy = enemies[j];
+        const maxR = mr + enemy.radius;
+        const dx = enemy.x - mx;
+        if (dx > maxR || dx < -maxR) continue;
+        const dy = enemy.y - my;
+        if (dy > maxR || dy < -maxR) continue;
+
+        if (dx * dx + dy * dy < maxR * maxR) {
+          triggered = true;
           this.shockwaves.push({
-            x: m.x,
-            y: m.y,
+            x: mx,
+            y: my,
             radius: 10,
-            maxRadius: m.radius,
+            maxRadius: mr,
             speed: 350,
             color: '#00aaff',
             damage: 0
           });
 
-          this.renderer.particles.spawnBurst(m.x, m.y, 24, '#00aaff', 280, 0.5);
+          this.renderer.particles.spawnBurst(mx, my, 20, '#00aaff', 280, 0.4);
           if (window.soundEngine) window.soundEngine.playCryoFreeze();
 
-          for (let e of this.enemies) {
-            if (Math.hypot(e.x - m.x, e.y - m.y) < m.radius + e.radius) {
+          for (let k = 0; k < eLen; k++) {
+            const e = enemies[k];
+            const maxER = mr + e.radius;
+            const edx = e.x - mx;
+            if (edx > maxER || edx < -maxER) continue;
+            const edy = e.y - my;
+            if (edy > maxER || edy < -maxER) continue;
+
+            if (edx * edx + edy * edy < maxER * maxER) {
               e.applyFreeze(m.freezeTime);
               this.damageEnemy(e, m.damage, false, m.weaponId);
             }
@@ -1319,7 +1449,7 @@ class NeonOverdrive {
         }
       }
 
-      if (m.life <= 0) {
+      if (!triggered && m.life <= 0) {
         this.cryoMines.splice(i, 1);
       }
     }
@@ -1353,17 +1483,29 @@ class NeonOverdrive {
 
       // Meteor crushing other enemies on collision
       if (e.isMeteor) {
-        for (let other of this.enemies) {
+        const er = e.radius;
+        const ex = e.x;
+        const ey = e.y;
+        for (let j = 0; j < this.enemies.length; j++) {
+          const other = this.enemies[j];
           if (other === e || other.isMeteor) continue;
-          if (Math.hypot(other.x - e.x, other.y - e.y) < e.radius + other.radius) {
+          const maxR = er + other.radius;
+          const odx = other.x - ex;
+          if (odx > maxR || odx < -maxR) continue;
+          const ody = other.y - ey;
+          if (ody > maxR || ody < -maxR) continue;
+          if (odx * odx + ody * ody < maxR * maxR) {
             other.takeDamage(55);
-            other.applyKnockback((other.x - e.x) * 3, (other.y - e.y) * 3);
-            this.renderer.particles.spawnBurst(other.x, other.y, 6, '#ff7700', 160, 0.2);
+            other.applyKnockback(odx * 3, ody * 3);
+            this.renderer.particles.spawnBurst(other.x, other.y, 4, '#ff7700', 160, 0.2);
           }
         }
       }
 
-      if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
+      const pmaxR = p.radius + e.radius;
+      const pdx = p.x - e.x;
+      const pdy = p.y - e.y;
+      if (pdx <= pmaxR && pdx >= -pmaxR && pdy <= pmaxR && pdy >= -pmaxR && (pdx * pdx + pdy * pdy < pmaxR * pmaxR)) {
         if (e.type === 'void_leech') {
           // Attaches if not already attached
           if (!e.isClinging) {
@@ -1389,15 +1531,19 @@ class NeonOverdrive {
       this.damageStats[weaponId] = (this.damageStats[weaponId] || 0) + amount;
     }
 
-    // Floating damage numbers
+    // Floating damage numbers - throttled to prevent Canvas 2D fillText lag during swarms
     if (window.settingsManager ? window.settingsManager.get('damageNumbers') : true) {
-      const textColor = isCrit ? '#ffe600' : (weaponId === 'plasma_orbs' ? '#bd00ff' : '#00f3ff');
-      this.renderer.particles.spawnDamageText(enemy.x, enemy.y - enemy.radius, `${amount}${isCrit ? '!' : ''}`, textColor, isCrit);
+      const activeTexts = this.renderer.particles.getActiveTextCount ? this.renderer.particles.getActiveTextCount() : 0;
+      if (isCrit || enemy.isBoss || activeTexts < 18 || Math.random() < 0.2) {
+        const textColor = isCrit ? '#ffe600' : (weaponId === 'plasma_orbs' ? '#bd00ff' : '#00f3ff');
+        this.renderer.particles.spawnDamageText(enemy.x, enemy.y - enemy.radius, `${amount}${isCrit ? '!' : ''}`, textColor, isCrit);
+      }
     }
 
-    if (isCrit || enemy.isBoss) {
-      this.renderer.triggerHitStop(0.035);
-      this.renderer.camera.addTrauma(0.08);
+    // HitStop and screen trauma ONLY for boss encounters, NEVER for regular crits!
+    if (enemy.isBoss && isDead) {
+      this.renderer.triggerHitStop(0.06);
+      this.renderer.camera.addTrauma(0.35);
     }
   }
 
@@ -1555,32 +1701,43 @@ class NeonOverdrive {
 
   updatePickups(dt) {
     const p = this.player;
+    const px = p.x;
+    const py = p.y;
+    const pr = p.pickupRadius;
+    const prSq = pr * pr;
+    const collectR = p.radius + 14;
+    const collectRSq = collectR * collectR;
 
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const item = this.pickups[i];
-      const dist = Math.hypot(p.x - item.x, p.y - item.y);
+      const dx = px - item.x;
+      if (dx > pr || dx < -pr) continue;
+      const dy = py - item.y;
+      if (dy > pr || dy < -pr) continue;
 
-      if (dist < p.pickupRadius) {
-        const pullSpeed = (1 - dist / p.pickupRadius) * 580 + 200;
-        item.x += ((p.x - item.x) / dist) * pullSpeed * dt;
-        item.y += ((p.y - item.y) / dist) * pullSpeed * dt;
-      }
+      const distSq = dx * dx + dy * dy;
+      if (distSq < prSq) {
+        const dist = Math.sqrt(distSq);
+        const pullSpeed = (1 - dist / pr) * 580 + 200;
+        item.x += (dx / dist) * pullSpeed * dt;
+        item.y += (dy / dist) * pullSpeed * dt;
 
-      if (dist < p.radius + 14) {
-        if (item.type === 'xp') {
-          this.gainXP(item.val);
-          if (window.soundEngine) window.soundEngine.playGemPickup();
-        } else if (item.type === 'heal') {
-          p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
-          this.renderer.particles.spawnBurst(p.x, p.y, 18, '#00ff66', 220, 0.4);
-          if (window.soundEngine) window.soundEngine.playLevelUp();
-        } else if (item.type === 'bomb') {
-          this.detonateScreenEMP();
-        } else if (item.type === 'magnet') {
-          this.activateMagnetVacuum();
+        if (distSq < collectRSq) {
+          if (item.type === 'xp') {
+            this.gainXP(item.val);
+            if (window.soundEngine) window.soundEngine.playGemPickup();
+          } else if (item.type === 'heal') {
+            p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
+            this.renderer.particles.spawnBurst(p.x, p.y, 16, '#00ff66', 220, 0.4);
+            if (window.soundEngine) window.soundEngine.playLevelUp();
+          } else if (item.type === 'bomb') {
+            this.detonateScreenEMP();
+          } else if (item.type === 'magnet') {
+            this.activateMagnetVacuum();
+          }
+
+          this.pickups.splice(i, 1);
         }
-
-        this.pickups.splice(i, 1);
       }
     }
   }
@@ -1981,7 +2138,7 @@ class NeonOverdrive {
     // 1. Synthwave Floor Grid
     this.renderer.renderSynthwaveFloor(this.arenaSize);
 
-    // 2. Dynamic Lighting from player, bullets, shockwaves, and bosses
+    // 2. Dynamic Lighting from player, missiles, shockwaves, and bosses (capped allocations)
     const lights = [];
     lights.push({
       x: this.player.x,
@@ -1989,17 +2146,22 @@ class NeonOverdrive {
       radius: 280,
       color: this.player.isOverdrive ? 'rgba(255, 230, 0, 0.22)' : 'rgba(0, 243, 255, 0.16)'
     });
-    this.playerBullets.forEach((b) => {
-      lights.push({ x: b.x, y: b.y, radius: b.isMissile ? 95 : 45, color: b.color });
-    });
-    this.shockwaves.forEach((sw) => {
+    const pbLen = Math.min(this.playerBullets.length, 12);
+    for (let i = 0; i < pbLen; i++) {
+      const b = this.playerBullets[i];
+      lights.push({ x: b.x, y: b.y, radius: b.isMissile ? 90 : 40, color: b.color });
+    }
+    const swLen = Math.min(this.shockwaves.length, 6);
+    for (let i = 0; i < swLen; i++) {
+      const sw = this.shockwaves[i];
       lights.push({ x: sw.x, y: sw.y, radius: sw.radius, color: sw.color });
-    });
-    this.enemies.forEach((e) => {
+    }
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
       if (e.isBoss) {
         lights.push({ x: e.x, y: e.y, radius: 340, color: e.color });
       }
-    });
+    }
     this.renderer.renderDynamicLights(lights);
 
     // 3. Cryo Mines
@@ -2021,20 +2183,30 @@ class NeonOverdrive {
     // 4. Shockwaves
     this.shockwaves.forEach((sw) => this.renderer.renderShockwave(sw));
 
-    // 5. Pickups & Gems
-    this.pickups.forEach((p) => this.renderer.renderPickup(p));
+    // 5. Pickups & Gems (Frustum Culled)
+    for (let i = 0; i < this.pickups.length; i++) {
+      const p = this.pickups[i];
+      if (this.isInsideViewport(p.x, p.y, 60)) {
+        this.renderer.renderPickup(p);
+      }
+    }
 
     // 5.5 Enemy Tethers (Nano-Repair & Matrix Weavers)
     if (this.renderer.renderEnemyTethers) {
       this.renderer.renderEnemyTethers(this.enemies);
     }
 
-    // 6. Enemies
-    this.enemies.forEach((e) => this.renderer.renderEnemy(e));
+    // 6. Enemies (Frustum Culled)
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.isBoss || this.isInsideViewport(e.x, e.y, e.radius + 60)) {
+        this.renderer.renderEnemy(e);
+      }
+    }
 
-    // 7. Projectiles
-    this.playerBullets.forEach((b) => this.renderer.renderBullet(b));
-    this.enemyBullets.forEach((b) => this.renderer.renderBullet(b));
+    // 7. Projectiles (High-performance Batched Canvas Render)
+    this.renderer.renderBullets(this.playerBullets);
+    this.renderer.renderBullets(this.enemyBullets);
 
     // 8. Player
     this.renderer.renderPlayer(this.player);
@@ -2061,6 +2233,19 @@ class NeonOverdrive {
     if (this.touchJoystick && this.touchJoystick.active) {
       this.renderTouchJoystick(ctx);
     }
+  }
+
+  isInsideViewport(x, y, margin = 80) {
+    const cam = this.renderer.camera;
+    const zoom = cam.zoom || 1;
+    const halfW = (this.renderer.width / (2 * zoom)) + margin;
+    const halfH = (this.renderer.height / (2 * zoom)) + margin;
+    return (
+      x >= cam.x - halfW &&
+      x <= cam.x + halfW &&
+      y >= cam.y - halfH &&
+      y <= cam.y + halfH
+    );
   }
 
   renderTouchJoystick(ctx) {
@@ -2272,11 +2457,17 @@ class NeonOverdrive {
 
   getNearestEnemy(x, y, maxRange = Infinity) {
     let nearest = null;
-    let minDist = maxRange;
-    for (let e of this.enemies) {
-      const d = Math.hypot(e.x - x, e.y - y);
-      if (d < minDist) {
-        minDist = d;
+    let minSq = maxRange === Infinity ? Infinity : maxRange * maxRange;
+    const enemies = this.enemies;
+    const len = enemies.length;
+
+    for (let i = 0; i < len; i++) {
+      const e = enemies[i];
+      const dx = e.x - x;
+      const dy = e.y - y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < minSq) {
+        minSq = dSq;
         nearest = e;
       }
     }
@@ -2284,7 +2475,23 @@ class NeonOverdrive {
   }
 
   getEnemiesInRange(x, y, range) {
-    return this.enemies.filter((e) => Math.hypot(e.x - x, e.y - y) <= range + e.radius);
+    const res = [];
+    const enemies = this.enemies;
+    const len = enemies.length;
+
+    for (let i = 0; i < len; i++) {
+      const e = enemies[i];
+      const maxR = range + e.radius;
+      const dx = e.x - x;
+      if (dx > maxR || dx < -maxR) continue;
+      const dy = e.y - y;
+      if (dy > maxR || dy < -maxR) continue;
+
+      if (dx * dx + dy * dy <= maxR * maxR) {
+        res.push(e);
+      }
+    }
+    return res;
   }
 }
 
