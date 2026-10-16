@@ -174,6 +174,7 @@ class NeonOverdrive {
       }
     ];
     this.damageStats[startW] = 0;
+    this.renderInventoryHUD();
   }
 
   initInputs() {
@@ -628,15 +629,14 @@ class NeonOverdrive {
   gameLoop(now) {
     requestAnimationFrame((t) => this.gameLoop(t));
 
-    if (!this.lastFrameTime) this.lastFrameTime = now;
-    const elapsed = now - this.lastFrameTime;
+    if (!this.lastTime) this.lastTime = now;
+    const elapsed = now - this.lastTime;
 
-    // Strict 60 FPS cap (16.6ms per frame) to prevent 120Hz overheating on devices like Samsung S21 FE
-    const minFrameInterval = 16.0;
-    if (elapsed < minFrameInterval) return;
+    // Mobile thermal throttle: on 120Hz/144Hz phone screens, cap above 75 FPS to prevent heat.
+    // On PC, let monitor VSync run completely unthrottled with 0 skipped frames!
+    if (this.isMobilePhone && elapsed < 13.0) return;
 
     const dt = Math.min(elapsed / 1000, 0.08);
-    this.lastFrameTime = now - (elapsed % minFrameInterval);
     this.lastTime = now;
 
     this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
@@ -1817,6 +1817,7 @@ class NeonOverdrive {
       });
       this.recalculatePassiveStats();
     }
+    this.renderInventoryHUD();
   }
 
   recalculatePassiveStats() {
@@ -2137,73 +2138,79 @@ class NeonOverdrive {
   updateHUD() {
     const p = this.player;
 
-    const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
-    const hpBar = document.getElementById('hudHpBar');
-    const hpText = document.getElementById('hudHpText');
-    if (hpBar) hpBar.style.width = `${hpPct}%`;
-    if (hpText) hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    if (!this.hudElements) {
+      this.hudElements = {
+        hpBar: document.getElementById('hudHpBar'),
+        hpText: document.getElementById('hudHpText'),
+        shield: document.getElementById('hudShield'),
+        xpBar: document.getElementById('hudXpBar'),
+        level: document.getElementById('hudLevel'),
+        odBar: document.getElementById('hudOverdriveBar'),
+        odLabel: document.getElementById('hudOverdriveLabel'),
+        time: document.getElementById('hudTime'),
+        kills: document.getElementById('hudKills'),
+        touchOd: document.getElementById('touchOverdriveBtn'),
+        touchDash: document.getElementById('touchDashBtn')
+      };
+    }
+    const h = this.hudElements;
 
-    const shieldEl = document.getElementById('hudShield');
-    if (shieldEl) {
-      shieldEl.textContent = p.shieldCount > 0 ? `🛡️ x${p.shieldCount}` : '';
+    const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
+    if (h.hpBar) h.hpBar.style.width = `${hpPct}%`;
+    if (h.hpText) h.hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+
+    if (h.shield) {
+      h.shield.textContent = p.shieldCount > 0 ? `🛡️ x${p.shieldCount}` : '';
     }
 
     const xpPct = Math.min(100, (p.xp / p.xpNeeded) * 100);
-    const xpBar = document.getElementById('hudXpBar');
-    const lvlText = document.getElementById('hudLevel');
-    if (xpBar) xpBar.style.width = `${xpPct}%`;
-    if (lvlText) lvlText.textContent = `LVL ${p.level}`;
+    if (h.xpBar) h.xpBar.style.width = `${xpPct}%`;
+    if (h.level) h.level.textContent = `LVL ${p.level}`;
 
     const odPct = Math.min(100, (p.overdrive / p.maxOverdrive) * 100);
-    const odBar = document.getElementById('hudOverdriveBar');
-    const odLabel = document.getElementById('hudOverdriveLabel');
-    if (odBar) {
-      odBar.style.width = `${odPct}%`;
+    if (h.odBar) {
+      h.odBar.style.width = `${odPct}%`;
       if (p.isOverdrive) {
-        odBar.classList.add('overdrive-active');
-        odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
+        h.odBar.classList.add('overdrive-active');
+        h.odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
       } else if (p.overdrive >= p.maxOverdrive) {
-        odBar.classList.add('overdrive-ready');
-        odLabel.textContent = 'READY! PRESS [E]';
+        h.odBar.classList.add('overdrive-ready');
+        h.odLabel.textContent = 'READY! PRESS [E]';
       } else {
-        odBar.classList.remove('overdrive-active', 'overdrive-ready');
-        odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
+        h.odBar.classList.remove('overdrive-active', 'overdrive-ready');
+        h.odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
       }
     }
 
-    const timeEl = document.getElementById('hudTime');
-    const killsEl = document.getElementById('hudKills');
-    if (timeEl) timeEl.textContent = this.formatTime(this.gameTime);
-    if (killsEl) killsEl.textContent = `${this.kills} KILLS`;
+    if (h.time) h.time.textContent = this.formatTime(this.gameTime);
+    if (h.kills) h.kills.textContent = `${this.kills} KILLS`;
 
-    // Dynamic Touch Buttons Feedback (for Mobile / Tablet)
-    const touchOd = document.getElementById('touchOverdriveBtn');
-    if (touchOd) {
-      if (p.isOverdrive) {
-        touchOd.className = 'touch-action-btn active';
-        touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">ACTIVE</span>`;
-      } else if (p.overdrive >= p.maxOverdrive) {
-        touchOd.className = 'touch-action-btn ready pulse-gold';
-        touchOd.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
-      } else {
-        touchOd.className = 'touch-action-btn charging';
-        touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">${Math.floor(odPct)}%</span>`;
+    // Dynamic Touch Buttons Feedback (only on touch devices)
+    if (this.isTouchDevice) {
+      if (h.touchOd) {
+        if (p.isOverdrive) {
+          h.touchOd.className = 'touch-action-btn active';
+          h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">ACTIVE</span>`;
+        } else if (p.overdrive >= p.maxOverdrive) {
+          h.touchOd.className = 'touch-action-btn ready pulse-gold';
+          h.touchOd.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
+        } else {
+          h.touchOd.className = 'touch-action-btn charging';
+          h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">${Math.floor(odPct)}%</span>`;
+        }
+      }
+
+      if (h.touchDash) {
+        if (p.dashCooldownTimer > 0) {
+          h.touchDash.classList.add('cooling');
+          const sec = p.dashCooldownTimer.toFixed(1);
+          h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">${sec}s</span>`;
+        } else {
+          h.touchDash.classList.remove('cooling');
+          h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">DASH</span>`;
+        }
       }
     }
-
-    const touchDash = document.getElementById('touchDashBtn');
-    if (touchDash) {
-      if (p.dashCooldownTimer > 0) {
-        touchDash.classList.add('cooling');
-        const sec = p.dashCooldownTimer.toFixed(1);
-        touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">${sec}s</span>`;
-      } else {
-        touchDash.classList.remove('cooling');
-        touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">DASH</span>`;
-      }
-    }
-
-    this.renderInventoryHUD();
   }
 
   renderInventoryHUD() {

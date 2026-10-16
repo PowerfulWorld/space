@@ -1565,18 +1565,6 @@ body, html {
 
 /* Utilities */
 .hidden { display: none !important; }
-/* Hardware-Accelerated CRT Scanlines Overlay */
-.scanlines-overlay {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 5;
-  background: linear-gradient(rgba(18, 16, 26, 0) 50%, rgba(0, 0, 0, 0.28) 50%);
-  background-size: 100% 4px;
-  opacity: 0.35;
-}
 
 /* Pilot Academy In-Game HUD Banner */
 .academy-hud-banner {

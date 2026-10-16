@@ -78,31 +78,22 @@ class Particle {
 
   render(ctx) {
     if (!this.active) return;
-    ctx.save();
-    ctx.globalAlpha = this.alpha;
-    if (this.isAdditive) {
-      ctx.globalCompositeOperation = 'lighter';
-    }
 
     if (this.text) {
-      // Floating damage number
-      ctx.font = this.isCrit ? '900 19px "Orbitron", sans-serif' : '700 13px "Orbitron", sans-serif';
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = this.alpha;
+      ctx.font = this.isCrit ? '900 18px "Orbitron", sans-serif' : '700 13px "Orbitron", sans-serif';
       ctx.fillStyle = this.color;
-      if (!CanvasRenderer.isMobileOptimized) {
-        ctx.shadowColor = this.color;
-        ctx.shadowBlur = this.isCrit ? 14 : 6;
-      }
       ctx.textAlign = 'center';
       ctx.fillText(this.text, this.x, this.y);
+      ctx.restore();
     } else if (this.isDebris) {
-      // Shrapnel Debris polygon
+      ctx.save();
+      ctx.globalAlpha = this.alpha;
       ctx.translate(this.x, this.y);
       ctx.rotate(this.rotation);
       ctx.fillStyle = this.color;
-      if (!CanvasRenderer.isMobileOptimized) {
-        ctx.shadowColor = this.color;
-        ctx.shadowBlur = 8;
-      }
       ctx.beginPath();
       ctx.moveTo(-this.radius, -this.radius);
       ctx.lineTo(this.radius, -this.radius * 0.5);
@@ -110,17 +101,15 @@ class Particle {
       ctx.lineTo(-this.radius * 0.5, this.radius);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     } else {
+      // High-performance batch circle particle: 0 save/restore, 0 shadowBlur!
+      ctx.globalAlpha = this.alpha;
       ctx.fillStyle = this.color;
-      if (!CanvasRenderer.isMobileOptimized) {
-        ctx.shadowColor = this.color;
-        ctx.shadowBlur = this.radius * 2.2;
-      }
       ctx.beginPath();
       ctx.arc(this.x, this.y, Math.max(0.8, this.radius * this.alpha), 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
   }
 }
 
@@ -179,11 +168,14 @@ class ParticlePool {
   }
 
   render(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < this.pool.length; i++) {
       if (this.pool[i].active) {
         this.pool[i].render(ctx);
       }
     }
+    ctx.restore();
   }
 
   clear() {
@@ -485,38 +477,52 @@ class CanvasRenderer {
 
     // Arena glowing neon border fences
     ctx.lineWidth = 6;
+    // Arena border
+    ctx.lineWidth = 4;
     ctx.strokeStyle = '#ff007f';
-    ctx.shadowColor = '#ff007f';
-    ctx.shadowBlur = 25;
     ctx.strokeRect(0, 0, arenaSize, arenaSize);
 
-    // Grid lines
+    // Grid lines (culled to visible camera viewport)
     const cellSize = 80;
+    const zoom = this.camera.zoom || 1;
+    const viewHalfW = (this.width / zoom) * 0.6;
+    const viewHalfH = (this.height / zoom) * 0.6;
+    const minX = Math.max(0, Math.floor((this.camera.x - viewHalfW) / cellSize) * cellSize);
+    const maxX = Math.min(arenaSize, Math.ceil((this.camera.x + viewHalfW) / cellSize) * cellSize);
+    const minY = Math.max(0, Math.floor((this.camera.y - viewHalfH) / cellSize) * cellSize);
+    const maxY = Math.min(arenaSize, Math.ceil((this.camera.y + viewHalfH) / cellSize) * cellSize);
+
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
     ctx.shadowBlur = 0;
     ctx.beginPath();
-    for (let x = 0; x <= arenaSize; x += cellSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, arenaSize);
+    for (let x = minX; x <= maxX; x += cellSize) {
+      ctx.moveTo(x, minY);
+      ctx.lineTo(x, maxY);
     }
-    for (let y = 0; y <= arenaSize; y += cellSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(arenaSize, y);
+    for (let y = minY; y <= maxY; y += cellSize) {
+      ctx.moveTo(minX, y);
+      ctx.lineTo(maxX, y);
     }
     ctx.stroke();
 
     // Major grid pulse lines (every 400px)
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(189, 0, 255, 0.28)';
+    const majorCell = cellSize * 5;
+    const majorMinX = Math.max(0, Math.floor((this.camera.x - viewHalfW) / majorCell) * majorCell);
+    const majorMaxX = Math.min(arenaSize, Math.ceil((this.camera.x + viewHalfW) / majorCell) * majorCell);
+    const majorMinY = Math.max(0, Math.floor((this.camera.y - viewHalfH) / majorCell) * majorCell);
+    const majorMaxY = Math.min(arenaSize, Math.ceil((this.camera.y + viewHalfH) / majorCell) * majorCell);
+
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(189, 0, 255, 0.25)';
     ctx.beginPath();
-    for (let x = 0; x <= arenaSize; x += cellSize * 5) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, arenaSize);
+    for (let x = majorMinX; x <= majorMaxX; x += majorCell) {
+      ctx.moveTo(x, majorMinY);
+      ctx.lineTo(x, majorMaxY);
     }
-    for (let y = 0; y <= arenaSize; y += cellSize * 5) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(arenaSize, y);
+    for (let y = majorMinY; y <= majorMaxY; y += majorCell) {
+      ctx.moveTo(majorMinX, y);
+      ctx.lineTo(majorMaxX, y);
     }
     ctx.stroke();
 
@@ -625,11 +631,14 @@ class CanvasRenderer {
     const isFrozen = enemy.frozenTimer > 0;
     const drawColor = isFlashing ? '#ffffff' : (isFrozen ? '#a0e8ff' : enemy.color);
 
-    ctx.shadowColor = drawColor;
-    if (this.isMobile) {
-      ctx.shadowBlur = isFlashing ? 12 : (enemy.isBoss ? 20 : 0);
+    if (enemy.isBoss) {
+      ctx.shadowColor = drawColor;
+      ctx.shadowBlur = 24;
+    } else if (isFlashing) {
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
     } else {
-      ctx.shadowBlur = isFlashing ? 26 : (enemy.isBoss ? 30 : 12);
+      ctx.shadowBlur = 0;
     }
     ctx.lineWidth = enemy.isBoss ? 4.5 : 2.5;
     ctx.strokeStyle = drawColor;
@@ -1401,10 +1410,6 @@ class CanvasRenderer {
     } else if (b.isBeam) {
       ctx.strokeStyle = b.color;
       ctx.lineWidth = b.radius * 2;
-      if (!this.isMobile) {
-        ctx.shadowColor = b.color;
-        ctx.shadowBlur = 18;
-      }
       ctx.beginPath();
       const len = b.length || 32;
       const angle = Math.atan2(b.vy, b.vx);
@@ -1413,10 +1418,6 @@ class CanvasRenderer {
       ctx.stroke();
     } else {
       ctx.fillStyle = b.color;
-      if (!this.isMobile) {
-        ctx.shadowColor = b.color;
-        ctx.shadowBlur = b.radius * 3;
-      }
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1462,24 +1463,18 @@ class CanvasRenderer {
 
     if (p.type === 'heal') {
       ctx.fillStyle = '#00ff66';
-      ctx.shadowColor = '#00ff66';
-      ctx.shadowBlur = 15;
       ctx.font = '700 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('➕', 0, 0);
     } else if (p.type === 'bomb') {
       ctx.fillStyle = '#ff0055';
-      ctx.shadowColor = '#ff0055';
-      ctx.shadowBlur = 18;
       ctx.font = '700 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('💣', 0, 0);
     } else if (p.type === 'magnet') {
       ctx.fillStyle = '#00f3ff';
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 18;
       ctx.font = '700 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1489,9 +1484,6 @@ class CanvasRenderer {
       const color = p.val >= 100 ? '#ffe600' : (p.val >= 30 ? '#bd00ff' : '#00f3ff');
 
       ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 15;
-
       ctx.beginPath();
       ctx.moveTo(0, -r);
       ctx.lineTo(r, 0);
