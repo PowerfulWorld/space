@@ -450,15 +450,23 @@ class NeonOverdrive {
       this.waveManager.activeSector = this.activeSector;
     }
 
-    // Check if Cadet Academy Prologue is required before open galaxy
-    if (this.academy && this.academy.isTutorialRequired()) {
-      document.getElementById('startMenu').classList.add('hidden');
-      document.getElementById('hangarModal').classList.add('hidden');
-      this.academy.startAcademy();
-      return;
+    // Tutorial is non-mandatory and accessible via Flight Academy button anytime
+    if (this.academy) {
+      this.academy.active = false;
     }
 
     this.player = this.createPlayer();
+
+    // Apply permanent Pilot Tech Tree RPG enhancements
+    if (window.techTreeManager) {
+      window.techTreeManager.applyToPlayer(this.player);
+    }
+
+    // Initialize Galaxy Sector Missions & Hyperspace Warp tracking
+    if (window.GalaxyMissionManager) {
+      this.missionManager = new window.GalaxyMissionManager(this);
+    }
+
     this.enemies = [];
     this.hazardZones = [];
     this.playerBullets = [];
@@ -599,6 +607,9 @@ class NeonOverdrive {
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('overdrive_triggers', 1);
     }
+    if (this.missionManager) {
+      this.missionManager.recordProgress('overdrives', 1);
+    }
 
     // Incinerate all parasites immediately
     if (this.enemies) {
@@ -695,6 +706,9 @@ class NeonOverdrive {
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('survival_time_sec', Math.floor(this.gameTime), true);
+    }
+    if (this.missionManager) {
+      this.missionManager.recordProgress('survival_time', Math.floor(this.gameTime), true);
     }
 
     // Achievements Check
@@ -1606,6 +1620,19 @@ class NeonOverdrive {
       window.achievementsManager.recordMetric('high_score', this.score, true);
     }
 
+    // Galaxy Sector Mission Directives Dispatcher
+    if (this.missionManager) {
+      this.missionManager.recordProgress('kills', 1);
+      if (enemy.isBoss) {
+        this.missionManager.recordProgress(`boss_${enemy.bossId}`, 1);
+        this.missionManager.recordProgress('boss', 1);
+      }
+      if (enemy.isMeteor) {
+        this.missionManager.recordProgress('meteors', 1);
+      }
+      this.missionManager.recordProgress('max_combo', this.combo, true);
+    }
+
     if (enemy.isMeteor) {
       for (let m = 0; m < 5; m++) {
         this.pickups.push({
@@ -1745,6 +1772,12 @@ class NeonOverdrive {
   gainXP(amount) {
     const p = this.player;
     p.xp += amount;
+    if (this.missionManager) {
+      this.missionManager.recordProgress('crystals', 1);
+    }
+    if (window.techTreeManager) {
+      window.techTreeManager.addCredits(1);
+    }
     if (p.xp >= p.xpNeeded) {
       p.xp -= p.xpNeeded;
       p.level++;

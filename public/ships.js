@@ -10,6 +10,7 @@ const SHIPS_CONFIG = {
     color: '#00f3ff',
     secondaryColor: '#ffffff',
     accentColor: '#0066ff',
+    image: 'assets/ship_vortex.jpg',
     desc: 'High-agility striker with twin ion thrusters and dual-phase blink.',
     startingWeapon: 'pulse_blaster',
     padId: 'PAD 01',
@@ -50,6 +51,7 @@ const SHIPS_CONFIG = {
     color: '#ffaa00',
     secondaryColor: '#ff5500',
     accentColor: '#ffe600',
+    image: 'assets/ship_titan.jpg',
     desc: 'Heavy armored juggernaut built with fortified solar titanium plating.',
     startingWeapon: 'void_missiles',
     padId: 'PAD 02',
@@ -81,6 +83,7 @@ const SHIPS_CONFIG = {
     color: '#ff00aa',
     secondaryColor: '#bd00ff',
     accentColor: '#ffffff',
+    image: 'assets/ship_phantom.jpg',
     desc: 'Stealth combat frame with cloaking emitters and high critical focus.',
     startingWeapon: 'neon_blade',
     padId: 'PAD 03',
@@ -113,9 +116,17 @@ const SHIPS_CONFIG = {
           damage: 140,
           isEnemy: false
         });
-        game.renderer.particles.spawnBurst(decoyX, decoyY, 30, '#ff00aa', 350, 0.5);
-        for (let e of game.enemies) {
-          if (Math.hypot(e.x - decoyX, e.y - decoyY) < 180 + e.radius) {
+        game.renderer.particles.spawnBurst(decoyX, decoyY, 24, '#ff00aa', 350, 0.4);
+        const enemies = game.enemies;
+        const eLen = enemies.length;
+        for (let i = 0; i < eLen; i++) {
+          const e = enemies[i];
+          const maxR = 180 + e.radius;
+          const dx = e.x - decoyX;
+          if (dx > maxR || dx < -maxR) continue;
+          const dy = e.y - decoyY;
+          if (dy > maxR || dy < -maxR) continue;
+          if (dx * dx + dy * dy < maxR * maxR) {
             game.damageEnemy(e, 140, true, 'decoy');
           }
         }
@@ -130,6 +141,7 @@ const SHIPS_CONFIG = {
     color: '#00ff66',
     secondaryColor: '#00f3ff',
     accentColor: '#a020f0',
+    image: 'assets/ship_valkyrie.jpg',
     desc: 'Quantum anomaly vessel with temporal pulse emitter and magnetic field.',
     startingWeapon: 'tesla_arc',
     padId: 'PAD 04',

@@ -1,0 +1,284 @@
+// ============================================================================
+// NEON OVERDRIVE // GALAXY MISSIONS & HYPERSPACE WARP SEQUENCE CONTROLLER
+// Handcrafted Sector Directives, In-Game HUD Tracker & Intergalactic Warp Jumps
+// ============================================================================
+
+const GALAXY_SECTORS = [
+  {
+    id: 'sector_nexus',
+    num: 1,
+    name: 'Sector I: Neon Nexus',
+    sub: 'Cyber Core & Defense Grid',
+    color: '#00f3ff',
+    bossName: 'Giga-Behemoth Prime',
+    bossId: 'giga_behemoth',
+    creditBonus: 400,
+    objectives: [
+      { id: 'kills', desc: 'Eliminate 60 Hostile Drones', target: 60, current: 0, metric: 'kills' },
+      { id: 'crystals', desc: 'Harvest 250 Energy Crystals', target: 250, current: 0, metric: 'crystals' },
+      { id: 'boss', desc: 'Destroy Giga-Behemoth Prime', target: 1, current: 0, metric: 'boss_giga_behemoth' }
+    ]
+  },
+  {
+    id: 'sector_bio_void',
+    num: 2,
+    name: 'Sector II: Bio-Void Swarm',
+    sub: 'Organic Parasites & Hive Spores',
+    color: '#b700ff',
+    bossName: 'Hive Queen Scylla',
+    bossId: 'hive_queen_scylla',
+    creditBonus: 650,
+    objectives: [
+      { id: 'kills', desc: 'Purge 120 Bio-Leeches & Swarms', target: 120, current: 0, metric: 'kills' },
+      { id: 'meteors', desc: 'Shatter 6 Toxin Asteroids', target: 6, current: 0, metric: 'meteors' },
+      { id: 'boss', desc: 'Annihilate Hive Queen Scylla', target: 1, current: 0, metric: 'boss_hive_queen_scylla' }
+    ]
+  },
+  {
+    id: 'sector_singularity',
+    num: 3,
+    name: 'Sector III: Event Horizon',
+    sub: 'Dark Matter Rifts & Void Gorgons',
+    color: '#bd00ff',
+    bossName: 'Ancient Void Gorgon',
+    bossId: 'void_gorgon',
+    creditBonus: 950,
+    objectives: [
+      { id: 'kills', desc: 'Eliminate 180 Singularity Vessels', target: 180, current: 0, metric: 'kills' },
+      { id: 'survive', desc: 'Survive 4:00 Minutes in Gravity Void', target: 240, current: 0, metric: 'survival_time' },
+      { id: 'boss', desc: 'Vanquish the Void Gorgon', target: 1, current: 0, metric: 'boss_void_gorgon' }
+    ]
+  },
+  {
+    id: 'sector_solar_flare',
+    num: 4,
+    name: 'Sector IV: Solar Tempest',
+    sub: 'Plasma Storms & Mech Dreadnoughts',
+    color: '#ffaa00',
+    bossName: 'Chrono-Leviathan',
+    bossId: 'chrono_leviathan',
+    creditBonus: 1400,
+    objectives: [
+      { id: 'kills', desc: 'Neutralize 240 Solar Mech Cruisers', target: 240, current: 0, metric: 'kills' },
+      { id: 'combo', desc: 'Attain a x40 Kill Combo', target: 40, current: 0, metric: 'max_combo' },
+      { id: 'boss', desc: 'Obliterate Chrono-Leviathan', target: 1, current: 0, metric: 'boss_chrono_leviathan' }
+    ]
+  },
+  {
+    id: 'sector_absolute_zero',
+    num: 5,
+    name: 'Sector V: Andromeda Abyss',
+    sub: 'Infinite Mythic Void & Apex Overlords',
+    color: '#ff0055',
+    bossName: 'Nexus Architect Prime',
+    bossId: 'nexus_architect',
+    creditBonus: 2500,
+    objectives: [
+      { id: 'kills', desc: 'Survive the Endless Abyss (350 Kills)', target: 350, current: 0, metric: 'kills' },
+      { id: 'overdrive', desc: 'Detonate 6 Overdrive Ultimates', target: 6, current: 0, metric: 'overdrives' },
+      { id: 'boss', desc: 'Decimate Nexus Architect', target: 1, current: 0, metric: 'boss_nexus_architect' }
+    ]
+  }
+];
+
+class GalaxyMissionManager {
+  constructor(game) {
+    this.game = game;
+    this.currentSectorIndex = 0;
+    this.activeSector = GALAXY_SECTORS[0];
+    this.isWarpReady = false;
+    this.isWarping = false;
+    this.warpTimer = 0;
+
+    // Reset objectives state
+    this.initSector(0);
+  }
+
+  initSector(index) {
+    this.currentSectorIndex = Math.min(index, GALAXY_SECTORS.length - 1);
+    const template = GALAXY_SECTORS[this.currentSectorIndex];
+    this.activeSector = {
+      ...template,
+      objectives: template.objectives.map(o => ({ ...o, current: 0, done: false }))
+    };
+    this.isWarpReady = false;
+    this.isWarping = false;
+    this.updateHUDTracker();
+  }
+
+  recordProgress(metric, value = 1, isCumulative = false) {
+    if (!this.activeSector || this.isWarpReady) return;
+
+    let allCompleted = true;
+    for (let obj of this.activeSector.objectives) {
+      if (obj.metric === metric) {
+        if (isCumulative) {
+          obj.current = Math.max(obj.current, value);
+        } else {
+          obj.current += value;
+        }
+        if (obj.current >= obj.target) {
+          obj.current = obj.target;
+          if (!obj.done) {
+            obj.done = true;
+            this.showObjectiveCompleteToast(obj.desc);
+          }
+        }
+      }
+      if (!obj.done) {
+        allCompleted = false;
+      }
+    }
+
+    this.updateHUDTracker();
+
+    if (allCompleted && !this.isWarpReady) {
+      this.triggerWarpGateActivation();
+    }
+  }
+
+  showObjectiveCompleteToast(desc) {
+    const toast = document.createElement('div');
+    toast.className = 'objective-toast';
+    toast.innerHTML = `
+      <span class="toast-check">✅</span>
+      <span class="toast-text">OBJECTIVE COMPLETE: ${desc}</span>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 20);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 400);
+    }, 3200);
+
+    if (window.soundEngine && window.soundEngine.playLevelUp) {
+      window.soundEngine.playLevelUp();
+    }
+  }
+
+  triggerWarpGateActivation() {
+    this.isWarpReady = true;
+
+    // Add credits & warp core reward
+    if (window.techTreeManager) {
+      window.techTreeManager.addCredits(this.activeSector.creditBonus);
+      window.techTreeManager.addWarpCore(1);
+    }
+
+    // Spawn massive Warp Gate in game
+    const p = this.game.player;
+    this.game.shockwaves.push({
+      x: p.x,
+      y: p.y,
+      radius: 10,
+      maxRadius: 500,
+      speed: 600,
+      color: '#ffe600',
+      damage: 0
+    });
+
+    if (this.game.renderer) {
+      this.game.renderer.camera.addTrauma(0.4);
+    }
+
+    // Show Warp Ready Banner
+    const warpBanner = document.getElementById('warpGateBanner');
+    if (warpBanner) {
+      warpBanner.classList.remove('hidden');
+      const titleEl = document.getElementById('warpGateTitle');
+      if (titleEl) {
+        titleEl.textContent = `🌌 HYPERSPACE WARP GATE ONLINE: ${this.activeSector.name} CLEARED!`;
+      }
+    }
+
+    // Auto trigger warp jump after short celebration or button tap
+    setTimeout(() => {
+      this.executeHyperspaceJump();
+    }, 4500);
+  }
+
+  executeHyperspaceJump() {
+    if (this.isWarping) return;
+    this.isWarping = true;
+
+    const warpModal = document.getElementById('hyperspaceWarpModal');
+    if (warpModal) {
+      warpModal.classList.remove('hidden');
+      warpModal.classList.add('warping');
+
+      const nextSector = GALAXY_SECTORS[(this.currentSectorIndex + 1) % GALAXY_SECTORS.length];
+      const destEl = document.getElementById('warpDestinationName');
+      if (destEl) {
+        destEl.textContent = nextSector.name;
+      }
+      const rewardEl = document.getElementById('warpRewardText');
+      if (rewardEl) {
+        rewardEl.textContent = `+${this.activeSector.creditBonus} PLASMA CREDITS • +1 WARP CORE`;
+      }
+    }
+
+    if (window.soundEngine && window.soundEngine.playOverdrive) {
+      window.soundEngine.playOverdrive();
+    }
+
+    // Perform warp transition to next sector
+    setTimeout(() => {
+      this.currentSectorIndex = (this.currentSectorIndex + 1) % GALAXY_SECTORS.length;
+      this.initSector(this.currentSectorIndex);
+
+      // Update game background / sector colors
+      if (this.game) {
+        this.game.activeSector = this.activeSector.id;
+        if (this.game.renderer) {
+          this.game.renderer.activeSectorId = this.activeSector.id;
+        }
+        if (this.game.waveManager) {
+          this.game.waveManager.activeSector = this.activeSector.id;
+          this.game.waveManager.waveTimer = 0;
+        }
+        // Replenish player health & shields upon warp completion
+        this.game.player.hp = this.game.player.maxHp;
+        this.game.player.shieldCount = Math.max(this.game.player.shieldCount, 2);
+      }
+
+      if (warpModal) {
+        warpModal.classList.remove('warping');
+        warpModal.classList.add('hidden');
+      }
+
+      const warpBanner = document.getElementById('warpGateBanner');
+      if (warpBanner) {
+        warpBanner.classList.add('hidden');
+      }
+
+      this.isWarping = false;
+      this.updateHUDTracker();
+    }, 4200);
+  }
+
+  updateHUDTracker() {
+    const trackerEl = document.getElementById('hudMissionTracker');
+    if (!trackerEl || !this.activeSector) return;
+
+    trackerEl.innerHTML = `
+      <div class="mission-tracker-header">
+        <span class="mission-sec-badge" style="color: ${this.activeSector.color}">SECTOR ${this.activeSector.num}</span>
+        <span class="mission-sec-name">${this.activeSector.name}</span>
+      </div>
+      <div class="mission-tasks-list">
+        ${this.activeSector.objectives.map(o => `
+          <div class="mission-task-row ${o.done ? 'task-done' : ''}">
+            <span class="task-icon">${o.done ? '✅' : '🎯'}</span>
+            <span class="task-desc">${o.desc}</span>
+            <span class="task-count">${o.current}/${o.target}</span>
+          </div>
+        `).join('')}
+      </div>
+      ${this.isWarpReady ? `
+        <div class="mission-warp-ready-badge">⚡ WARP GATE CHARGED!</div>
+      ` : ''}
+    `;
+  }
+}
+
+window.GalaxyMissionManager = GalaxyMissionManager;

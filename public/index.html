@@ -114,6 +114,17 @@
       <div id="bossAlertSub">SURVIVE AT ALL COSTS</div>
     </div>
 
+    <!-- Hyperspace Warp Ready Gate Banner -->
+    <div id="warpGateBanner" class="warp-gate-banner hidden">
+      <div id="warpGateTitle" class="warp-gate-title">🌌 HYPERSPACE WARP GATE ONLINE!</div>
+      <div class="warp-gate-sub">SECTOR OBJECTIVES COMPLETED • PREPARING FOR JUMP</div>
+    </div>
+
+    <!-- In-Game Galaxy Mission Tracker (HUD Left) -->
+    <div id="hudMissionTracker" class="hud-mission-tracker">
+      <!-- Populated dynamically by missions.js -->
+    </div>
+
     <!-- Bottom Status Bar -->
     <div class="hud-bottom">
       <div class="hud-player-status">
@@ -153,23 +164,68 @@
     </div>
   </div>
 
-  <!-- Main Start Menu Modal -->
-  <div id="startMenu" class="modal-overlay hidden">
-    <div class="modal-content start-menu-scalable">
-      <!-- Top Utility Header Bar -->
-      <div class="menu-top-bar">
-        <div class="lang-selector-container">
-          <span style="font-size: 13px;">🌐</span>
-          <select id="langSelector" class="lang-select">
-            <option value="en" selected>🇺🇸 English</option>
-            <option value="ru">🇷🇺 Русский</option>
-            <option value="es">🇪🇸 Español</option>
-            <option value="zh">🇨🇳 中文</option>
-          </select>
+  <!-- Hyperspace Warp Jump Sequence Overlay -->
+  <div id="hyperspaceWarpModal" class="modal-overlay hyperspace-warp-overlay hidden">
+    <div class="warp-tunnel-backdrop" style="background-image: url('assets/warp_jump.jpg');"></div>
+    <div class="warp-speed-lines"></div>
+    <div class="warp-modal-content">
+      <div class="warp-tag">QUANTUM WARP DRIVE ENGAGED</div>
+      <h1 class="warp-title">HYPERSPACE JUMP</h1>
+      <div class="warp-destination">
+        <span class="warp-dest-label">DESTINATION GALAXY:</span>
+        <span id="warpDestinationName" class="warp-dest-name">SECTOR II: BIO-VOID SWARM</span>
+      </div>
+      <div id="warpRewardText" class="warp-rewards-pill">
+        +400 PLASMA CREDITS • +1 WARP CORE
+      </div>
+      <div class="warp-progress-track">
+        <div class="warp-progress-bar"></div>
+      </div>
+      <div class="warp-disclaimer">RECHARGING SHIELDS • SYNCHRONIZING NEURAL MATRIX • SPEED: 0.99c</div>
+    </div>
+  </div>
+
+  <!-- Main Start Menu Modal (Widescreen Sci-Fi Command Bridge) -->
+  <div id="startMenu" class="modal-overlay command-center-overlay hidden">
+    <div class="command-bridge-bg" style="background-image: url('assets/galaxy_bg.jpg');"></div>
+    <div class="command-bridge-vignette"></div>
+
+    <div class="modal-content command-bridge-content">
+      <!-- Top Tactical Status Bar -->
+      <div class="bridge-top-bar">
+        <div class="pilot-identity-cluster">
+          <div class="pilot-avatar-badge">
+            <span class="avatar-icon">🧑‍🚀</span>
+            <span class="pilot-rank-tag">RANK: ACE</span>
+          </div>
+          <div class="pilot-info-box">
+            <div id="commandPilotCodename" class="pilot-codename">COMMANDER_01</div>
+            <div id="commandPilotStatus" class="pilot-status-tag">ONLINE • FLEET ACTIVE</div>
+          </div>
+          <div class="bridge-wallet-pill">
+            <div class="wallet-stat credits" title="Plasma Credits">
+              <span class="stat-icon">💎</span>
+              <strong id="menuCreditsDisplay">150</strong>
+            </div>
+            <div class="wallet-stat warp-cores" title="Warp Cores">
+              <span class="stat-icon">🔮</span>
+              <strong id="menuWarpCoresDisplay">0</strong>
+            </div>
+          </div>
         </div>
-        <div class="menu-top-actions">
-          <button id="btnStartAriaTour" class="secondary-btn aria-tour-btn" title="A.R.I.A. Voice Assistant">
-            🎙️ A.R.I.A. VOICE GUIDE
+
+        <div class="bridge-top-actions">
+          <div class="lang-selector-container">
+            <span style="font-size: 13px;">🌐</span>
+            <select id="langSelector" class="lang-select">
+              <option value="en" selected>🇺🇸 English</option>
+              <option value="ru">🇷🇺 Русский</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="zh">🇨🇳 中文</option>
+            </select>
+          </div>
+          <button id="btnStartAriaTour" class="secondary-btn bridge-util-btn" title="A.R.I.A. Voice Assistant">
+            🎙️ A.R.I.A.
           </button>
           <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Fullscreen Mode" data-i18n="btnFullscreen">
             ⛶
@@ -177,27 +233,30 @@
         </div>
       </div>
 
-      <!-- Main Body Columns: Widescreen/Landscape 2-Column Split -->
-      <div class="menu-body-columns">
-        <!-- Left Column: Branding, Sector Selector, Primary Launch Buttons -->
-        <div class="menu-col-left">
-          <div class="menu-hero-header">
-            <div class="menu-icon-glow-wrap">
-              <img src="assets/icon.png" alt="Neon Overdrive Icon" class="menu-brand-icon">
-            </div>
-            <div class="menu-titles-wrap">
-              <h1 class="game-title" data-i18n="gameTitle">NEON OVERDRIVE</h1>
-              <div class="game-subtitle" data-i18n="gameSubtitle">CYBER SURVIVOR 2088</div>
+      <!-- Main Deck: 2 Large Panoramic Tactical Cards -->
+      <div class="bridge-main-deck">
+        <!-- Left Deck: Sector Operations & Hyperspace Launch -->
+        <div class="bridge-card bridge-operations-card">
+          <div class="card-corner-bracket top-left"></div>
+          <div class="card-corner-bracket top-right"></div>
+          <div class="card-corner-bracket bottom-left"></div>
+          <div class="card-corner-bracket bottom-right"></div>
+
+          <div class="bridge-card-header">
+            <div class="header-tag">GALAXY SECTOR OPERATIONS</div>
+            <div class="game-branding-row">
+              <h1 class="bridge-brand-title">NEON OVERDRIVE</h1>
+              <span class="bridge-version-chip">v2.088</span>
             </div>
           </div>
-          
-          <!-- Sector Selection Strip -->
-          <div class="sector-select-box">
-            <div class="sector-select-header">
-              <span class="sector-select-label">🌌 GALAXY SECTOR:</span>
+
+          <!-- Sector Selector Strip -->
+          <div class="sector-command-strip">
+            <div class="sector-strip-label">
+              <span>TARGET SECTOR:</span>
               <span id="activeSectorBadge" class="sector-active-badge">SECTOR I</span>
             </div>
-            <select id="sectorSelector" class="lang-select sector-dropdown">
+            <select id="sectorSelector" class="lang-select sector-command-dropdown">
               <option value="sector_nexus">🏙️ Sector I: Neon Nexus (Cyber Core)</option>
               <option value="sector_bio_void">🧬 Sector II: Bio-Void Scylla (Organic Swarm)</option>
               <option value="sector_singularity">🕳️ Sector III: Event Horizon (Singularity)</option>
@@ -206,63 +265,162 @@
             </select>
           </div>
 
-          <!-- Primary Action Buttons -->
-          <div class="menu-primary-actions">
-            <button class="start-btn hangar-accent-btn" id="btnOpenHangar" data-i18n="selectStarfighter">🚀 COMBAT HANGAR</button>
-            <button class="secondary-btn quick-launch-btn" id="btnQuickLaunch" data-i18n="quickLaunch">⚡ QUICK SORTIE</button>
+          <!-- Live Sector Directives Preview -->
+          <div class="sector-objectives-preview" id="menuSectorObjectives">
+            <div class="preview-title">SECTOR DIRECTIVES & OBJECTIVES</div>
+            <div class="directive-item"><span class="obj-bullet">🎯</span> Hostile Drones Interception (60)</div>
+            <div class="directive-item"><span class="obj-bullet">💎</span> Harvest Plasma Energy Crystals (250)</div>
+            <div class="directive-item boss-target"><span class="obj-bullet">⚠️</span> Neutralize Giga-Behemoth Prime</div>
           </div>
+
+          <!-- Primary Sortie Launch Button -->
+          <button class="bridge-primary-launch-btn" id="btnQuickLaunch">
+            <div class="launch-btn-glow"></div>
+            <span class="launch-btn-icon">⚡</span>
+            <div class="launch-btn-texts">
+              <span class="btn-main-text">ENGAGE SORTIE</span>
+              <span class="btn-sub-text">COMMENCE HYPERSPACE COMBAT</span>
+            </div>
+            <span class="launch-btn-icon">⚡</span>
+          </button>
         </div>
 
-        <!-- Right Column: 2x3 Hub Quick-Nav Grid -->
-        <div class="menu-col-right">
-          <div class="menu-hub-grid">
-            <button class="secondary-btn hub-nav-btn academy-btn" id="btnOpenAcademy">
-              <span class="hub-icon">🎓</span> <span>PILOT ACADEMY</span>
+        <!-- Right Deck: Active Starfighter Showcase & Quick-Chassis Switcher -->
+        <div class="bridge-card bridge-starfighter-card">
+          <div class="card-corner-bracket top-left"></div>
+          <div class="card-corner-bracket top-right"></div>
+          <div class="card-corner-bracket bottom-left"></div>
+          <div class="card-corner-bracket bottom-right"></div>
+
+          <div class="bridge-card-header">
+            <div class="header-tag">ACTIVE COMBAT CHASSIS</div>
+            <div class="ship-header-info">
+              <h2 id="menuActiveShipName" class="active-ship-name">VORTEX APEX</h2>
+              <span id="menuActiveShipClass" class="active-ship-class">MK.VII INTERCEPTOR</span>
+            </div>
+          </div>
+
+          <!-- 3D Ship Showcase Render with Holographic Scanner -->
+          <div class="ship-showcase-render-box">
+            <img id="menuShipRenderImg" src="assets/ship_vortex.jpg" alt="Active Starfighter" class="ship-showcase-image">
+            <div class="ship-scanner-line"></div>
+            <div class="ship-hud-reticle"></div>
+          </div>
+
+          <!-- Quick Chassis Stats Specs Bar -->
+          <div class="ship-specs-mini-grid" id="menuShipSpecsGrid">
+            <div class="spec-mini-item">
+              <span class="spec-label">SPEED</span>
+              <strong id="menuSpecSpeed" class="spec-val">325</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label">HULL HP</span>
+              <strong id="menuSpecHp" class="spec-val">100 HP</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label">CRIT</span>
+              <strong id="menuSpecCrit" class="spec-val">14% (1.6x)</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label">START WEAPON</span>
+              <strong id="menuSpecWeapon" class="spec-val">PULSE BLASTER</strong>
+            </div>
+          </div>
+
+          <!-- 1-Click Quick Chassis Switcher Tabs -->
+          <div class="quick-chassis-tabs" id="menuQuickChassisTabs">
+            <button class="quick-chassis-btn active" data-ship="vortex_apex">
+              <span class="q-icon">⚡</span> VORTEX
             </button>
-            <button class="secondary-btn hub-nav-btn ach-btn relative-badge-btn" id="btnOpenAchievements">
-              <span class="hub-icon">🏆</span> <span class="btn-text">RANKS & BADGES</span>
-              <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
+            <button class="quick-chassis-btn" data-ship="solar_titan">
+              <span class="q-icon">🛡️</span> TITAN
             </button>
-            <button class="secondary-btn hub-nav-btn shop-btn" id="btnOpenShop" data-i18n="cyberShop">
-              <span class="hub-icon">🛒</span> <span>CYBER STORE</span>
+            <button class="quick-chassis-btn" data-ship="phantom_eclipse">
+              <span class="q-icon">👁️</span> PHANTOM
             </button>
-            <button class="secondary-btn hub-nav-btn leader-btn" id="btnOpenLeaderboard" data-i18n="leaderboard">
-              <span class="hub-icon">🥇</span> <span>HALL OF FAME</span>
-            </button>
-            <button class="secondary-btn hub-nav-btn guide-btn" id="btnHowToPlay" data-i18n="synergiesGuide">
-              <span class="hub-icon">🧬</span> <span>SYNERGIES & GUIDE</span>
-            </button>
-            <button class="secondary-btn hub-nav-btn settings-btn" id="btnOpenSettings" data-i18n="settings">
-              <span class="hub-icon">⚙️</span> <span>FLIGHT SETTINGS</span>
+            <button class="quick-chassis-btn" data-ship="chrono_mirage">
+              <span class="q-icon">⏳</span> VALKYRIE
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Footer Bar with Pilot Account & Cloud Sync Status -->
-      <div class="menu-footer-bar">
-        <button class="secondary-btn account-pill-btn" id="btnOpenAccount" data-i18n="pilotAccount">👤 PILOT PROFILE</button>
-        <div id="cloudSyncStatus" class="menu-status-pill">⚪ GUEST PILOT</div>
+      <!-- Bottom Tactical Unified Dock (4 Consolidated AAA Modules) -->
+      <div class="bridge-bottom-dock">
+        <button class="dock-tab-btn" id="btnOpenHangar">
+          <span class="dock-tab-icon">🚀</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">HANGAR & TECH LAB</span>
+            <span class="dock-tab-desc">STARFIGHTERS & RPG UPGRADES</span>
+          </div>
+        </button>
+
+        <button class="dock-tab-btn relative-badge-btn" id="btnOpenAchievements">
+          <span class="dock-tab-icon">🏆</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">MISSIONS & BADGES</span>
+            <span class="dock-tab-desc">22 CARDS & REWARDS</span>
+          </div>
+          <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
+        </button>
+
+        <button class="dock-tab-btn" id="btnOpenAcademy">
+          <span class="dock-tab-icon">🎓</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">FLIGHT ACADEMY</span>
+            <span class="dock-tab-desc">DRILLS & TACTICAL SIMS</span>
+          </div>
+        </button>
+
+        <button class="dock-tab-btn" id="btnOpenSettings">
+          <span class="dock-tab-icon">⚙️</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">SYSTEMS & STORE</span>
+            <span class="dock-tab-desc">SETTINGS, SHOP & PILOT</span>
+          </div>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Starfighter Hangar / Ship Selection Modal -->
+  <!-- Starfighter Hangar & Persistent Pilot Tech Lab Modal -->
   <div id="hangarModal" class="modal-overlay hidden">
-    <div class="modal-content" style="max-width: 980px;">
-      <div class="cover-container" style="max-height: 200px;">
-        <img src="assets/hangar.jpg" alt="Starfighter Hangar" class="cover-image">
-      </div>
-      <h2 class="game-title">COMBAT HANGAR BAY</h2>
-      <div class="game-subtitle">SELECT YOUR COMBAT CHASSIS</div>
-
-      <div class="hangar-grid" id="hangarShipGrid">
-        <!-- Ship Cards populated dynamically -->
+    <div class="modal-content hangar-full-modal" style="max-width: 1040px;">
+      <div class="hangar-modal-tabs">
+        <button id="tabHangarShips" class="secondary-btn active-tab">🚀 STARFIGHTER FLEET</button>
+        <button id="tabHangarTechLab" class="secondary-btn">🧬 PILOT TECH LAB (RPG UPGRADES)</button>
+        <button class="secondary-btn icon-only-btn" id="btnCloseHangarTop" style="margin-left: auto;">✕</button>
       </div>
 
-      <div class="menu-options">
-        <button class="start-btn" id="btnDeployShip">DEPLOY CHASSIS</button>
-        <button class="secondary-btn" id="btnCloseHangar">BACK TO MENU</button>
+      <!-- Tab 1: Starfighter Fleet Bay -->
+      <div id="hangarShipBayContainer">
+        <div class="hangar-grid" id="hangarShipGrid">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="menu-options" style="margin-top: 15px;">
+          <button class="start-btn" id="btnDeployShip">DEPLOY CHASSIS</button>
+          <button class="secondary-btn" id="btnCloseHangar">BACK TO BRIDGE</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Pilot Tech Lab (Persistent Upgrades) -->
+      <div id="hangarTechLabContainer" class="hidden">
+        <div class="tech-lab-header">
+          <div class="tech-lab-intro">
+            <h3>QUANTUM NEURAL RESEARCH LAB</h3>
+            <p>Permanent account-wide stat enhancements. Funded by Plasma Credits & Warp Cores.</p>
+          </div>
+          <div class="tech-lab-wallet">
+            <span class="wallet-badge" id="labCreditsDisplay">💎 150 CREDITS</span>
+            <span class="wallet-badge" id="labWarpDisplay">🔮 0 WARP CORES</span>
+          </div>
+        </div>
+        <div class="tech-nodes-grid" id="techLabGrid">
+          <!-- Populated by techTreeManager.renderLab('techLabGrid') -->
+        </div>
+        <div class="menu-options" style="margin-top: 15px;">
+          <button class="secondary-btn" id="btnCloseTechLab">BACK TO BRIDGE</button>
+        </div>
       </div>
     </div>
   </div>
@@ -683,6 +841,7 @@
 
   <!-- Game Scripts in Strict Load Order -->
   <script src="i18n.js"></script>
+  <script src="techtree.js"></script>
   <script src="shop.js"></script>
   <script src="devpanel.js"></script>
   <script src="auth.js"></script>
@@ -691,6 +850,7 @@
   <script src="weapons.js"></script>
   <script src="ships.js"></script>
   <script src="enemies.js"></script>
+  <script src="missions.js"></script>
   <script src="leaderboard.js"></script>
   <script src="engine.js"></script>
   <script src="tutorial.js"></script>
@@ -827,16 +987,104 @@
     }
 
     // Modal navigation listeners
-    document.getElementById('btnOpenHangar').addEventListener('click', () => {
+    // Update Starfighter Showcase in Main Menu Command Center
+    function updateBridgeShipShowcase(shipId) {
+      const ship = SHIPS_CONFIG[shipId] || SHIPS_CONFIG.vortex_apex;
+      const imgEl = document.getElementById('menuShipRenderImg');
+      if (imgEl && ship.image) imgEl.src = ship.image;
+
+      const nameEl = document.getElementById('menuActiveShipName');
+      if (nameEl) nameEl.textContent = ship.name.toUpperCase();
+
+      const classEl = document.getElementById('menuActiveShipClass');
+      if (classEl) classEl.textContent = `${ship.class} • ${ship.padId}`;
+
+      const spdEl = document.getElementById('menuSpecSpeed');
+      if (spdEl) spdEl.textContent = ship.stats.speed;
+
+      const hpEl = document.getElementById('menuSpecHp');
+      if (hpEl) hpEl.textContent = `${ship.stats.maxHp} HP`;
+
+      const critEl = document.getElementById('menuSpecCrit');
+      if (critEl) critEl.textContent = `${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)`;
+
+      const wpnEl = document.getElementById('menuSpecWeapon');
+      if (wpnEl && WEAPONS_CONFIG[ship.startingWeapon]) {
+        wpnEl.textContent = `${WEAPONS_CONFIG[ship.startingWeapon].icon} ${WEAPONS_CONFIG[ship.startingWeapon].name}`;
+      }
+
+      // Update active button state
+      document.querySelectorAll('#menuQuickChassisTabs .quick-chassis-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ship === shipId);
+      });
+
+      if (window.gameInstance) {
+        window.gameInstance.selectedShipId = shipId;
+      }
+    }
+
+    // Quick Chassis switcher clicks on main bridge
+    document.querySelectorAll('#menuQuickChassisTabs .quick-chassis-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        updateBridgeShipShowcase(btn.dataset.ship);
+      });
+    });
+
+    // Tech Lab / Hangar Tab Switching
+    const tabHangarShips = document.getElementById('tabHangarShips');
+    const tabHangarTechLab = document.getElementById('tabHangarTechLab');
+    const bayContainer = document.getElementById('hangarShipBayContainer');
+    const labContainer = document.getElementById('hangarTechLabContainer');
+
+    function openTechLabView() {
+      if (tabHangarShips && tabHangarTechLab) {
+        tabHangarShips.classList.remove('active-tab');
+        tabHangarTechLab.classList.add('active-tab');
+      }
+      if (bayContainer) bayContainer.classList.add('hidden');
+      if (labContainer) labContainer.classList.remove('hidden');
+
+      if (window.techTreeManager) {
+        window.techTreeManager.renderLab('techLabGrid');
+        const cEl = document.getElementById('labCreditsDisplay');
+        if (cEl) cEl.textContent = `💎 ${window.techTreeManager.getCredits().toLocaleString()} CREDITS`;
+        const wEl = document.getElementById('labWarpDisplay');
+        if (wEl) wEl.textContent = `🔮 ${window.techTreeManager.getWarpCores().toLocaleString()} WARP CORES`;
+      }
+    }
+
+    function openHangarShipView() {
+      if (tabHangarShips && tabHangarTechLab) {
+        tabHangarTechLab.classList.remove('active-tab');
+        tabHangarShips.classList.add('active-tab');
+      }
+      if (labContainer) labContainer.classList.add('hidden');
+      if (bayContainer) bayContainer.classList.remove('hidden');
       renderHangarCards();
+    }
+
+    if (tabHangarShips) tabHangarShips.addEventListener('click', openHangarShipView);
+    if (tabHangarTechLab) tabHangarTechLab.addEventListener('click', openTechLabView);
+
+    // Modal navigation listeners
+    document.getElementById('btnOpenHangar').addEventListener('click', () => {
+      openHangarShipView();
       document.getElementById('startMenu').classList.add('hidden');
       document.getElementById('hangarModal').classList.remove('hidden');
     });
 
-    document.getElementById('btnCloseHangar').addEventListener('click', () => {
+    const closeHangar = () => {
       document.getElementById('hangarModal').classList.add('hidden');
       document.getElementById('startMenu').classList.remove('hidden');
-    });
+      if (window.techTreeManager) window.techTreeManager.updateHUDDisplay();
+    };
+
+    document.getElementById('btnCloseHangar').addEventListener('click', closeHangar);
+    const btnCloseHangarTop = document.getElementById('btnCloseHangarTop');
+    if (btnCloseHangarTop) btnCloseHangarTop.addEventListener('click', closeHangar);
+    const btnCloseTechLab = document.getElementById('btnCloseTechLab');
+    if (btnCloseTechLab) btnCloseTechLab.addEventListener('click', closeHangar);
 
     document.getElementById('btnDeployShip').addEventListener('click', () => {
       document.getElementById('hangarModal').classList.add('hidden');

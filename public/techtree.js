@@ -1,0 +1,339 @@
+// ============================================================================
+// NEON OVERDRIVE // PERSISTENT PILOT TECH TREE & RPG CHARACTER PROGRESSION
+// Permanent account-wide upgrades funded by Plasma Credits & Warp Cores
+// ============================================================================
+
+class TechTreeManager {
+  constructor() {
+    this.storageKey = 'neon_overdrive_tech_tree_v2';
+    this.data = this.loadData();
+
+    this.configs = {
+      hull: {
+        id: 'hull',
+        name: 'Reinforced Nano-Hull',
+        desc: '+15 Max Hull Integrity (HP) per tier',
+        icon: '🛡️',
+        maxLevel: 10,
+        baseCost: 80,
+        costMult: 1.45,
+        perLevelVal: 15,
+        statKey: 'maxHp'
+      },
+      shields: {
+        id: 'shields',
+        name: 'Regenerative Shield Matrix',
+        desc: '+1 Starting Energy Shield layer per tier',
+        icon: '⚡',
+        maxLevel: 5,
+        baseCost: 200,
+        costMult: 1.8,
+        perLevelVal: 1,
+        statKey: 'shieldCount'
+      },
+      thrusters: {
+        id: 'thrusters',
+        name: 'Tachyon Ion Thrusters',
+        desc: '+6% Base Flight Speed per tier',
+        icon: '🚀',
+        maxLevel: 8,
+        baseCost: 100,
+        costMult: 1.5,
+        perLevelVal: 0.06,
+        statKey: 'speedMult'
+      },
+      plasma: {
+        id: 'plasma',
+        name: 'Plasma Overchargers',
+        desc: '+8% All Weapon Damage per tier',
+        icon: '💥',
+        maxLevel: 10,
+        baseCost: 120,
+        costMult: 1.5,
+        perLevelVal: 0.08,
+        statKey: 'damageMult'
+      },
+      magnet: {
+        id: 'magnet',
+        name: 'Graviton Resource Vacuum',
+        desc: '+25% Crystal & XP Pickup Radius per tier',
+        icon: '🧲',
+        maxLevel: 8,
+        baseCost: 90,
+        costMult: 1.4,
+        perLevelVal: 0.25,
+        statKey: 'pickupMult'
+      },
+      overdrive: {
+        id: 'overdrive',
+        name: 'Catalytic Overdrive Core',
+        desc: '+15% Faster Overdrive Charge Accumulation per tier',
+        icon: '🔥',
+        maxLevel: 5,
+        baseCost: 180,
+        costMult: 1.7,
+        perLevelVal: 0.15,
+        statKey: 'overdriveChargeMult'
+      },
+      crit: {
+        id: 'crit',
+        name: 'Quantum Targeting Computer',
+        desc: '+3.5% Crit Chance & +0.2x Crit Multiplier per tier',
+        icon: '🎯',
+        maxLevel: 8,
+        baseCost: 140,
+        costMult: 1.55,
+        perLevelVal: 0.035,
+        statKey: 'critBonus'
+      },
+      regen: {
+        id: 'regen',
+        name: 'Automated Repair Nanites',
+        desc: '+0.4 HP/second Passive Hull Regeneration per tier',
+        icon: '❤️',
+        maxLevel: 5,
+        baseCost: 220,
+        costMult: 1.85,
+        perLevelVal: 0.4,
+        statKey: 'hpRegen'
+      }
+    };
+  }
+
+  loadData() {
+    try {
+      const saved = localStorage.getItem(this.storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!parsed.upgrades) parsed.upgrades = {};
+        if (typeof parsed.credits !== 'number') parsed.credits = 150;
+        if (typeof parsed.warpCores !== 'number') parsed.warpCores = 0;
+        return parsed;
+      }
+    } catch (e) {
+      console.warn('Failed to parse tech tree storage:', e);
+    }
+
+    return {
+      credits: 150, // Starting bonus for new pilots
+      warpCores: 0,
+      totalRuns: 0,
+      totalCreditsEarned: 0,
+      upgrades: {
+        hull: 0,
+        shields: 0,
+        thrusters: 0,
+        plasma: 0,
+        magnet: 0,
+        overdrive: 0,
+        crit: 0,
+        regen: 0
+      }
+    };
+  }
+
+  saveData() {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+    } catch (e) {
+      console.warn('Failed to save tech tree:', e);
+    }
+  }
+
+  getCredits() {
+    return this.data.credits || 0;
+  }
+
+  addCredits(amount) {
+    if (amount <= 0) return;
+    this.data.credits = (this.data.credits || 0) + amount;
+    this.data.totalCreditsEarned = (this.data.totalCreditsEarned || 0) + amount;
+    this.saveData();
+    this.updateHUDDisplay();
+  }
+
+  spendCredits(amount) {
+    if (this.data.credits >= amount) {
+      this.data.credits -= amount;
+      this.saveData();
+      this.updateHUDDisplay();
+      return true;
+    }
+    return false;
+  }
+
+  getWarpCores() {
+    return this.data.warpCores || 0;
+  }
+
+  addWarpCore(count = 1) {
+    this.data.warpCores = (this.data.warpCores || 0) + count;
+    this.saveData();
+    this.updateHUDDisplay();
+  }
+
+  getLevel(techId) {
+    return (this.data.upgrades && this.data.upgrades[techId]) || 0;
+  }
+
+  getUpgradeCost(techId) {
+    const cfg = this.configs[techId];
+    if (!cfg) return Infinity;
+    const curLevel = this.getLevel(techId);
+    if (curLevel >= cfg.maxLevel) return Infinity;
+    return Math.round(cfg.baseCost * Math.pow(cfg.costMult, curLevel));
+  }
+
+  upgrade(techId) {
+    const cfg = this.configs[techId];
+    if (!cfg) return { success: false, reason: 'unknown' };
+
+    const curLevel = this.getLevel(techId);
+    if (curLevel >= cfg.maxLevel) {
+      return { success: false, reason: 'maxed' };
+    }
+
+    const cost = this.getUpgradeCost(techId);
+    if (this.spendCredits(cost)) {
+      this.data.upgrades[techId] = curLevel + 1;
+      this.saveData();
+
+      if (window.soundEngine && window.soundEngine.playLevelUp) {
+        window.soundEngine.playLevelUp();
+      }
+
+      // Check achievement trigger
+      if (window.achievementsManager) {
+        window.achievementsManager.recordMetric('tech_upgrades_purchased', 1);
+        if (this.getTotalUpgradesCount() >= 1) {
+          window.achievementsManager.unlock('tech_initiate');
+        }
+        if (this.getTotalUpgradesCount() >= 15) {
+          window.achievementsManager.unlock('fleet_admiral');
+        }
+      }
+
+      return { success: true, newLevel: curLevel + 1, cost };
+    }
+
+    return { success: false, reason: 'no_credits' };
+  }
+
+  getTotalUpgradesCount() {
+    let sum = 0;
+    for (let k in this.data.upgrades) {
+      sum += this.data.upgrades[k] || 0;
+    }
+    return sum;
+  }
+
+  // Apply permanent upgrades to player stats at sortie initiation
+  applyToPlayer(player) {
+    const u = this.data.upgrades;
+
+    // Hull HP
+    const bonusHp = (u.hull || 0) * this.configs.hull.perLevelVal;
+    player.maxHp += bonusHp;
+    player.hp += bonusHp;
+
+    // Energy Shield
+    const bonusShields = (u.shields || 0) * this.configs.shields.perLevelVal;
+    player.shieldCount += bonusShields;
+    player.maxShield += bonusShields;
+
+    // Flight Speed
+    const speedBonus = 1 + (u.thrusters || 0) * this.configs.thrusters.perLevelVal;
+    player.baseSpeed = Math.round(player.baseSpeed * speedBonus);
+    player.speed = player.baseSpeed;
+
+    // Plasma Damage
+    const dmgBonus = 1 + (u.plasma || 0) * this.configs.plasma.perLevelVal;
+    player.damageMult = (player.damageMult || 1.0) * dmgBonus;
+
+    // Magnet Radius
+    const magnetBonus = 1 + (u.magnet || 0) * this.configs.magnet.perLevelVal;
+    player.pickupRadius = Math.round(player.pickupRadius * magnetBonus);
+
+    // Overdrive accumulation rate
+    player.overdriveRate = 1 + (u.overdrive || 0) * this.configs.overdrive.perLevelVal;
+
+    // Crit chance & multiplier
+    player.critChance += (u.crit || 0) * this.configs.crit.perLevelVal;
+    player.critMult += (u.crit || 0) * 0.2;
+
+    // Passive regeneration
+    player.hpRegen += (u.regen || 0) * this.configs.regen.perLevelVal;
+  }
+
+  updateHUDDisplay() {
+    const creditsEl = document.getElementById('menuCreditsDisplay');
+    if (creditsEl) {
+      creditsEl.innerHTML = `💎 ${this.getCredits().toLocaleString()}`;
+    }
+    const warpEl = document.getElementById('menuWarpCoresDisplay');
+    if (warpEl) {
+      warpEl.innerHTML = `🔮 ${this.getWarpCores().toLocaleString()}`;
+    }
+    const inGameCredits = document.getElementById('hudPilotCredits');
+    if (inGameCredits) {
+      inGameCredits.innerHTML = `💎 ${this.getCredits().toLocaleString()}`;
+    }
+  }
+
+  // Render the Tech Lab grid into container
+  renderLab(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.innerHTML = '';
+    const currentCredits = this.getCredits();
+
+    for (let id in this.configs) {
+      const cfg = this.configs[id];
+      const level = this.getLevel(id);
+      const isMax = level >= cfg.maxLevel;
+      const cost = this.getUpgradeCost(id);
+      const canAfford = currentCredits >= cost && !isMax;
+
+      const card = document.createElement('div');
+      card.className = `tech-node-card ${isMax ? 'maxed' : (canAfford ? 'affordable' : 'locked')}`;
+      card.innerHTML = `
+        <div class="tech-node-icon">${cfg.icon}</div>
+        <div class="tech-node-info">
+          <div class="tech-node-title">${cfg.name}</div>
+          <div class="tech-node-desc">${cfg.desc}</div>
+          <div class="tech-node-level-bar">
+            ${Array.from({ length: cfg.maxLevel }).map((_, idx) => `
+              <div class="tech-pip ${idx < level ? 'filled' : ''}"></div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="tech-node-action">
+          <div class="tech-level-label">${isMax ? 'MAX TIER' : `TIER ${level}/${cfg.maxLevel}`}</div>
+          ${isMax ? `
+            <button class="tech-buy-btn disabled" disabled>MAXED</button>
+          ` : `
+            <button class="tech-buy-btn ${canAfford ? 'active' : 'disabled'}" data-tech="${id}">
+              💎 ${cost.toLocaleString()}
+            </button>
+          `}
+        </div>
+      `;
+
+      const buyBtn = card.querySelector('.tech-buy-btn:not([disabled])');
+      if (buyBtn) {
+        buyBtn.addEventListener('click', () => {
+          const res = this.upgrade(id);
+          if (res.success) {
+            this.renderLab(containerId);
+          }
+        });
+      }
+
+      container.appendChild(card);
+    }
+  }
+}
+
+// Global instance
+window.techTreeManager = new TechTreeManager();

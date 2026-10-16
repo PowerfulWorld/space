@@ -154,7 +154,7 @@ class PilotAcademy {
   }
 
   isTutorialRequired() {
-    return !this.completed;
+    return false; // Academy is completely optional, player starts game immediately!
   }
 
   startAcademy() {
@@ -197,14 +197,21 @@ class PilotAcademy {
     titleEl.textContent = step.titleEn || step.title;
     subEl.textContent = step.subEn || step.sub;
 
+    const isTouch = this.game.isTouchDevice || this.game.isMobilePhone || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 950);
     let desc = step.descEn || step.desc;
-    if (this.game.isTouchDevice) {
+    if (isTouch) {
       if (step.id === 'navigation') {
-        desc = 'Use the left virtual touch joystick to maneuver. Fly through 3 holographic navigation beacons.';
+        desc = 'Drag the virtual touch joystick on the bottom-left to steer your starfighter. Fly through 3 holographic navigation beacons.';
       } else if (step.id === 'dash') {
-        desc = 'Tap the [⚡ DASH] button on the right. Dash grants 0.35s total invulnerability and clears clingers. Dash through the laser barrier!';
+        desc = 'Tap the [⚡ DASH] button on the bottom-right. Dash grants 0.35s total invulnerability and purges parasites. Dash through the laser barrier!';
       } else if (step.id === 'overdrive') {
-        desc = 'When the bottom-left gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
+        desc = 'When the bottom gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
+      }
+    } else {
+      if (step.id === 'navigation') {
+        desc = 'Use [W, A, S, D] or Arrow Keys to maneuver your vessel. Fly through 3 holographic navigation beacons.';
+      } else if (step.id === 'dash') {
+        desc = 'Press [SPACE] or [RIGHT MOUSE CLICK] to Dash. Grants 0.35s invulnerability and clears clingers. Dash through the barrier!';
       }
     }
     descEl.textContent = desc;

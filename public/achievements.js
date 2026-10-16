@@ -6,47 +6,158 @@
 // ============================================================================
 
 const ACHIEVEMENTS_COLLECTION = [
-  // 1. Starfleet Cadet Wings
+  // --- BRONZE TIER (STARTER CADET) ---
   {
     id: 'cadet_wings',
+    tier: 'bronze',
     title: { en: 'Starfleet Cadet Wings', ru: 'Крылья Звездного Кадета', es: 'Alas de Cadete Estelar', zh: '星舰学员之翼' },
-    category: { en: 'FLIGHT ACADEMY CERTIFICATION', ru: 'АТТЕСТАЦИЯ АКАДЕМИИ ПИЛОТОВ', es: 'CERTIFICACIÓN DE VUELO', zh: '飞行学院认证' },
+    category: { en: 'ACADEMY CERTIFICATION', ru: 'АТТЕСТАЦИЯ ПИЛОТА', es: 'CERTIFICACIÓN DE VUELO', zh: '飞行学院认证' },
     desc: {
       en: 'Complete the interactive Cadet Flight Academy and earn your official combat flight wings.',
-      ru: 'Пройти интерактивный курс Академии Пилотов и получить официальные летные крылья.',
-      es: 'Completa la Academia de Vuelo y obtén tus alas oficiales de combate.',
-      zh: '完成飞行学员学院互动教学并取得星舰正式战斗之翼。'
+      ru: 'Пройти курс Академии Пилотов и подтвердить навыки пилотирования.',
+      es: 'Completa la Academia de Vuelo y obtén tus alas de combate.',
+      zh: '完成飞行学员学院互动教学并取得正式战翼。'
     },
     metric: 'academy_completed',
     target: 1,
-    reward: 350,
+    reward: 200,
     accentColor: '#00f3ff',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(0, 243, 255, 0.25), transparent 70%)',
     iconEmoji: '🦅',
     image: 'assets/badges/cadet_wings.jpg'
   },
-  // 2. Void Hunter Elite
+  {
+    id: 'first_sortie',
+    tier: 'bronze',
+    title: { en: 'First Combat Sortie', ru: 'Первый Боевой Вылет', es: 'Primera Salida', zh: '首次出击' },
+    category: { en: 'FLIGHT LOG', ru: 'ЖУРНАЛ ПОЛЕТОВ', es: 'REGISTRO DE VUELO', zh: '出击纪录' },
+    desc: {
+      en: 'Launch your first combat mission into any sector of the galaxy.',
+      ru: 'Совершить свой первый боевой вылет в любой сектор галактики.',
+      es: 'Inicia tu primera misión de combate en cualquier sector.',
+      zh: '执行首次星区战斗出击任务。'
+    },
+    metric: 'sorties_launched',
+    target: 1,
+    reward: 150,
+    accentColor: '#00e5ff',
+    iconEmoji: '🚀',
+    image: null
+  },
+  {
+    id: 'first_blood',
+    tier: 'bronze',
+    title: { en: 'First Blood', ru: 'Первая Кровь', es: 'Primera Sangre', zh: '首杀战功' },
+    category: { en: 'HOSTILE NEUTRALIZATION', ru: 'ЛИКВИДАЦИЯ ЦЕЛЕЙ', es: 'NEUTRALIZACIÓN', zh: '消灭目标' },
+    desc: {
+      en: 'Eliminate your first 50 hostile cyber-drones in combat.',
+      ru: 'Уничтожить первые 50 вражеских кибер-дронов в бою.',
+      es: 'Elimina tus primeros 50 drones hostiles en combate.',
+      zh: '在战斗中消灭前50架敌对无人机。'
+    },
+    metric: 'kills',
+    target: 50,
+    reward: 200,
+    accentColor: '#00ffaa',
+    iconEmoji: '🎯',
+    image: null
+  },
+  {
+    id: 'crystal_gatherer',
+    tier: 'bronze',
+    title: { en: 'Plasma Miner', ru: 'Сборщик Плазмы', es: 'Recolector de Plasma', zh: '能量矿工' },
+    category: { en: 'RESOURCE EXTRACTION', ru: 'ДОБЫЧА РЕСУРСОВ', es: 'EXTRACCIÓN', zh: '资源开采' },
+    desc: {
+      en: 'Harvest 200 energy crystals from fallen hostile vessels.',
+      ru: 'Собрать 200 кристаллов энергии с обломков вражеских кораблей.',
+      es: 'Recolecta 200 cristales de energía de naves enemigas.',
+      zh: '从敌舰残骸中收集200枚能量水晶。'
+    },
+    metric: 'crystals_collected',
+    target: 200,
+    reward: 180,
+    accentColor: '#39ff14',
+    iconEmoji: '💎',
+    image: null
+  },
+
+  // --- SILVER TIER (COMBAT VETERAN) ---
   {
     id: 'void_hunter',
+    tier: 'silver',
     title: { en: 'Void Hunter Elite', ru: 'Охотник Бездны', es: 'Cazador del Vacío', zh: '虚空精英猎手' },
     category: { en: 'SWARM EXTERMINATOR', ru: 'ИСТРЕБИТЕЛЬ РОЯ', es: 'EXTERMINADOR DE ENJAMBRE', zh: '虫群歼灭专家' },
     desc: {
-      en: 'Neutralize 250 hostile cyber-drones and bio-void organisms across the war sectors.',
-      ru: 'Уничтожить 250 вражеских кибер-дронов и био-организмов в секторах боевых действий.',
-      es: 'Elimina 250 drones hostiles y bio-organismos del vacío en combate.',
+      en: 'Neutralize 250 hostile cyber-drones and bio-void organisms across the sectors.',
+      ru: 'Уничтожить 250 вражеских кибер-дронов и био-организмов.',
+      es: 'Elimina 250 drones hostiles y bio-organismos del vacío.',
       zh: '在战区消灭250架敌对无人机与虚空生物。'
     },
     metric: 'kills',
     target: 250,
-    reward: 600,
+    reward: 450,
     accentColor: '#bd00ff',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(189, 0, 255, 0.25), transparent 70%)',
     iconEmoji: '⚔️',
     image: 'assets/badges/void_hunter.jpg'
   },
-  // 3. Colossal Titan Breaker
+  {
+    id: 'combo_specialist',
+    tier: 'silver',
+    title: { en: 'Combo Specialist', ru: 'Мастер Серий', es: 'Especialista en Combos', zh: '连击专家' },
+    category: { en: 'TACTICAL MOMENTUM', ru: 'БОЕВОЙ ТЕМП', es: 'MOMENTO TÁCTICO', zh: '战术节奏' },
+    desc: {
+      en: 'Attain a x25 Kill Combo multiplier in high-density combat.',
+      ru: 'Достичь комбо-множителя x25 в плотном бою.',
+      es: 'Alcanza un multiplicador de combo x25 en combate.',
+      zh: '在激战中达成x25连击乘数。'
+    },
+    metric: 'max_combo',
+    target: 25,
+    reward: 350,
+    accentColor: '#ffe600',
+    iconEmoji: '🔥',
+    image: null
+  },
+  {
+    id: 'tech_initiate',
+    tier: 'silver',
+    title: { en: 'Neural Tech Initiate', ru: 'Инженер Технологий', es: 'Iniciado Tecnológico', zh: '科技先驱' },
+    category: { en: 'TECH TREE ADVANCEMENT', ru: 'ПРОКАЧКА КОРАБЛЯ', es: 'ÁRBOL TECNOLÓGICO', zh: '科技升级' },
+    desc: {
+      en: 'Purchase your first permanent Starfighter upgrade in the Tech Lab.',
+      ru: 'Купить первое постоянное улучшение звездолета в Техно-Лаборатории.',
+      es: 'Adquiere tu primera mejora permanente en el Laboratorio.',
+      zh: '在科技实验室购买首个永久舰体强化升级。'
+    },
+    metric: 'tech_upgrades_purchased',
+    target: 1,
+    reward: 300,
+    accentColor: '#00f3ff',
+    iconEmoji: '🧪',
+    image: null
+  },
+  {
+    id: 'asteroid_smasher',
+    tier: 'silver',
+    title: { en: 'Meteor Smasher', ru: 'Крушитель Метеоритов', es: 'Rompe Asteroides', zh: '陨石粉碎者' },
+    category: { en: 'SPACE HAZARDS', ru: 'КОСМИЧЕСКИЕ УГРОЗЫ', es: 'PELIGROS ESPACIALES', zh: '太空危险' },
+    desc: {
+      en: 'Obliterate 12 blazing meteors and hazardous space debris.',
+      ru: 'Разбить 12 раскаленных метеоритов и космических астероидов.',
+      es: 'Destruye 12 meteoros y escombros espaciales.',
+      zh: '击碎12颗燃烧陨石与太空障碍物。'
+    },
+    metric: 'asteroids_mined',
+    target: 12,
+    reward: 400,
+    accentColor: '#ff7700',
+    iconEmoji: '☄️',
+    image: null
+  },
+
+  // --- GOLD TIER (FLEET COMMANDER) ---
   {
     id: 'titan_breaker',
+    tier: 'gold',
     title: { en: 'Colossal Titan Breaker', ru: 'Сокрушитель Титанов', es: 'Destructor de Titanes', zh: '巨像终结者' },
     category: { en: 'PLANETARY BOSS SLAYER', ru: 'ОХОТА НА БОССОВ', es: 'CAZADOR DE JEFES', zh: '星球霸主猎杀' },
     desc: {
@@ -57,20 +168,19 @@ const ACHIEVEMENTS_COLLECTION = [
     },
     metric: 'bosses_killed',
     target: 3,
-    reward: 1000,
+    reward: 800,
     accentColor: '#ff0055',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(255, 0, 85, 0.25), transparent 70%)',
     iconEmoji: '💀',
     image: 'assets/badges/titan_breaker.jpg'
   },
-  // 4. Phantom Stealth Ace
   {
     id: 'phantom_ace',
+    tier: 'gold',
     title: { en: 'Phantom Stealth Ace', ru: 'Призрачный Ас', es: 'As Fantasma', zh: '幽灵隐形王牌' },
     category: { en: 'SUPERSONIC FLIGHT LEAD', ru: 'ТАКТИЧЕСКИЙ ПИЛОТАЖ', es: 'LÍDER DE VUELO TÁCTICO', zh: '超音速战术领航' },
     desc: {
       en: 'Execute 50 tactical phase blink dashes directly through enemy bullet storms.',
-      ru: 'Выполнить 50 идеальных тактических фазовых рывков сквозь шквал вражеских снарядов.',
+      ru: 'Выполнить 50 тактических фазовых рывков сквозь шквал снарядов.',
       es: 'Ejecuta 50 impulsos de fase a través de la tormenta de fuego hostil.',
       zh: '施展50次战术相位闪避穿透敌舰弹幕。'
     },
@@ -78,45 +188,154 @@ const ACHIEVEMENTS_COLLECTION = [
     target: 50,
     reward: 750,
     accentColor: '#ff00aa',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(255, 0, 170, 0.25), transparent 70%)',
     iconEmoji: '⚡',
     image: 'assets/badges/phantom_ace.jpg'
   },
-  // 5. Nova Starfleet Commander
+  {
+    id: 'hyperspace_pioneer',
+    tier: 'gold',
+    title: { en: 'Hyperspace Pioneer', ru: 'Первопроходец Гиперпространства', es: 'Pionero Hiperespacial', zh: '超空间先锋' },
+    category: { en: 'INTERGALACTIC WARP', ru: 'ГИПЕРПРОСТРАНСТВО', es: 'SALTO HIPERESPACIAL', zh: '超空间跃迁' },
+    desc: {
+      en: 'Clear a Galaxy Sector and execute an intergalactic Hyperspace Warp Jump.',
+      ru: 'Зачистить сектор галактики и совершить межзвездный гипер-прыжок.',
+      es: 'Completa un sector y ejecuta un salto hiperespacial.',
+      zh: '肃清一个星区并完成跨星系超空间跃迁。'
+    },
+    metric: 'warp_jumps',
+    target: 1,
+    reward: 900,
+    accentColor: '#00f3ff',
+    iconEmoji: '🌌',
+    image: null
+  },
+  {
+    id: 'overdrive_master',
+    tier: 'gold',
+    title: { en: 'Overdrive Sovereign', ru: 'Владыка Перегрузки', es: 'Soberano del Overdrive', zh: '超载主宰' },
+    category: { en: 'ULTIMATE DOMINANCE', ru: 'ТАКТИЧЕСКИЙ УЛЬТИМЕЙТ', es: 'DOMINIO SUPREMO', zh: '终极主宰' },
+    desc: {
+      en: 'Unleash your starfighter Overdrive Supreme protocol 8 times in combat.',
+      ru: 'Активировать протокол максимальной перегрузки 8 раз в бою.',
+      es: 'Activa el protocolo Overdrive Supreme 8 veces.',
+      zh: '在交火中释放8次超载终极战术协议。'
+    },
+    metric: 'overdrives_activated',
+    target: 8,
+    reward: 700,
+    accentColor: '#ff3300',
+    iconEmoji: '💥',
+    image: null
+  },
+
+  // --- PLATINUM TIER (ELITE ACE) ---
   {
     id: 'nova_commander',
+    tier: 'platinum',
     title: { en: 'Nova Starfleet Commander', ru: 'Адмирал Нова-Флота', es: 'Comandante de Flota Nova', zh: '新星舰队指挥官' },
-    category: { en: 'ARSENAL EVOLUTION SUPREMACY', ru: 'ЛЕГЕНДАРНЫЕ СИНЕРГИИ ОРУЖИЯ', es: 'EVOLUCIÓN DE ARSENAL', zh: '武器终极进化' },
+    category: { en: 'ARSENAL EVOLUTION SUPREMACY', ru: 'ЛЕГЕНДАРНЫЕ СИНЕРГИИ', es: 'EVOLUCIÓN DE ARSENAL', zh: '武器终极进化' },
     desc: {
       en: 'Forge 3 max-tier Legendary Weapon Evolutions with matching cybernetic passives.',
-      ru: 'Создать 3 легендарные эволюции вооружения максимального 5-го уровня.',
-      es: 'Forja 3 evoluciones legendarias de armas nivel 5 con módulos pasivos.',
+      ru: 'Создать 3 легендарные эволюции вооружения максимального уровня.',
+      es: 'Forja 3 evoluciones legendarias de armas nivel 5.',
       zh: '合成3种搭配被动模块的高阶传奇终极进化武器。'
     },
     metric: 'evolutions_crafted',
     target: 3,
     reward: 1200,
     accentColor: '#ffe600',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(255, 230, 0, 0.25), transparent 70%)',
     iconEmoji: '⭐',
     image: 'assets/badges/nova_commander.jpg'
   },
-  // 6. Supreme Apex Overlord
+  {
+    id: 'fleet_commander',
+    tier: 'platinum',
+    title: { en: 'Grand Fleet Admiral', ru: 'Гранд-Адмирал Флота', es: 'Gran Almirante', zh: '大舰队总指挥' },
+    category: { en: 'TECH MATRIX MASTERY', ru: 'МАСТЕР ТЕХНОЛОГИЙ', es: 'MAESTRÍA TECNOLÓGICA', zh: '科技矩阵全满' },
+    desc: {
+      en: 'Unlock 15 permanent technological upgrades across your starfighter chassis.',
+      ru: 'Изучить 15 постоянных улучшений звездолета в Техно-Лаборатории.',
+      es: 'Desbloquea 15 mejoras permanentes en el Laboratorio.',
+      zh: '在科技实验室解锁15项舰体永久科技强化。'
+    },
+    metric: 'tech_upgrades_purchased',
+    target: 15,
+    reward: 1500,
+    accentColor: '#00ffcc',
+    iconEmoji: '🎖️',
+    image: null
+  },
+  {
+    id: 'untouchable',
+    tier: 'platinum',
+    title: { en: 'Untouchable Specter', ru: 'Неуязвимый Призрак', es: 'Espectro Intocable', zh: '无伤幽灵' },
+    category: { en: 'PERFECT FLIGHT', ru: 'БЕЗУПРЕЧНЫЙ ПИЛОТАЖ', es: 'VUELO PERFECTO', zh: '无瑕闪避' },
+    desc: {
+      en: 'Survive for 240 seconds (4 minutes) in active combat without taking direct hull damage.',
+      ru: 'Выжить в активном бою 240 секунд без получения урона по корпусу.',
+      es: 'Sobrevive 4 minutos continuos sin recibir daño al casco.',
+      zh: '在激烈交火中坚持4分钟舰体未受任何直接创伤。'
+    },
+    metric: 'flawless_survival_sec',
+    target: 240,
+    reward: 1400,
+    accentColor: '#a020f0',
+    iconEmoji: '🛡️',
+    image: null
+  },
+
+  // --- MYTHIC TIER (SUPER HARDCORE) ---
+  {
+    id: 'hive_exterminator',
+    tier: 'mythic',
+    title: { en: 'Hive Queen Exterminator', ru: 'Истребитель Королевы Роя', es: 'Exterminador de la Reina', zh: '母巢女皇歼灭者' },
+    category: { en: 'MYTHIC BIO-VOID SLAYER', ru: 'МИФИЧЕСКИЙ БОСС РОЯ', es: 'ASESINO MÍTICO', zh: '神话母巢首领' },
+    desc: {
+      en: 'Defeat the terrifying Hive Queen Scylla in Sector II without dying.',
+      ru: 'Уничтожить Королеву Роя Сциллу в Секторе II без единой гибели.',
+      es: 'Derrota a la Reina Scylla en el Sector II sin morir.',
+      zh: '在第二星区彻底歼灭恐怖的母巢女皇斯库拉。'
+    },
+    metric: 'boss_hive_queen_scylla',
+    target: 1,
+    reward: 2000,
+    accentColor: '#b700ff',
+    iconEmoji: '👑',
+    image: null
+  },
+  {
+    id: 'gorgon_slayer',
+    tier: 'mythic',
+    title: { en: 'Void Gorgon Slayer', ru: 'Убийца Горгоны Бездны', es: 'Cazador de la Gorgona', zh: '深渊戈尔贡屠戮者' },
+    category: { en: 'DARK MATTER SINGULARITY', ru: 'ТЕМНАЯ МАТЕРИЯ', es: 'MATERIA OSCURA', zh: '暗物质奇点' },
+    desc: {
+      en: 'Vanquish the ancient Void Gorgon in Sector III: Event Horizon.',
+      ru: 'Сразить древнюю Горгону Бездны в Секторе III: Горизонт Событий.',
+      es: 'Derrota a la antigua Gorgona del Vacío en el Sector III.',
+      zh: '在第三星区事件视界彻底击溃远古虚空戈尔贡。'
+    },
+    metric: 'boss_void_gorgon',
+    target: 1,
+    reward: 2200,
+    accentColor: '#7b00ff',
+    iconEmoji: '👁️',
+    image: null
+  },
   {
     id: 'apex_overlord',
+    tier: 'mythic',
     title: { en: 'Supreme Apex Overlord', ru: 'Верховный Владыка Апекса', es: 'Soberano Supremo Apex', zh: '至高巅峰战皇' },
     category: { en: 'DEEP SPACE SURVIVOR 10+ MIN', ru: 'ВЫЖИВАНИЕ В СИНГУЛЯРНОСТИ', es: 'SUPERVIVENCIA EXTREMA 10+ MIN', zh: '深空极限生存10分钟' },
     desc: {
       en: 'Survive uninterrupted combat in the Singularity Horizon for over 10 minutes (600s).',
       ru: 'Выжить в непрерывном бою в Горизонте Событий более 10 минут (600 секунд).',
-      es: 'Sobrevive más de 10 minutos continuos en combate en el horizonte de sucesos.',
+      es: 'Sobrevive más de 10 minutos continuos en combate.',
       zh: '在事件视界深空连续作战交火生存超过10分钟（600秒）。'
     },
     metric: 'survival_time_sec',
     target: 600,
-    reward: 2500,
+    reward: 3000,
     accentColor: '#00ff66',
-    themeBg: 'radial-gradient(circle at 50% 30%, rgba(0, 255, 102, 0.25), transparent 70%)',
     iconEmoji: '👑',
     image: 'assets/badges/apex_overlord.jpg'
   }
@@ -277,13 +496,15 @@ class AchievementsManager {
     item.seen = true;
     this.saveState();
 
-    // Credit reward to pilot balance
+    // Credit reward to pilot balance & tech lab
+    if (window.techTreeManager) {
+      window.techTreeManager.addCredits(ach.reward);
+    }
     if (window.authManager) {
       window.authManager.addCredits(ach.reward);
-    } else {
-      const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
-      localStorage.setItem('neon_pilot_credits', cur + ach.reward);
     }
+    const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
+    localStorage.setItem('neon_pilot_credits', cur + ach.reward);
 
     // Sound effect
     if (window.soundEngine) {

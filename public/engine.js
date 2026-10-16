@@ -295,6 +295,10 @@ class CanvasRenderer {
     this.activeSectorId = 'sector_nexus';
     this.initCosmicEffects(3400);
 
+    // Preload Ultra-HD Galactic Panorama
+    this.galaxyBgImage = new Image();
+    this.galaxyBgImage.src = 'assets/galaxy_bg.jpg';
+
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -402,9 +406,19 @@ class CanvasRenderer {
     const ctx = this.ctx;
     ctx.save();
 
-    // Dark void base
-    ctx.fillStyle = '#040510';
-    ctx.fillRect(0, 0, arenaSize, arenaSize);
+    // Draw Ultra-HD Galactic Space Panorama (Deep Space Starfield & Nebulae)
+    if (this.galaxyBgImage && this.galaxyBgImage.complete && this.galaxyBgImage.naturalWidth > 0) {
+      const zoom = this.camera.zoom || 1;
+      const viewW = (this.width / zoom) * 1.5;
+      const viewH = (this.height / zoom) * 1.5;
+      // Gentle parallax relative to arena center
+      const px = this.camera.x * 0.15;
+      const py = this.camera.y * 0.15;
+      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px * 0.1, this.camera.y - viewH / 2 + py * 0.1, viewW, viewH);
+    } else {
+      ctx.fillStyle = '#040510';
+      ctx.fillRect(0, 0, arenaSize, arenaSize);
+    }
 
     // Active Sector Palette
     const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSectorId])
