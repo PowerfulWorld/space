@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#060714">
+  <title>NEON OVERDRIVE 2088</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Cinematic Splash & Loading Launch Screen -->
+  <div id="splashLoadingScreen" class="splash-screen">
+    <div class="splash-bg" style="background-image: url('assets/cover.jpg');"></div>
+    <div class="splash-overlay-gradient"></div>
+    <div class="splash-scanlines"></div>
+
+    <!-- Sci-Fi Corner Brackets -->
+    <div class="splash-corner top-left"></div>
+    <div class="splash-corner top-right"></div>
+    <div class="splash-corner bottom-left"></div>
+    <div class="splash-corner bottom-right"></div>
+
+    <!-- Splash Center Content -->
+    <div class="splash-content">
+      <div class="splash-badge">⚡ ANTIGRAVITY ENGINE 2.0</div>
+      <h1 class="splash-title">NEON OVERDRIVE</h1>
+      <div class="splash-subtitle">ARCADE SPACE SURVIVOR</div>
+
+      <!-- Loading Progress Module -->
+      <div class="splash-loader-box">
+        <div class="splash-telemetry-header">
+          <span class="telemetry-tag">NEURAL KERNEL 2088</span>
+          <span id="splashProgressPercent" class="telemetry-percent">0%</span>
+        </div>
+        
+        <div class="splash-progress-track">
+          <div id="splashProgressBar" class="splash-progress-bar">
+            <div class="splash-progress-glow"></div>
+          </div>
+        </div>
+
+        <div id="splashTelemetry" class="splash-telemetry-log">
+          ИНИЦИАЛИЗАЦИЯ КВАНТОВОГО ЯДРА v2.088...
+        </div>
+      </div>
+
+      <!-- Launch Action Trigger (Reveals when loaded) -->
+      <button id="splashLaunchBtn" class="splash-launch-btn hidden" aria-label="Start Game">
+        <span class="launch-icon">⚡</span>
+        <span class="launch-text" data-i18n="tapToLaunch">НАЖМИТЕ ДЛЯ СТАРТА</span>
+        <span class="launch-icon">⚡</span>
+      </button>
+
+      <div class="splash-footer-note">
+        VERSION 2.088 • CYBER CORE
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Portrait Orientation Warning Overlay -->
+  <div id="portraitWarningOverlay" class="portrait-warning hidden-override">
+    <div class="rotate-device-anim">
+      <div class="phone-icon">
+        <div class="phone-screen"></div>
+      </div>
+      <div class="rotate-arrow">↻</div>
+    </div>
+    <h2 class="rotate-title" data-i18n="rotateTitle">ПОВЕРНИТЕ УСТРОЙСТВО</h2>
+    <div class="rotate-desc" data-i18n="rotateDesc">
+      Пожалуйста, поверните смартфон или планшет горизонтально.
+    </div>
+    <div class="rotate-sub">
+      PLEASE ROTATE YOUR DEVICE TO LANDSCAPE MODE
+    </div>
+  </div>
+
+  <!-- 2D Vector Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- In-Game HUD Overlay -->
+  <div id="hudOverlay">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-xp-container">
+        <div class="xp-header">
+          <span id="hudLevel">LVL 1</span>
+          <span>EXP MATRIX</span>
+        </div>
+        <div class="xp-bar-bg">
+          <div id="hudXpBar"></div>
+        </div>
+      </div>
+
+      <div class="hud-stats-cluster">
+        <div class="hud-badge timer" id="hudTime">00:00</div>
+        <div class="hud-badge kills" id="hudKills">0 KILLS</div>
+        <div class="hud-badge credits" id="hudPilotCredits" style="border-color: var(--neon-gold); color: var(--neon-gold);" title="Plasma Credits">💎 0</div>
+        <div class="hud-combo hidden" id="hudCombo">COMBO x2</div>
+      </div>
+
+      <!-- Minimap Radar -->
+      <div class="radar-box">
+        <canvas id="radarCanvas" width="140" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- Boss Warning Siren Banner -->
+    <div id="bossAlert" class="hidden">
+      <div id="bossAlertTitle">⚠️ ТРЕВОГА • ПРИБЛИЖАЕТСЯ БОСС ⚠️</div>
+      <div id="bossAlertName">GIGA-BEHEMOTH PRIME</div>
+      <div id="bossAlertSub">SURVIVE AT ALL COSTS</div>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="hud-bottom">
+      <div class="hud-player-status">
+        <!-- Health Bar -->
+        <div class="hud-hp-box">
+          <div class="hp-meta">
+            <span>HULL INTEGRITY</span>
+            <span id="hudShield"></span>
+            <span id="hudHpText">100 / 100</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="hudHpBar"></div>
+          </div>
+        </div>
+
+        <!-- Overdrive Gauge -->
+        <div class="hud-overdrive-box">
+          <div class="overdrive-meta">
+            <span id="hudOverdriveLabel">OVERDRIVE 0%</span>
+            <span>PRESS [E]</span>
+          </div>
+          <div class="overdrive-bar-bg">
+            <div id="hudOverdriveBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equipped Arsenal -->
+      <div class="hud-inventory" id="hudWeapons">
+        <!-- Weapon & passive slots rendered via JS -->
+      </div>
+
+      <!-- Controls Hint -->
+      <div class="hud-controls-hint">
+        WASD: MOVE | SPACE / RMB: DASH | E: OVERDRIVE | ESC / P: PAUSE
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Start Menu Modal -->
+  <div id="startMenu" class="modal-overlay hidden">
+    <div class="modal-content start-menu-scalable">
+      <!-- Top Utility Header Bar -->
+      <div class="menu-top-bar">
+        <div class="lang-selector-container">
+          <span style="font-size: 13px;">🌐</span>
+          <select id="langSelector" class="lang-select">
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="zh">🇨🇳 中文</option>
+          </select>
+        </div>
+        <div class="menu-top-actions">
+          <button id="btnStartAriaTour" class="secondary-btn aria-tour-btn" title="A.R.I.A. Голосовой ассистент">
+            🎙️ ГОЛОСОВОЙ ГИД A.R.I.A.
+          </button>
+          <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Полноэкранный режим" data-i18n="btnFullscreen">
+            ⛶
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Body Columns: Widescreen/Landscape 2-Column Split -->
+      <div class="menu-body-columns">
+        <!-- Left Column: Branding, Sector Selector, Primary Launch Buttons -->
+        <div class="menu-col-left">
+          <div class="menu-hero-header">
+            <div class="menu-icon-glow-wrap">
+              <img src="assets/icon.png" alt="Neon Overdrive Icon" class="menu-brand-icon">
+            </div>
+            <div class="menu-titles-wrap">
+              <h1 class="game-title" data-i18n="gameTitle">NEON OVERDRIVE</h1>
+              <div class="game-subtitle" data-i18n="gameSubtitle">CYBER SURVIVOR 2088</div>
+            </div>
+          </div>
+          
+          <!-- Sector Selection Strip -->
+          <div class="sector-select-box">
+            <div class="sector-select-header">
+              <span class="sector-select-label">🌌 СЕКТОР ГАЛАКТИКИ:</span>
+              <span id="activeSectorBadge" class="sector-active-badge">СЕКТОР I</span>
+            </div>
+            <select id="sectorSelector" class="lang-select sector-dropdown">
+              <option value="sector_nexus">🏙️ Сектор I: Неоновый Нексус (Кибер-Ядро)</option>
+              <option value="sector_bio_void">🧬 Сектор II: Био-Бездна Сциллы (Органический Рой)</option>
+              <option value="sector_singularity">🕳️ Сектор III: Горизонт Событий (Сингулярность)</option>
+              <option value="sector_solar_flare">☀️ Сектор IV: Солнечный Шторм (Плазма)</option>
+              <option value="sector_absolute_zero">❄️ Сектор V: Абсолютный Ноль (Крио-Стазис)</option>
+            </select>
+          </div>
+
+          <!-- Primary Action Buttons -->
+          <div class="menu-primary-actions">
+            <button class="start-btn hangar-accent-btn" id="btnOpenHangar" data-i18n="selectStarfighter">🚀 АНГАР ЗВЕЗДОЛЕТОВ</button>
+            <button class="secondary-btn quick-launch-btn" id="btnQuickLaunch" data-i18n="quickLaunch">⚡ БЫСТРЫЙ СТАРТ</button>
+          </div>
+        </div>
+
+        <!-- Right Column: 2x3 Hub Quick-Nav Grid -->
+        <div class="menu-col-right">
+          <div class="menu-hub-grid">
+            <button class="secondary-btn hub-nav-btn academy-btn" id="btnOpenAcademy">
+              <span class="hub-icon">🎓</span> <span>АКАДЕМИЯ ПИЛОТОВ</span>
+            </button>
+            <button class="secondary-btn hub-nav-btn ach-btn relative-badge-btn" id="btnOpenAchievements">
+              <span class="hub-icon">🏆</span> <span class="btn-text">ДОСТИЖЕНИЯ И ИВЕНТЫ</span>
+              <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
+            </button>
+            <button class="secondary-btn hub-nav-btn shop-btn" id="btnOpenShop" data-i18n="cyberShop">
+              <span class="hub-icon">🛒</span> <span>КИБЕР-МАГАЗИН</span>
+            </button>
+            <button class="secondary-btn hub-nav-btn leader-btn" id="btnOpenLeaderboard" data-i18n="leaderboard">
+              <span class="hub-icon">🥇</span> <span>ЗАЛ СЛАВЫ</span>
+            </button>
+            <button class="secondary-btn hub-nav-btn guide-btn" id="btnHowToPlay" data-i18n="synergiesGuide">
+              <span class="hub-icon">🧬</span> <span>СИНЕРГИИ И ГАЙД</span>
+            </button>
+            <button class="secondary-btn hub-nav-btn settings-btn" id="btnOpenSettings" data-i18n="settings">
+              <span class="hub-icon">⚙️</span> <span>НАСТРОЙКИ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Bar with Pilot Account & Cloud Sync Status -->
+      <div class="menu-footer-bar">
+        <button class="secondary-btn account-pill-btn" id="btnOpenAccount" data-i18n="pilotAccount">👤 АККАУНТ ПИЛОТА</button>
+        <div id="cloudSyncStatus" class="menu-status-pill">⚪ ГОСТЕВОЙ РЕЖИМ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Starfighter Hangar / Ship Selection Modal -->
+  <div id="hangarModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 980px;">
+      <div class="cover-container" style="max-height: 200px;">
+        <img src="assets/hangar.jpg" alt="Starfighter Hangar" class="cover-image">
+      </div>
+      <h2 class="game-title">COMBAT HANGAR BAY</h2>
+      <div class="game-subtitle">SELECT YOUR COMBAT CHASSIS</div>
+
+      <div class="hangar-grid" id="hangarShipGrid">
+        <!-- Ship Cards populated dynamically -->
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnDeployShip">DEPLOY CHASSIS</button>
+        <button class="secondary-btn" id="btnCloseHangar">BACK TO MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard & Hall of Fame Modal -->
+  <div id="leaderboardModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 860px;">
+      <h2 class="game-title" style="font-size: 32px;">HALL OF FAME</h2>
+      <div class="game-subtitle">ТАБЛИЦА РЕКОРДОВ ПИЛОТОВ</div>
+
+      <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;">
+        <button class="secondary-btn active-tab" data-filter="all">ALL PILOTS</button>
+        <button class="secondary-btn" data-filter="vortex">VORTEX</button>
+        <button class="secondary-btn" data-filter="titan">TITAN</button>
+        <button class="secondary-btn" data-filter="phantom">PHANTOM</button>
+        <button class="secondary-btn" data-filter="chrono">CHRONO</button>
+      </div>
+
+      <table class="leaderboard-table">
+        <thead>
+          <tr>
+            <th>RANK</th>
+            <th>CODENAME</th>
+            <th>CHASSIS</th>
+            <th>SCORE</th>
+            <th>KILLS</th>
+            <th>TIME</th>
+            <th>WAVE</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardRows">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+
+      <h3 style="font-family: 'Orbitron'; font-size: 16px; color: var(--neon-gold); margin-top: 14px;">PILOT ACHIEVEMENTS</h3>
+      <div class="achievements-grid" id="achievementsGrid">
+        <!-- Populated by JS -->
+      </div>
+
+      <button class="secondary-btn" id="btnCloseLeaderboard" style="margin-top: 16px;">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 780px;">
+      <h2 class="game-title" style="font-size: 30px;">SYSTEM SETTINGS</h2>
+      <div class="game-subtitle">HARDWARE & GAMEPLAY CONFIGURATION</div>
+
+      <div class="settings-grid">
+        <!-- Graphics Settings -->
+        <div class="settings-group">
+          <h3>🖥️ GRAPHICS & EFFECTS</h3>
+          <div class="setting-row">
+            <span>Visual Quality</span>
+            <select class="setting-select" id="optQuality">
+              <option value="ultra">Ultra (Max Particles)</option>
+              <option value="high" selected>High (Recommended)</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low (Performance)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Neon Bloom Glow</span>
+            <input type="checkbox" id="optBloom" checked>
+          </div>
+          <div class="setting-row">
+            <span>CRT Scanlines & Vignette</span>
+            <input type="checkbox" id="optScanlines" checked>
+          </div>
+          <div class="setting-row">
+            <span>Dynamic Lighting Illumination</span>
+            <input type="checkbox" id="optDynamicLights" checked>
+          </div>
+          <div class="setting-row">
+            <span>Screen Shake Trauma</span>
+            <input type="range" class="setting-slider" id="optScreenShake" min="0" max="1.5" step="0.1" value="1.0">
+          </div>
+          <div class="setting-row">
+            <span>Floating Damage Numbers</span>
+            <input type="checkbox" id="optDamageNumbers" checked>
+          </div>
+          <div class="setting-row">
+            <span>Real-Time FPS Counter</span>
+            <input type="checkbox" id="optFps" checked>
+          </div>
+        </div>
+
+        <!-- Audio & Controls -->
+        <div class="settings-group">
+          <h3>🔊 AUDIO SYNTHESIZER</h3>
+          <div class="setting-row">
+            <span>Master Volume</span>
+            <input type="range" class="setting-slider" id="optMasterVol" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="setting-row">
+            <span>Music Volume</span>
+            <input type="range" class="setting-slider" id="optMusicVol" min="0" max="1" step="0.05" value="0.55">
+          </div>
+          <div class="setting-row">
+            <span>SFX Volume</span>
+            <input type="range" class="setting-slider" id="optSfxVol" min="0" max="1" step="0.05" value="0.75">
+          </div>
+
+          <h3 style="margin-top: 20px;">🕹️ CONTROLS & AIM</h3>
+          <div class="setting-row">
+            <span>Auto-Aiming Assist</span>
+            <input type="checkbox" id="optAutoAim" checked>
+          </div>
+          <div class="setting-row">
+            <span>Mouse Crosshair</span>
+            <select class="setting-select" id="optCrosshair">
+              <option value="reticle" selected>Holographic Reticle</option>
+              <option value="dot">Laser Dot</option>
+              <option value="cross">Tactical Cross</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Масштаб на телефоне (Mobile Scale)</span>
+            <select class="setting-select" id="optMobileScale">
+              <option value="auto" selected>Авто • Оптимальный (0.68x)</option>
+              <option value="compact">Компактный обзор (0.60x)</option>
+              <option value="standard">Стандартный мобильный (0.75x)</option>
+              <option value="pc">Без уменьшения • ПК (1.0x)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnSaveSettings" style="padding: 10px 32px; font-size: 15px;">SAVE CONFIG</button>
+        <button class="secondary-btn" id="btnResetSettings">RESET TO DEFAULTS</button>
+        <button class="secondary-btn" id="btnCloseSettings">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- High Score Codename Input Modal -->
+  <div id="highScoreInputModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 580px;">
+      <h2 class="game-title" style="font-size: 32px; color: var(--neon-gold);">🎉 NEW TOP RECORD!</h2>
+      <div class="game-subtitle">YOU HAVE QUALIFIED FOR THE HALL OF FAME</div>
+      
+      <div style="font-size: 36px; font-family: 'Orbitron'; font-weight: 900; color: var(--neon-cyan); margin: 12px 0;" id="highScorePromptScore">0</div>
+      
+      <div style="font-size: 15px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.8);">ENTER YOUR PILOT CODENAME:</div>
+      <input type="text" id="inputPilotCodename" class="codename-input" maxlength="12" placeholder="PILOT_01" value="CYBER_PILOT">
+
+      <button class="start-btn" id="btnSubmitCodename">CONFIRM RECORD</button>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelUpModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 class="game-title">NEURAL UPGRADE DETECTED</h2>
+      <div class="game-subtitle">CHOOSE YOUR SYSTEM ENHANCEMENT</div>
+      <div class="cards-grid" id="upgradeCards">
+        <!-- Cards generated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu Modal -->
+  <div id="pauseMenu" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 650px;">
+      <h2 class="game-title">SYSTEM PAUSED</h2>
+      <div class="game-subtitle">TACTICAL RECONNAISSANCE</div>
+
+      <div class="pause-loadout" id="pauseLoadout">
+        <!-- Inventory loadout -->
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnResume" style="padding: 12px 36px; font-size: 16px;">RESUME</button>
+        <button class="secondary-btn" id="btnRestart">RESTART RUN</button>
+        <button class="secondary-btn" id="btnPauseSettings">SETTINGS</button>
+        <button class="secondary-btn" id="btnPauseAccount">ACCOUNT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  <div id="gameOverModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h1 class="game-title" id="gameOverTitle">БОЙ ЗАВЕРШЕН</h1>
+      <div class="game-subtitle" id="highScoreNotice">MISSION METRICS</div>
+
+      <div class="stats-summary-grid">
+        <div class="stat-card">
+          <div class="stat-label">FINAL SCORE</div>
+          <div class="stat-val" id="statScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">TIME SURVIVED</div>
+          <div class="stat-val" id="statTime">00:00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">HOSTILES VAPORIZED</div>
+          <div class="stat-val" id="statKills">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">MAX COMBO</div>
+          <div class="stat-val" id="statCombo">x1</div>
+        </div>
+      </div>
+
+      <div class="stat-label" style="text-align: left; width: 100%; margin-bottom: 8px;">WEAPON DAMAGE TELEMETRY</div>
+      <div class="dps-breakdown-box" id="weaponBreakdown">
+        <!-- Breakdown bars -->
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnPlayAgain">PLAY AGAIN</button>
+        <button class="secondary-btn" id="btnGameOverLeaderboard">VIEW LEADERBOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide & Synergies Modal -->
+  <div id="guideModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 780px;">
+      <h2 class="game-title" style="font-size: 28px;">WEAPON EVOLUTION RECIPES</h2>
+      <div class="guide-text">
+        <p>Для создания <strong>ЛЕГЕНДАРНОЙ ЭВОЛЮЦИИ</strong> прокачайте оружие до 5 уровня и возьмите соответствующий пассивный модуль хотя бы 1 уровня:</p>
+        
+        <div class="synergy-item">
+          <strong>⚡ Pulse Blaster + ⏱️ Overclock Module = 🌟 Tachyon Gatling</strong>
+          <br>Превращает бластер в высокоскоростной лазерный пулемет с пробитием сквозь всю толпу.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🔮 Plasma Orbs + ⚛️ Quantum Core = 🌟 Singularity Vortex</strong>
+          <br>Орбитальные сферы превращаются в черные дыры, притягивающие и расплющивающие врагов.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🚀 Void Missiles + 🎯 Critical Matrix = 🌟 Apocalypse Cluster</strong>
+          <br>Ракеты при взрыве распадаются на 4 вторичные кассетные боеголовки с цепной реакцией.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🌩️ Tesla Arc + 🧲 Magnetron Array = 🌟 Storm God</strong>
+          <br>Создает постоянное грозовое поле, бьющее молниями по 24 целям одновременно.
+        </div>
+
+        <div class="synergy-item">
+          <strong>❄️ Cryo Mines + 🛡️ Titanium Hull = 🌟 Absolute Zero</strong>
+          <br>Экранные волны абсолютного нуля. Замороженные враги взрываются осколками при смерти.
+        </div>
+
+        <div class="synergy-item">
+          <strong>⚔️ Neon Blade + 💨 Hyper Thrusters = 🌟 Chrono Storm</strong>
+          <br>Двойные вращающиеся световые лезвия, непрерывно отражающие все вражеские пули!
+        </div>
+
+        <h3>УПРАВЛЕНИЕ</h3>
+        <p><strong>WASD / Стрелки</strong>: Движение корабля<br>
+        <strong>Мышь</strong>: Прицеливание (или включите автоприцел)<br>
+        <strong>ПРОБЕЛ / Правая кнопка мыши</strong>: Фазовый рывок (Dash с неуязвимостью)<br>
+        <strong>Кнопка [E] / [F]</strong>: Активация режима OVERDRIVE (супер-скорость, урон, замедление врагов)<br>
+        <strong>ESC / P</strong>: Тактическая пауза<br>
+        <strong>Геймпад</strong>: Полная поддержка любого контроллера Xbox / PlayStation!</p>
+      </div>
+
+      <button class="secondary-btn" id="btnCloseGuide">CLOSE GUIDE</button>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls Overlay -->
+  <div id="touchControls" class="touch-controls hidden">
+    <button id="touchPauseBtn" class="touch-action-btn" aria-label="Pause">⏸️</button>
+    <button id="touchDashBtn" class="touch-action-btn" aria-label="Dash">⚡<span style="font-size: 10px; margin-top: 2px;">DASH</span></button>
+    <button id="touchOverdriveBtn" class="touch-action-btn" aria-label="Overdrive">🔥<span style="font-size: 10px; margin-top: 2px;">OVER</span></button>
+  </div>
+
+  <!-- Cybernetic Pilot Account / Cross-Platform Sync Modal -->
+  <div id="accountModal" class="modal-overlay hidden" style="z-index: 100;">
+    <div class="modal-content" style="max-width: 580px;">
+      <h2 class="game-title" style="font-size: 28px;">PILOT IDENTIFICATION</h2>
+      <div class="game-subtitle">СИНХРОНИЗАЦИЯ ПРОФИЛЯ ПИЛОТА</div>
+
+      <!-- Guest / Auth Forms -->
+      <div id="authGuestView">
+        <div class="menu-options" style="margin-top: 4px; margin-bottom: 18px;">
+          <button class="secondary-btn active-tab" id="tabAuthLogin">LOGIN</button>
+          <button class="secondary-btn" id="tabAuthRegister">REGISTER</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="formLogin" onsubmit="return false;">
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">PILOT EMAIL ADDRESS</div>
+            <input type="email" id="loginEmail" class="codename-input auth-input" placeholder="pilot@neon2088.io" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 14px;">
+            <div class="auth-label">SECURITY PASSCODE</div>
+            <input type="password" id="loginPassword" class="codename-input auth-input" placeholder="••••••••" required>
+          </div>
+          <div id="authLoginError" class="hidden" style="color: #ff0055; margin-bottom: 10px; font-size: 14px; font-weight: 700;"></div>
+          <button class="start-btn" id="btnSubmitLogin" style="width: 100%; font-size: 15px;">RESTORE CLOUD PROFILE</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="formRegister" class="hidden" onsubmit="return false;">
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">CALLSIGN / CODENAME</div>
+            <input type="text" id="regCodename" class="codename-input auth-input" placeholder="CYBER_PILOT" maxlength="14" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">PILOT EMAIL ADDRESS</div>
+            <input type="email" id="regEmail" class="codename-input auth-input" placeholder="pilot@neon2088.io" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 14px;">
+            <div class="auth-label">SECURITY PASSCODE</div>
+            <input type="password" id="regPassword" class="codename-input auth-input" placeholder="••••••••" required>
+          </div>
+          <div id="authRegisterError" class="hidden" style="color: #ff0055; margin-bottom: 10px; font-size: 14px; font-weight: 700;"></div>
+          <button class="start-btn" id="btnSubmitRegister" style="width: 100%; font-size: 15px;">INITIALIZE PILOT PROFILE</button>
+        </form>
+      </div>
+
+      <!-- Logged-in Profile View -->
+      <div id="authProfileView" class="hidden">
+        <div style="font-size: 30px; font-family: 'Orbitron'; font-weight: 900; color: var(--neon-gold); margin: 6px 0;" id="profCodename">PILOT</div>
+        <div style="color: #88aaff; font-size: 14px; margin-bottom: 14px;" id="profEmail">pilot@domain.io</div>
+
+        <div class="stats-summary-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
+          <div class="stat-card">
+            <div class="stat-label">ACCOUNT TIER</div>
+            <div class="stat-val" id="profLevel">LVL 1</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">PLASMA CREDITS</div>
+            <div class="stat-val" style="color: var(--neon-cyan);" id="profCredits">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">MAX RECORD</div>
+            <div class="stat-val" id="profHighScore">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">SORTIES LAUNCHED</div>
+            <div class="stat-val" id="profRuns">0</div>
+          </div>
+        </div>
+
+        <div style="font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.5; margin-bottom: 16px; background: rgba(0, 243, 255, 0.05); padding: 10px; border-radius: 6px; border: 1px solid rgba(0, 243, 255, 0.2);">
+          ☁️ <strong>Кроссплатформенная синхронизация активна:</strong> Вы можете продолжать игру с того же места на смартфоне или планшете. Все разблокированные корабли и кредиты сохраняются в облачной базе данных.
+        </div>
+
+        <button class="secondary-btn" id="btnLogout" style="color: #ff0055; border-color: #ff0055; width: 100%;">LOGOUT FROM THIS DEVICE</button>
+      </div>
+
+      <button class="secondary-btn" id="btnCloseAccount" style="margin-top: 14px; width: 100%;">BACK TO NEXUS</button>
+    </div>
+  </div>
+
+  <!-- Cyber Store / Cosmetics & Passes Modal -->
+  <div id="shopModal" class="modal-overlay hidden" style="z-index: 100;">
+    <div class="modal-content" style="max-width: 840px;">
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 4px;" data-i18n="shopTitle">КИБЕРНЕТИЧЕСКИЙ АРСЕНАЛ</h2>
+      <div class="game-subtitle" style="margin-bottom: 12px;" data-i18n="shopSubtitle">КАСТОМИЗАЦИЯ КОРПУСА И СТИЛЬ • БЕЗ PAY-TO-WIN</div>
+
+      <!-- Currency Switcher Bar -->
+      <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px;" id="shopCurrencySelector">
+        <span style="font-size: 11px; letter-spacing: 1px; color: var(--neon-cyan);" data-i18n="currencyLabel">ВАЛЮТА:</span>
+        <button class="secondary-btn active-tab" data-currency="USD" style="padding: 4px 12px; font-size: 11px;">$ USD</button>
+        <button class="secondary-btn" data-currency="EUR" style="padding: 4px 12px; font-size: 11px;">€ EUR</button>
+        <button class="secondary-btn" data-currency="RUB" style="padding: 4px 12px; font-size: 11px;">₽ RUB</button>
+        <button class="secondary-btn" data-currency="STARS" style="padding: 4px 12px; font-size: 11px;">⭐ STARS</button>
+      </div>
+
+      <!-- Shop Category Tabs -->
+      <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;" id="shopCategoryTabs">
+        <button class="secondary-btn active-tab" data-tab="skins" data-i18n="tabSkins">🎨 SHIP SKINS</button>
+        <button class="secondary-btn" data-tab="trails" data-i18n="tabTrails">⚡ ENGINE TRAILS</button>
+        <button class="secondary-btn" data-tab="passes" data-i18n="tabPass">🎟️ CYBER PASS & CREDITS</button>
+      </div>
+
+      <!-- Items Grid -->
+      <div class="shop-grid" id="shopItemsGrid">
+        <!-- Injected via shop.js -->
+      </div>
+
+      <button class="secondary-btn" id="btnCloseShop" style="margin-top: 14px; width: 100%;" data-i18n="close">CLOSE STORE</button>
+    </div>
+  </div>
+
+  <!-- Events & Achievements Modal (Matching Reference Design) -->
+  <div id="achievementsModal" class="modal-overlay hidden" style="z-index: 110;">
+    <div class="modal-content achievements-modal-content">
+      <div class="ach-modal-header">
+        <div class="ach-header-left">
+          <h2 class="ach-header-title">🏆 КОЛЛЕКЦИЯ ДОСТИЖЕНИЙ</h2>
+          <div class="ach-header-sub">БОЕВЫЕ ЗАСЛУГИ И СЕКТОРНЫЕ ИСПЫТАНИЯ • НАГРАДЫ В ПЛАЗМЕ</div>
+        </div>
+        <div class="ach-header-right">
+          <div class="ach-stat-chip">Начато: <strong id="achStatStarted">0/16</strong></div>
+          <div class="ach-stat-chip">Собрано: <strong id="achStatCollected">0/16</strong></div>
+          <div class="ach-stat-chip highlight">Доступно: <strong id="achStatClaimable">0</strong> 💎</div>
+          <button class="secondary-btn" id="btnMarkAllSeen" style="padding: 4px 10px; font-size: 11px;">ПРОСМОТРЕНО ✓</button>
+        </div>
+      </div>
+
+      <!-- Card Grid Container -->
+      <div class="ach-cards-grid" id="achievementsCardsGrid">
+        <!-- Rendered dynamically by achievements.js -->
+      </div>
+
+      <div class="ach-footer-disclaimer">
+        💡 Плазма-кредиты за достижения начисляются сразу на баланс пилота и доступны для покупок в Кибер-Магазине.
+      </div>
+
+      <button class="secondary-btn" id="btnCloseAchievements" style="margin-top: 14px; width: 100%;">ВЕРНУТЬСЯ В МЕНЮ</button>
+    </div>
+  </div>
+
+  <!-- Game Scripts in Strict Load Order -->
+  <script src="i18n.js"></script>
+  <script src="shop.js"></script>
+  <script src="devpanel.js"></script>
+  <script src="auth.js"></script>
+  <script src="settings.js"></script>
+  <script src="audio.js"></script>
+  <script src="weapons.js"></script>
+  <script src="ships.js"></script>
+  <script src="enemies.js"></script>
+  <script src="leaderboard.js"></script>
+  <script src="engine.js"></script>
+  <script src="tutorial.js"></script>
+  <script src="bot-assistant.js"></script>
+  <script src="achievements.js"></script>
+  <script src="splash.js"></script>
+  <script src="game.js"></script>
+
+  <!-- Interactive UI Event Controller -->
+  <script>
+    // Ship Hangar Population
+    function renderHangarCards() {
+      const grid = document.getElementById('hangarShipGrid');
+      grid.innerHTML = '';
+
+      Object.keys(SHIPS_CONFIG).forEach((shipKey) => {
+        const ship = SHIPS_CONFIG[shipKey];
+        const isSelected = window.gameInstance && window.gameInstance.selectedShipId === shipKey;
+
+        const card = document.createElement('div');
+        card.className = `ship-card ${isSelected ? 'selected' : ''}`;
+        card.dataset.ship = shipKey;
+        card.innerHTML = `
+          <div class="ship-pad">${ship.padId}</div>
+          <div class="ship-name">${ship.name}</div>
+          <div class="ship-class">${ship.class}</div>
+          <div class="ship-stats">
+            <div class="stat-line"><span>Speed:</span> <strong>${ship.stats.speed}</strong></div>
+            <div class="stat-line"><span>Hull:</span> <strong>${ship.stats.maxHp} HP</strong></div>
+            <div class="stat-line"><span>Crit:</span> <strong>${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)</strong></div>
+            <div class="stat-line"><span>Weapon:</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
+          </div>
+          <div class="ship-trait">
+            <strong>${ship.traitName}</strong>: ${ship.traitDesc}
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          document.querySelectorAll('.ship-card').forEach((c) => c.classList.remove('selected'));
+          card.classList.add('selected');
+          window.gameInstance.selectedShipId = shipKey;
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    // Leaderboard Table Population
+    function renderLeaderboard(filter = 'all') {
+      const tbody = document.getElementById('leaderboardRows');
+      tbody.innerHTML = '';
+      const scores = window.leaderboardManager.getScores(filter);
+
+      scores.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        const rankClass = idx === 0 ? 'rank-gold' : (idx === 1 ? 'rank-silver' : (idx === 2 ? 'rank-bronze' : ''));
+        tr.innerHTML = `
+          <td class="${rankClass}">#${idx + 1}</td>
+          <td style="font-weight:700;">${entry.name}</td>
+          <td>${entry.ship}</td>
+          <td style="color:var(--neon-gold); font-weight:900;">${entry.score.toLocaleString()}</td>
+          <td>${entry.kills}</td>
+          <td>${entry.time}</td>
+          <td>${entry.wave}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Render Achievements
+      const achGrid = document.getElementById('achievementsGrid');
+      achGrid.innerHTML = '';
+      const unlocked = window.leaderboardManager.unlockedAchievements;
+
+      ACHIEVEMENTS_CONFIG.forEach((ach) => {
+        const isUnlocked = unlocked.includes(ach.id);
+        const card = document.createElement('div');
+        card.className = `achievement-card ${isUnlocked ? 'unlocked' : ''}`;
+        card.innerHTML = `
+          <div class="achievement-icon">${ach.icon}</div>
+          <div>
+            <div class="achievement-title">${ach.name} ${isUnlocked ? '✓' : '🔒'}</div>
+            <div class="achievement-desc">${ach.desc}</div>
+          </div>
+        `;
+        achGrid.appendChild(card);
+      });
+    }
+
+    // Settings Modal Population
+    function populateSettingsUI() {
+      const s = window.settingsManager;
+      document.getElementById('optQuality').value = s.get('quality');
+      document.getElementById('optBloom').checked = s.get('bloom');
+      document.getElementById('optScanlines').checked = s.get('scanlines');
+      document.getElementById('optDynamicLights').checked = s.get('dynamicLighting');
+      document.getElementById('optScreenShake').value = s.get('screenShake');
+      document.getElementById('optDamageNumbers').checked = s.get('damageNumbers');
+      document.getElementById('optFps').checked = s.get('fpsCounter');
+      document.getElementById('optMasterVol').value = s.get('masterVolume');
+      document.getElementById('optMusicVol').value = s.get('musicVolume');
+      document.getElementById('optSfxVol').value = s.get('sfxVolume');
+      document.getElementById('optAutoAim').checked = s.get('autoAim');
+      document.getElementById('optCrosshair').value = s.get('crosshair');
+      if (document.getElementById('optMobileScale')) {
+        document.getElementById('optMobileScale').value = s.get('mobileScale') || 'auto';
+      }
+    }
+
+    function saveSettingsFromUI() {
+      const s = window.settingsManager;
+      s.set('quality', document.getElementById('optQuality').value);
+      s.set('bloom', document.getElementById('optBloom').checked);
+      s.set('scanlines', document.getElementById('optScanlines').checked);
+      s.set('dynamicLighting', document.getElementById('optDynamicLights').checked);
+      s.set('screenShake', parseFloat(document.getElementById('optScreenShake').value));
+      s.set('damageNumbers', document.getElementById('optDamageNumbers').checked);
+      s.set('fpsCounter', document.getElementById('optFps').checked);
+      s.set('masterVolume', parseFloat(document.getElementById('optMasterVol').value));
+      s.set('musicVolume', parseFloat(document.getElementById('optMusicVol').value));
+      s.set('sfxVolume', parseFloat(document.getElementById('optSfxVol').value));
+      s.set('autoAim', document.getElementById('optAutoAim').checked);
+      s.set('crosshair', document.getElementById('optCrosshair').value);
+      if (document.getElementById('optMobileScale')) {
+        s.set('mobileScale', document.getElementById('optMobileScale').value);
+      }
+
+      if (window.gameInstance) {
+        window.gameInstance.autoAim = s.get('autoAim');
+        if (typeof window.gameInstance.getEffectiveZoom === 'function' && window.gameInstance.renderer) {
+          window.gameInstance.renderer.camera.targetZoom = window.gameInstance.getEffectiveZoom();
+        }
+      }
+    }
+
+    // Modal navigation listeners
+    document.getElementById('btnOpenHangar').addEventListener('click', () => {
+      renderHangarCards();
+      document.getElementById('startMenu').classList.add('hidden');
+      document.getElementById('hangarModal').classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseHangar').addEventListener('click', () => {
+      document.getElementById('hangarModal').classList.add('hidden');
+      document.getElementById('startMenu').classList.remove('hidden');
+    });
+
+    document.getElementById('btnDeployShip').addEventListener('click', () => {
+      document.getElementById('hangarModal').classList.add('hidden');
+      window.gameInstance.startNewGame();
+    });
+
+    document.getElementById('btnQuickLaunch').addEventListener('click', () => {
+      window.gameInstance.startNewGame();
+    });
+
+    const btnOpenAcademy = document.getElementById('btnOpenAcademy');
+    if (btnOpenAcademy) {
+      btnOpenAcademy.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        document.getElementById('startMenu').classList.add('hidden');
+        if (window.gameInstance && window.gameInstance.academy) {
+          window.gameInstance.academy.startAcademy();
+        }
+      });
+    }
+
+    const sectorSelector = document.getElementById('sectorSelector');
+    if (sectorSelector) {
+      sectorSelector.addEventListener('change', (e) => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.gameInstance) {
+          window.gameInstance.activeSector = e.target.value;
+          if (window.gameInstance.renderer) {
+            window.gameInstance.renderer.activeSectorId = e.target.value;
+          }
+          if (window.gameInstance.waveManager) {
+            window.gameInstance.waveManager.activeSector = e.target.value;
+          }
+          const badge = document.getElementById('activeSectorBadge');
+          if (badge && typeof SECTORS_CONFIG !== 'undefined') {
+            const sec = SECTORS_CONFIG[e.target.value];
+            badge.textContent = sec ? sec.nameRu.split(':')[0] : 'СЕКТОР';
+            badge.style.color = sec ? sec.color : 'var(--neon-gold)';
+          }
+        }
+      });
+    }
+
+    document.getElementById('btnOpenLeaderboard').addEventListener('click', () => {
+      renderLeaderboard('all');
+      document.getElementById('leaderboardModal').classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseLeaderboard').addEventListener('click', () => {
+      document.getElementById('leaderboardModal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('#leaderboardModal .secondary-btn[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#leaderboardModal .secondary-btn[data-filter]').forEach((b) => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+        renderLeaderboard(btn.dataset.filter);
+      });
+    });
+
+    let settingsOpenedFromPause = false;
+
+    function openSettings(fromPause = false) {
+      settingsOpenedFromPause = fromPause;
+      populateSettingsUI();
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      document.getElementById('settingsModal').classList.add('hidden');
+      if (settingsOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+        document.getElementById('pauseMenu').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      openSettings(false);
+    });
+
+    document.getElementById('btnPauseSettings').addEventListener('click', () => {
+      openSettings(true);
+    });
+
+    document.getElementById('btnSaveSettings').addEventListener('click', () => {
+      saveSettingsFromUI();
+      closeSettingsModal();
+    });
+
+    document.getElementById('btnCloseSettings').addEventListener('click', () => {
+      closeSettingsModal();
+    });
+
+    document.getElementById('btnResetSettings').addEventListener('click', () => {
+      window.settingsManager.resetToDefaults();
+      populateSettingsUI();
+      if (window.soundEngine) window.soundEngine.playUIClick();
+    });
+
+    document.getElementById('btnHowToPlay').addEventListener('click', () => {
+      document.getElementById('guideModal').classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseGuide').addEventListener('click', () => {
+      document.getElementById('guideModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      window.gameInstance.startNewGame();
+    });
+
+    document.getElementById('btnResume').addEventListener('click', () => {
+      window.gameInstance.togglePause();
+    });
+
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      window.gameInstance.startNewGame();
+    });
+
+    document.getElementById('btnGameOverLeaderboard').addEventListener('click', () => {
+      document.getElementById('gameOverModal').classList.add('hidden');
+      renderLeaderboard('all');
+      document.getElementById('leaderboardModal').classList.remove('hidden');
+    });
+
+    // High Score Submission
+    document.getElementById('btnSubmitCodename').addEventListener('click', () => {
+      const input = document.getElementById('inputPilotCodename');
+      const codename = (input.value || 'PILOT_01').trim().toUpperCase();
+      const gi = window.gameInstance;
+
+      window.leaderboardManager.addScore({
+        name: codename,
+        score: gi.score,
+        ship: gi.player.shipConfig.name,
+        kills: gi.kills,
+        time: gi.formatTime(gi.gameTime),
+        wave: gi.waveManager.currentWave,
+        date: new Date().toISOString().split('T')[0]
+      });
+
+      document.getElementById('highScoreInputModal').classList.add('hidden');
+      gi.showGameOverModal(gi.state === 'victory' ? 'VICTORY' : 'DEFEAT');
+    });
+
+    // ========================================================================
+    // Pilot Account & Cloud Sync UI Handlers
+    // ========================================================================
+    let accountOpenedFromPause = false;
+
+    function openAccountModal(fromPause = false) {
+      accountOpenedFromPause = fromPause;
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      if (window.authManager) window.authManager.updateUI();
+
+      // Reset any error messages
+      document.getElementById('authLoginError').classList.add('hidden');
+      document.getElementById('authRegisterError').classList.add('hidden');
+
+      document.getElementById('accountModal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      document.getElementById('accountModal').classList.add('hidden');
+      if (accountOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+        document.getElementById('pauseMenu').classList.remove('hidden');
+      }
+    }
+
+    const btnOpenAccount = document.getElementById('btnOpenAccount');
+    if (btnOpenAccount) btnOpenAccount.addEventListener('click', () => openAccountModal(false));
+
+    const btnPauseAccount = document.getElementById('btnPauseAccount');
+    if (btnPauseAccount) btnPauseAccount.addEventListener('click', () => openAccountModal(true));
+
+    const btnCloseAccount = document.getElementById('btnCloseAccount');
+    if (btnCloseAccount) btnCloseAccount.addEventListener('click', closeAccountModal);
+
+    // Auth Tabs
+    const tabLogin = document.getElementById('tabAuthLogin');
+    const tabRegister = document.getElementById('tabAuthRegister');
+    const formLogin = document.getElementById('formLogin');
+    const formRegister = document.getElementById('formRegister');
+
+    if (tabLogin && tabRegister) {
+      tabLogin.addEventListener('click', () => {
+        tabLogin.classList.add('active-tab');
+        tabRegister.classList.remove('active-tab');
+        formLogin.classList.remove('hidden');
+        formRegister.classList.add('hidden');
+      });
+
+      tabRegister.addEventListener('click', () => {
+        tabRegister.classList.add('active-tab');
+        tabLogin.classList.remove('active-tab');
+        formRegister.classList.remove('hidden');
+        formLogin.classList.add('hidden');
+      });
+    }
+
+    // Login Submission
+    const btnSubmitLogin = document.getElementById('btnSubmitLogin');
+    if (btnSubmitLogin) {
+      btnSubmitLogin.addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPassword').value;
+        const errEl = document.getElementById('authLoginError');
+        errEl.classList.add('hidden');
+
+        if (!email || !pass) {
+          errEl.textContent = 'Please enter both email and passcode.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        btnSubmitLogin.textContent = 'CONNECTING TO NEXUS...';
+        btnSubmitLogin.disabled = true;
+
+        const res = await window.authManager.login(email, pass);
+        btnSubmitLogin.textContent = 'RESTORE CLOUD PROFILE';
+        btnSubmitLogin.disabled = false;
+
+        if (res.success) {
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+          window.authManager.updateUI();
+        } else {
+          errEl.textContent = `❌ ${res.error || 'Authentication failed'}`;
+          errEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    // Register Submission
+    const btnSubmitRegister = document.getElementById('btnSubmitRegister');
+    if (btnSubmitRegister) {
+      btnSubmitRegister.addEventListener('click', async () => {
+        const codename = document.getElementById('regCodename').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const pass = document.getElementById('regPassword').value;
+        const errEl = document.getElementById('authRegisterError');
+        errEl.classList.add('hidden');
+
+        if (!codename || !email || !pass) {
+          errEl.textContent = 'Please fill out all pilot registration fields.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        btnSubmitRegister.textContent = 'REGISTERING IN DATABASE...';
+        btnSubmitRegister.disabled = true;
+
+        const res = await window.authManager.register(email, pass, codename);
+        btnSubmitRegister.textContent = 'INITIALIZE PILOT PROFILE';
+        btnSubmitRegister.disabled = false;
+
+        if (res.success) {
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+          window.authManager.updateUI();
+        } else {
+          errEl.textContent = `❌ ${res.error || 'Registration failed'}`;
+          errEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    // Logout
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', () => {
+        window.authManager.logout();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      });
+    }
+
+    // Trigger initial UI update from cached token
+    if (window.authManager) {
+      window.authManager.updateUI();
+    }
+
+    // ========================================================================
+    // Cyber Shop & Multi-Currency Handlers
+    // ========================================================================
+    const btnOpenShop = document.getElementById('btnOpenShop');
+    const shopModal = document.getElementById('shopModal');
+    const btnCloseShop = document.getElementById('btnCloseShop');
+
+    if (btnOpenShop && shopModal) {
+      btnOpenShop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.shopManager) window.shopManager.renderShopUI();
+        shopModal.classList.remove('hidden');
+      });
+    }
+
+    if (btnCloseShop && shopModal) {
+      btnCloseShop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        shopModal.classList.add('hidden');
+      });
+    }
+
+    // Shop Category Tabs
+    document.querySelectorAll('#shopCategoryTabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#shopCategoryTabs button').forEach(b => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+        if (window.shopManager) {
+          window.shopManager.activeTab = btn.dataset.tab;
+          window.shopManager.renderShopUI();
+        }
+      });
+    });
+
+    // Currency Selector Tabs
+    document.querySelectorAll('#shopCurrencySelector button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (window.i18n) {
+          window.i18n.setCurrency(btn.dataset.currency);
+        }
+      });
+    });
+
+    // Language Selector
+    const langSelector = document.getElementById('langSelector');
+    if (langSelector) {
+      langSelector.value = window.i18n ? window.i18n.currentLocale : 'ru';
+      langSelector.addEventListener('change', (e) => {
+        if (window.i18n) {
+          window.i18n.setLocale(e.target.value);
+        }
+      });
+    }
+
+    // Edition Switcher Button (Commercial vs Creator Sandbox)
+    const btnSwitchEdition = document.getElementById('btnSwitchEdition');
+    if (btnSwitchEdition) {
+      btnSwitchEdition.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playLevelUp();
+        if (window.devSandbox) {
+          window.devSandbox.toggleMode();
+        }
+      });
+    }
+
+    // ========================================================================
+    // Events & Achievements Modal Event Handlers
+    // ========================================================================
+    const btnOpenAchievements = document.getElementById('btnOpenAchievements');
+    const achievementsModal = document.getElementById('achievementsModal');
+    const btnCloseAchievements = document.getElementById('btnCloseAchievements');
+    const btnMarkAllSeen = document.getElementById('btnMarkAllSeen');
+
+    if (btnOpenAchievements && achievementsModal) {
+      btnOpenAchievements.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.achievementsManager) {
+          window.achievementsManager.renderUI();
+          window.achievementsManager.markAllSeen();
+        }
+        achievementsModal.classList.remove('hidden');
+      });
+    }
+
+    if (btnCloseAchievements && achievementsModal) {
+      btnCloseAchievements.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        achievementsModal.classList.add('hidden');
+      });
+    }
+
+    if (btnMarkAllSeen) {
+      btnMarkAllSeen.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.achievementsManager) {
+          window.achievementsManager.markAllSeen();
+        }
+      });
+    }
+
+    // A.R.I.A. Tour Launch Button
+    const btnStartAriaTour = document.getElementById('btnStartAriaTour');
+    if (btnStartAriaTour) {
+      btnStartAriaTour.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.botAssistant) {
+          window.botAssistant.toggleTour();
+        }
+      });
+    }
+
+    // Initial check for achievements notification badge
+    if (window.achievementsManager) {
+      window.achievementsManager.updateNotificationBadge();
+    }
+
+    // Initial i18n DOM update
+    if (window.i18n) {
+      window.i18n.updateDOM();
+    }
+
+    // ========================================================================
+    // Responsive Single-Screen Auto-Scaler for Start Menu
+    // Guarantees startMenu always shrinks to fit in 1 screen without scrolling
+    // ========================================================================
+    function autoScaleStartMenu() {
+      const startMenu = document.getElementById('startMenu');
+      if (!startMenu) return;
+      const content = startMenu.querySelector('.modal-content');
+      if (!content) return;
+
+      // Reset transform first to measure true natural dimensions
+      content.style.transform = '';
+
+      if (startMenu.classList.contains('hidden')) return;
+
+      const availWidth = window.innerWidth * 0.96;
+      const availHeight = window.innerHeight * 0.96;
+
+      const rect = content.getBoundingClientRect();
+      const naturalWidth = rect.width;
+      const naturalHeight = rect.height;
+
+      if (naturalWidth > 0 && naturalHeight > 0) {
+        const scaleX = availWidth / naturalWidth;
+        const scaleY = availHeight / naturalHeight;
+        const scale = Math.min(1, scaleX, scaleY);
+
+        if (scale < 0.999) {
+          content.style.transform = `scale(${scale.toFixed(4)})`;
+          content.style.transformOrigin = 'center center';
+        } else {
+          content.style.transform = '';
+        }
+      }
+    }
+
+    window.addEventListener('resize', autoScaleStartMenu);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(autoScaleStartMenu, 80);
+      setTimeout(autoScaleStartMenu, 250);
+    });
+
+    const startMenuEl = document.getElementById('startMenu');
+    if (startMenuEl) {
+      const startMenuObserver = new MutationObserver(() => {
+        autoScaleStartMenu();
+      });
+      startMenuObserver.observe(startMenuEl, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    window.autoScaleStartMenu = autoScaleStartMenu;
+    autoScaleStartMenu();
+  </script>
+</body>
+</html>

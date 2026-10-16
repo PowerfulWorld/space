@@ -1,0 +1,1538 @@
+// ============================================================================
+// NEON OVERDRIVE // HIGH PERFORMANCE 2D VECTOR CANVAS ENGINE 2.0
+// Dynamic Lighting, Holographic Reticle, Trauma Shake, 60-120 FPS
+// ============================================================================
+
+class Particle {
+  constructor() {
+    this.active = false;
+    this.x = 0;
+    this.y = 0;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 2;
+    this.color = '#00f3ff';
+    this.alpha = 1.0;
+    this.life = 1.0;
+    this.maxLife = 1.0;
+    this.friction = 0.96;
+    this.isAdditive = true;
+    this.text = null;
+    this.isCrit = false;
+    this.isDebris = false;
+    this.rotation = 0;
+    this.rotSpeed = 0;
+  }
+
+  init(x, y, vx, vy, radius, color, life, isAdditive = true, friction = 0.96, isDebris = false) {
+    this.active = true;
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.vy = vy;
+    this.radius = radius;
+    this.color = color;
+    this.life = life;
+    this.maxLife = life;
+    this.alpha = 1.0;
+    this.isAdditive = isAdditive;
+    this.friction = friction;
+    this.text = null;
+    this.isDebris = isDebris;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 12;
+  }
+
+  initText(x, y, text, color, isCrit = false) {
+    this.active = true;
+    this.x = x + (Math.random() - 0.5) * 16;
+    this.y = y;
+    this.vx = (Math.random() - 0.5) * 45;
+    this.vy = isCrit ? -110 : -75;
+    this.radius = 0;
+    this.color = color;
+    this.life = 0.8;
+    this.maxLife = 0.8;
+    this.alpha = 1.0;
+    this.isAdditive = false;
+    this.friction = 0.98;
+    this.text = text;
+    this.isCrit = isCrit;
+    this.isDebris = false;
+  }
+
+  update(dt) {
+    if (!this.active) return;
+    this.life -= dt;
+    if (this.life <= 0) {
+      this.active = false;
+      return;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.vx *= Math.pow(this.friction, dt * 60);
+    this.vy *= Math.pow(this.friction, dt * 60);
+    this.rotation += this.rotSpeed * dt;
+    this.alpha = Math.max(0, this.life / this.maxLife);
+  }
+
+  render(ctx) {
+    if (!this.active) return;
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    if (this.isAdditive) {
+      ctx.globalCompositeOperation = 'lighter';
+    }
+
+    if (this.text) {
+      // Floating damage number
+      ctx.font = this.isCrit ? '900 19px "Orbitron", sans-serif' : '700 13px "Orbitron", sans-serif';
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = this.isCrit ? 14 : 6;
+      ctx.textAlign = 'center';
+      ctx.fillText(this.text, this.x, this.y);
+    } else if (this.isDebris) {
+      // Shrapnel Debris polygon
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rotation);
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(-this.radius, -this.radius);
+      ctx.lineTo(this.radius, -this.radius * 0.5);
+      ctx.lineTo(this.radius * 0.8, this.radius);
+      ctx.lineTo(-this.radius * 0.5, this.radius);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = this.radius * 2.2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, Math.max(0.8, this.radius * this.alpha), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+class ParticlePool {
+  constructor(size = 2500) {
+    this.pool = [];
+    for (let i = 0; i < size; i++) {
+      this.pool.push(new Particle());
+    }
+  }
+
+  spawn(x, y, vx, vy, radius, color, life, isAdditive = true, friction = 0.96, isDebris = false) {
+    for (let i = 0; i < this.pool.length; i++) {
+      if (!this.pool[i].active) {
+        this.pool[i].init(x, y, vx, vy, radius, color, life, isAdditive, friction, isDebris);
+        return this.pool[i];
+      }
+    }
+    return null;
+  }
+
+  spawnDamageText(x, y, text, color, isCrit = false) {
+    for (let i = 0; i < this.pool.length; i++) {
+      if (!this.pool[i].active) {
+        this.pool[i].initText(x, y, text, color, isCrit);
+        return this.pool[i];
+      }
+    }
+    return null;
+  }
+
+  spawnBurst(x, y, count, color, speed = 260, life = 0.6, radius = 3.5, includeDebris = true) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.2 + Math.random() * 0.8) * speed;
+      const isDeb = includeDebris && (i % 4 === 0);
+      this.spawn(
+        x, y,
+        Math.cos(ang) * spd, Math.sin(ang) * spd,
+        radius * (0.6 + Math.random() * 0.8),
+        color,
+        life * (0.6 + Math.random() * 0.8),
+        !isDeb,
+        0.95,
+        isDeb
+      );
+    }
+  }
+
+  update(dt) {
+    for (let i = 0; i < this.pool.length; i++) {
+      if (this.pool[i].active) {
+        this.pool[i].update(dt);
+      }
+    }
+  }
+
+  render(ctx) {
+    for (let i = 0; i < this.pool.length; i++) {
+      if (this.pool[i].active) {
+        this.pool[i].render(ctx);
+      }
+    }
+  }
+
+  clear() {
+    for (let i = 0; i < this.pool.length; i++) {
+      this.pool[i].active = false;
+    }
+  }
+}
+
+class Camera {
+  constructor() {
+    this.x = 0;
+    this.y = 0;
+    this.targetX = 0;
+    this.targetY = 0;
+    this.zoom = 1.0;
+    this.targetZoom = 1.0;
+
+    // Trauma-based screen shake
+    this.trauma = 0;
+    this.maxShakeAngle = 0.055;
+    this.maxShakeOffset = 26;
+    this.shakeOffsetX = 0;
+    this.shakeOffsetY = 0;
+    this.shakeAngle = 0;
+  }
+
+  addTrauma(amount) {
+    const mult = (window.settingsManager) ? window.settingsManager.get('screenShake') : 1.0;
+    this.trauma = Math.min(1.0, this.trauma + amount * mult);
+  }
+
+  update(dt, player, mouseWorldX, mouseWorldY, arenaSize, viewWidth, viewHeight) {
+    const aimWeight = 0.24;
+    this.targetX = player.x + (mouseWorldX - player.x) * aimWeight;
+    this.targetY = player.y + (mouseWorldY - player.y) * aimWeight;
+
+    const lerpRate = 1 - Math.exp(-8 * dt);
+    this.x += (this.targetX - this.x) * lerpRate;
+    this.y += (this.targetY - this.y) * lerpRate;
+
+    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-4 * dt));
+
+    if (this.trauma > 0) {
+      const shake = this.trauma * this.trauma;
+      this.shakeOffsetX = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
+      this.shakeOffsetY = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
+      this.shakeAngle = (Math.random() * 2 - 1) * this.maxShakeAngle * shake;
+      this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    } else {
+      this.shakeOffsetX = 0;
+      this.shakeOffsetY = 0;
+      this.shakeAngle = 0;
+    }
+  }
+
+  apply(ctx, viewWidth, viewHeight) {
+    ctx.translate(viewWidth / 2 + this.shakeOffsetX, viewHeight / 2 + this.shakeOffsetY);
+    ctx.rotate(this.shakeAngle);
+    ctx.scale(this.zoom, this.zoom);
+    ctx.translate(-this.x, -this.y);
+  }
+}
+
+class CanvasRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.camera = new Camera();
+    this.particles = new ParticlePool(2500);
+
+    // Hit-stop freeze frame timer
+    this.hitStopTimer = 0;
+
+    // Feature Toggles (managed via SettingsManager)
+    this.enableBloom = true;
+    this.enableScanlines = true;
+    this.enableDynamicLighting = true;
+    this.showFps = true;
+    this.shakeMultiplier = 1.0;
+
+    // Real-time FPS tracker
+    this.fps = 60;
+    this.frames = 0;
+    this.lastFpsUpdate = performance.now();
+
+    // Reticle animation rotation
+    this.reticleAngle = 0;
+
+    // Cosmic Nebula & Environmental Space Effects
+    this.nebulaClouds = [];
+    this.cosmicDust = [];
+    this.spaceLightning = null;
+    this.lightningTimer = 3.5;
+    this.activeSectorId = 'sector_nexus';
+    this.initCosmicEffects(3400);
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.canvas.width = this.width * this.dpr;
+    this.canvas.height = this.height * this.dpr;
+    this.ctx.scale(this.dpr, this.dpr);
+  }
+
+  initCosmicEffects(arenaSize = 3400) {
+    this.nebulaClouds = [];
+    // 12 large volumetric nebulae
+    for (let i = 0; i < 12; i++) {
+      this.nebulaClouds.push({
+        x: Math.random() * arenaSize,
+        y: Math.random() * arenaSize,
+        radius: 380 + Math.random() * 350,
+        pulseSpeed: 0.3 + Math.random() * 0.5,
+        pulsePhase: Math.random() * Math.PI * 2,
+        driftVx: (Math.random() - 0.5) * 12,
+        driftVy: (Math.random() - 0.5) * 12
+      });
+    }
+
+    // 140 parallax cosmic dust particles
+    this.cosmicDust = [];
+    for (let i = 0; i < 140; i++) {
+      this.cosmicDust.push({
+        x: Math.random() * arenaSize,
+        y: Math.random() * arenaSize,
+        radius: 1.0 + Math.random() * 2.2,
+        alpha: 0.2 + Math.random() * 0.6,
+        twinkleSpeed: 1 + Math.random() * 3,
+        twinklePhase: Math.random() * Math.PI * 2,
+        vx: (Math.random() - 0.5) * 8,
+        vy: (Math.random() - 0.5) * 8
+      });
+    }
+  }
+
+  updateCosmicEffects(dt, arenaSize = 3400) {
+    // Update nebulae drift
+    this.nebulaClouds.forEach((c) => {
+      c.x += c.driftVx * dt;
+      c.y += c.driftVy * dt;
+      c.pulsePhase += c.pulseSpeed * dt;
+      if (c.x < -c.radius) c.x = arenaSize + c.radius;
+      if (c.x > arenaSize + c.radius) c.x = -c.radius;
+      if (c.y < -c.radius) c.y = arenaSize + c.radius;
+      if (c.y > arenaSize + c.radius) c.y = -c.radius;
+    });
+
+    // Update dust
+    this.cosmicDust.forEach((d) => {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.twinklePhase += d.twinkleSpeed * dt;
+      if (d.x < 0) d.x = arenaSize;
+      if (d.x > arenaSize) d.x = 0;
+      if (d.y < 0) d.y = arenaSize;
+      if (d.y > arenaSize) d.y = 0;
+    });
+
+    // Space lightning discharges
+    this.lightningTimer -= dt;
+    if (this.lightningTimer <= 0) {
+      this.lightningTimer = 4.0 + Math.random() * 5.0;
+      this.triggerSpaceLightning(arenaSize);
+    }
+    if (this.spaceLightning) {
+      this.spaceLightning.life -= dt;
+      if (this.spaceLightning.life <= 0) this.spaceLightning = null;
+    }
+  }
+
+  triggerSpaceLightning(arenaSize = 3400) {
+    const sx = Math.random() * arenaSize;
+    const sy = Math.random() * arenaSize;
+    const segments = [];
+    let curX = sx;
+    let curY = sy;
+    const steps = 7 + Math.floor(Math.random() * 5);
+    const angle = Math.random() * Math.PI * 2;
+    for (let i = 0; i < steps; i++) {
+      const segLen = 45 + Math.random() * 45;
+      const deviation = (Math.random() - 0.5) * 1.3;
+      const nextX = curX + Math.cos(angle + deviation) * segLen;
+      const nextY = curY + Math.sin(angle + deviation) * segLen;
+      segments.push({ x1: curX, y1: curY, x2: nextX, y2: nextY });
+      curX = nextX;
+      curY = nextY;
+    }
+    this.spaceLightning = {
+      segments,
+      life: 0.3,
+      maxLife: 0.3
+    };
+  }
+
+  renderCosmicNebulae(arenaSize) {
+    const ctx = this.ctx;
+    ctx.save();
+
+    // Dark void base
+    ctx.fillStyle = '#040510';
+    ctx.fillRect(0, 0, arenaSize, arenaSize);
+
+    // Active Sector Palette
+    const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSectorId])
+      ? SECTORS_CONFIG[this.activeSectorId]
+      : { nebulaColors: ['rgba(0, 243, 255, 0.16)', 'rgba(189, 0, 255, 0.14)'], color: '#00f3ff' };
+
+    const colors = secCfg.nebulaColors;
+
+    // Draw Volumetric Radial Nebulae
+    ctx.globalCompositeOperation = 'lighter';
+    this.nebulaClouds.forEach((c, idx) => {
+      const pulse = 1 + Math.sin(c.pulsePhase) * 0.18;
+      const r = c.radius * pulse;
+      const col = colors[idx % colors.length];
+
+      const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+      grad.addColorStop(0, col);
+      grad.addColorStop(0.5, col.replace(/[\d\.]+\)$/, '0.05)'));
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw Cosmic Stellar Dust Motes
+    this.cosmicDust.forEach((d) => {
+      const twinkle = (Math.sin(d.twinklePhase) + 1) * 0.5;
+      ctx.fillStyle = `rgba(255, 255, 255, ${d.alpha * twinkle})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw Space Lightning Arcs
+    if (this.spaceLightning) {
+      const l = this.spaceLightning;
+      const alpha = Math.max(0, l.life / l.maxLife);
+      ctx.strokeStyle = secCfg.color || '#00f3ff';
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = secCfg.color || '#00f3ff';
+      ctx.shadowBlur = 25;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      l.segments.forEach((seg) => {
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+      });
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  triggerHitStop(duration = 0.04) {
+    this.hitStopTimer = Math.max(this.hitStopTimer, duration);
+  }
+
+  // Draw 3D Perspective Synthwave Arena Grid
+  renderSynthwaveFloor(arenaSize) {
+    // Render Volumetric Cosmic Nebulae first
+    this.renderCosmicNebulae(arenaSize);
+
+    const ctx = this.ctx;
+    ctx.save();
+
+    // Arena glowing neon border fences
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ff007f';
+    ctx.shadowColor = '#ff007f';
+    ctx.shadowBlur = 25;
+    ctx.strokeRect(0, 0, arenaSize, arenaSize);
+
+    // Grid lines
+    const cellSize = 80;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    for (let x = 0; x <= arenaSize; x += cellSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, arenaSize);
+    }
+    for (let y = 0; y <= arenaSize; y += cellSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(arenaSize, y);
+    }
+    ctx.stroke();
+
+    // Major grid pulse lines (every 400px)
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(189, 0, 255, 0.28)';
+    ctx.beginPath();
+    for (let x = 0; x <= arenaSize; x += cellSize * 5) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, arenaSize);
+    }
+    for (let y = 0; y <= arenaSize; y += cellSize * 5) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(arenaSize, y);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Dynamic Lighting Illumination on Arena Floor
+  renderDynamicLights(lights) {
+    if (!this.enableDynamicLighting) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    lights.forEach((light) => {
+      const grad = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
+      grad.addColorStop(0, light.color);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  // Draw the Player vessel using ShipRenderer models
+  renderPlayer(player) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    // Overdrive Aura
+    if (player.isOverdrive) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.25;
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ffe600';
+      ctx.shadowBlur = 28;
+      ctx.beginPath();
+      ctx.arc(0, 0, (player.radius + 16) * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Shield Dome
+    if (player.shieldCount > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius + 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Delegate chassis drawing to ShipRenderer
+    if (window.ShipRenderer && player.shipConfig) {
+      window.ShipRenderer.render(ctx, player.shipConfig, player);
+    } else {
+      // Fallback
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw Enemies with specific geometric shapes and neon flashes
+  renderEnemy(enemy) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(enemy.x, enemy.y);
+    ctx.rotate(enemy.angle);
+
+    const isFlashing = enemy.flashTimer > 0;
+    const isFrozen = enemy.frozenTimer > 0;
+    const drawColor = isFlashing ? '#ffffff' : (isFrozen ? '#a0e8ff' : enemy.color);
+
+    ctx.shadowColor = drawColor;
+    ctx.shadowBlur = isFlashing ? 26 : (enemy.isBoss ? 30 : 14);
+    ctx.lineWidth = enemy.isBoss ? 4.5 : 2.5;
+    ctx.strokeStyle = drawColor;
+    ctx.fillStyle = isFrozen ? 'rgba(0, 200, 255, 0.4)' : 'rgba(12, 14, 28, 0.9)';
+
+    const r = enemy.radius;
+
+    // Telegraph Laser beam indicator
+    if (enemy.isTelegraphing) {
+      ctx.save();
+      ctx.rotate(enemy.telegraphAngle - enemy.angle);
+      ctx.strokeStyle = 'rgba(255, 0, 50, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(650, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (enemy.shape === 'bio_leech') {
+      this.renderBioLeech(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'aegis_hex') {
+      this.renderAegisSentinel(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'rock_polygon') {
+      this.renderRockPolygon(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_scylla') {
+      this.renderBossScylla(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_gorgon') {
+      this.renderBossGorgon(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'emp_ring') {
+      this.renderEmpRing(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'weaver_rhomb') {
+      this.renderWeaverRhomb(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'medic_cross') {
+      this.renderMedicCross(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'acid_slug') {
+      this.renderAcidSlug(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'chitin_beetle') {
+      this.renderChitinBeetle(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'graviton_vortex') {
+      this.renderGravitonVortex(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'solar_spear') {
+      this.renderSolarSpear(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'cryo_spider') {
+      this.renderCryoSpider(enemy, ctx, r, drawColor);
+    } else {
+      ctx.beginPath();
+      if (enemy.shape === 'triangle') {
+        ctx.moveTo(r, 0);
+        ctx.lineTo(-r * 0.8, -r * 0.7);
+        ctx.lineTo(-r * 0.4, 0);
+        ctx.lineTo(-r * 0.8, r * 0.7);
+        ctx.closePath();
+      } else if (enemy.shape === 'diamond') {
+        ctx.moveTo(r * 1.2, 0);
+        ctx.lineTo(0, -r * 0.8);
+        ctx.lineTo(-r * 0.8, 0);
+        ctx.lineTo(0, r * 0.8);
+        ctx.closePath();
+      } else if (enemy.shape === 'hexagon') {
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const hx = Math.cos(a) * r;
+          const hy = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+      } else if (enemy.shape === 'boss_hex' || enemy.shape === 'boss_star' || enemy.shape === 'boss_nexus') {
+        const spikes = enemy.shape === 'boss_nexus' ? 8 : 6;
+        for (let i = 0; i < spikes * 2; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.55;
+          const a = (i * Math.PI) / spikes;
+          const x = Math.cos(a) * rad;
+          const y = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      } else {
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      }
+
+      ctx.fill();
+      ctx.stroke();
+
+      // Boss Glowing Core
+      if (enemy.isBoss) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const corePulse = 0.5 + Math.sin(performance.now() * 0.01) * 0.3;
+        ctx.fillStyle = enemy.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.35 * corePulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+
+    if (enemy.isBoss) {
+      this.renderBossWorldBar(enemy);
+    }
+  }
+
+  // 👾 BIO SWARM PARASITE RENDERING
+  renderBioLeech(enemy, ctx, r, drawColor) {
+    const pulse = Math.sin(performance.now() * 0.015) * 0.15;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.2, 0);
+    ctx.lineTo(r * 0.5, -r * 0.6);
+    ctx.lineTo(0, -r * 0.5);
+    ctx.lineTo(-r * 0.8, -r * 0.4);
+    ctx.lineTo(-r * (1.3 + pulse), 0);
+    ctx.lineTo(-r * 0.8, r * 0.4);
+    ctx.lineTo(0, r * 0.5);
+    ctx.lineTo(r * 0.5, r * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Twin latching hooked mandibles at head
+    ctx.strokeStyle = '#ff007f';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.8, -r * 0.4);
+    ctx.lineTo(r * 1.5, -r * 0.6);
+    ctx.lineTo(r * 1.3, -r * 0.1);
+    ctx.moveTo(r * 0.8, r * 0.4);
+    ctx.lineTo(r * 1.5, r * 0.6);
+    ctx.lineTo(r * 1.3, r * 0.1);
+    ctx.stroke();
+
+    // Glowing bio-fluorescent core
+    ctx.fillStyle = '#b700ff';
+    ctx.beginPath();
+    ctx.arc(-r * 0.3, 0, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 🛡️ TACTICAL SHIELD CRUISER RENDERING
+  renderAegisSentinel(enemy, ctx, r, drawColor) {
+    // Heavy armored hexagon-wedge chassis
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(r * 0.4, -r * 0.9);
+    ctx.lineTo(-r * 0.7, -r * 0.85);
+    ctx.lineTo(-r * 0.4, 0);
+    ctx.lineTo(-r * 0.7, r * 0.85);
+    ctx.lineTo(r * 0.4, r * 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Twin weapon pods on flanks
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(r * 0.1, -r * 0.95, r * 0.4, r * 0.25);
+    ctx.fillRect(r * 0.1, r * 0.70, r * 0.4, r * 0.25);
+
+    // Frontal Honeycomb Energy Shield
+    if (enemy.hasFrontShield) {
+      ctx.save();
+      const shieldR = r * 1.55;
+      const isBlocked = enemy.shieldFlashTimer > 0;
+
+      ctx.lineWidth = isBlocked ? 3.5 : 2.0;
+      ctx.strokeStyle = isBlocked ? '#ffffff' : 'rgba(0, 229, 255, 0.85)';
+      ctx.shadowColor = isBlocked ? '#ffffff' : '#00e5ff';
+      ctx.shadowBlur = isBlocked ? 24 : 14;
+
+      // Draw outer curved shield arc
+      const halfArc = enemy.shieldArc / 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, shieldR, -halfArc, halfArc);
+      ctx.stroke();
+
+      // Draw secondary inner ripple arc
+      ctx.strokeStyle = isBlocked ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 229, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(0, 0, shieldR - 6, -halfArc * 0.9, halfArc * 0.9);
+      ctx.stroke();
+
+      // Draw hexagonal honeycomb nodes along the shield arc
+      const hexCount = 5;
+      for (let i = 0; i < hexCount; i++) {
+        const hexAngle = -halfArc * 0.8 + (i / (hexCount - 1)) * (halfArc * 1.6);
+        const hx = Math.cos(hexAngle) * shieldR;
+        const hy = Math.sin(hexAngle) * shieldR;
+
+        ctx.beginPath();
+        const hexSize = 5.5;
+        for (let h = 0; h < 6; h++) {
+          const ha = (h * Math.PI) / 3;
+          const px = hx + Math.cos(ha) * hexSize;
+          const py = hy + Math.sin(ha) * hexSize;
+          if (h === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isBlocked ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 229, 255, 0.25)';
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // ☄️ ROCK POLYGON ASTEROID RENDERING
+  renderRockPolygon(enemy, ctx, r, drawColor) {
+    ctx.save();
+    ctx.rotate(enemy.rotAngle - enemy.angle); // Apply tumbling asteroid spin
+
+    ctx.beginPath();
+    if (enemy.polyPoints && enemy.polyPoints.length > 0) {
+      ctx.moveTo(enemy.polyPoints[0].x, enemy.polyPoints[0].y);
+      for (let i = 1; i < enemy.polyPoints.length; i++) {
+        ctx.lineTo(enemy.polyPoints[i].x, enemy.polyPoints[i].y);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = '#160c08';
+    ctx.fill();
+    ctx.stroke();
+
+    // Internal magma fissures / glowing neon synthwave veins
+    ctx.strokeStyle = '#ff5500';
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = '#ff5500';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-r * 0.5, -r * 0.3);
+    ctx.lineTo(-r * 0.7, -r * 0.6);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(r * 0.4, -r * 0.4);
+    ctx.lineTo(r * 0.6, -r * 0.2);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(r * 0.3, r * 0.6);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ⚡ EMP NULLIFIER RENDERING
+  renderEmpRing(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.006;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#061025';
+    ctx.fill();
+    ctx.stroke();
+
+    // Dual counter-rotating outer field rings
+    ctx.save();
+    ctx.rotate(time);
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#00f3ff';
+    ctx.strokeRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(-time * 1.3);
+    ctx.strokeStyle = '#0088ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 🕸️ MATRIX WEAVER RENDERING
+  renderWeaverRhomb(enemy, ctx, r, drawColor) {
+    ctx.beginPath();
+    ctx.moveTo(r * 1.3, 0);
+    ctx.lineTo(0, -r * 0.7);
+    ctx.lineTo(-r * 0.9, 0);
+    ctx.lineTo(0, r * 0.7);
+    ctx.closePath();
+    ctx.fillStyle = '#051815';
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing core crystal
+    ctx.fillStyle = '#00ffcc';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 🩹 NANO-REPAIR DRONE RENDERING
+  renderMedicCross(enemy, ctx, r, drawColor) {
+    const arm = r * 0.45;
+    const len = r * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-arm, -len);
+    ctx.lineTo(arm, -len);
+    ctx.lineTo(arm, -arm);
+    ctx.lineTo(len, -arm);
+    ctx.lineTo(len, arm);
+    ctx.lineTo(arm, arm);
+    ctx.lineTo(arm, len);
+    ctx.lineTo(-arm, len);
+    ctx.lineTo(-arm, arm);
+    ctx.lineTo(-len, arm);
+    ctx.lineTo(-len, -arm);
+    ctx.lineTo(-arm, -arm);
+    ctx.closePath();
+    ctx.fillStyle = '#041f0f';
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 🧪 ACID SPITTER RENDERING
+  renderAcidSlug(enemy, ctx, r, drawColor) {
+    const pulse = Math.sin(performance.now() * 0.012) * 0.15;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.25 * (1 + pulse), r * 0.8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f2605';
+    ctx.fill();
+    ctx.stroke();
+
+    // Corrosive acid pustules
+    ctx.fillStyle = '#39ff14';
+    ctx.beginPath();
+    ctx.arc(-r * 0.3, -r * 0.25, r * 0.25, 0, Math.PI * 2);
+    ctx.arc(r * 0.25, r * 0.2, r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 🪲 CHITIN BROODMOTHER RENDERING
+  renderChitinBeetle(enemy, ctx, r, drawColor) {
+    // Heavy carapace oval with segmented ridges
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.1, r * 0.9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#180525';
+    ctx.fill();
+    ctx.stroke();
+
+    // Spiked carapace plates
+    ctx.strokeStyle = '#c44dff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.6, -r * 0.6);
+    ctx.lineTo(r * 0.6, -r * 0.6);
+    ctx.moveTo(-r * 0.8, 0);
+    ctx.lineTo(r * 0.8, 0);
+    ctx.moveTo(-r * 0.6, r * 0.6);
+    ctx.lineTo(r * 0.6, r * 0.6);
+    ctx.stroke();
+
+    // Mandibles
+    ctx.strokeStyle = '#e000ff';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.9, -r * 0.35);
+    ctx.lineTo(r * 1.4, -r * 0.2);
+    ctx.moveTo(r * 0.9, r * 0.35);
+    ctx.lineTo(r * 1.4, r * 0.2);
+    ctx.stroke();
+  }
+
+  // 🌀 GRAVITON VORTEX RENDERING
+  renderGravitonVortex(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.008;
+    ctx.save();
+    ctx.rotate(time);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate((Math.PI / 2));
+      ctx.beginPath();
+      ctx.arc(r * 0.5, 0, r * 0.6, 0, Math.PI);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#100020';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 🔥 SOLAR RAM RENDERING
+  renderSolarSpear(enemy, ctx, r, drawColor) {
+    ctx.beginPath();
+    ctx.moveTo(r * 1.5, 0);
+    ctx.lineTo(-r * 0.8, -r * 0.8);
+    ctx.lineTo(-r * 0.3, 0);
+    ctx.lineTo(-r * 0.8, r * 0.8);
+    ctx.closePath();
+    ctx.fillStyle = '#2b0a00';
+    ctx.fill();
+    ctx.stroke();
+
+    // Flame engine exhaust
+    const exhaustPulse = 1 + Math.sin(performance.now() * 0.03) * 0.3;
+    ctx.fillStyle = '#ff7700';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.4, -r * 0.35);
+    ctx.lineTo(-r * 1.3 * exhaustPulse, 0);
+    ctx.lineTo(-r * 0.4, r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ❄️ CRYO STRIDER RENDERING
+  renderCryoSpider(enemy, ctx, r, drawColor) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#061825';
+    ctx.fill();
+    ctx.stroke();
+
+    // 4 Cryo Spikes
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = ((i * Math.PI) / 2) + Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8);
+      ctx.lineTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6);
+      ctx.stroke();
+    }
+  }
+
+  // 🌐 HAZARD ZONES (Acid Pools, Graviton Vortexes, Solar Flames)
+  renderHazardZones(zones = []) {
+    if (!zones || zones.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+
+    zones.forEach((z) => {
+      ctx.save();
+      const alpha = Math.min(1.0, z.duration / 1.0);
+      ctx.globalAlpha = alpha;
+
+      if (z.type === 'acid') {
+        const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.08;
+        const grad = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.radius * pulse);
+        grad.addColorStop(0, 'rgba(57, 255, 20, 0.45)');
+        grad.addColorStop(0.7, 'rgba(57, 255, 20, 0.2)');
+        grad.addColorStop(1, 'rgba(57, 255, 20, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#39ff14';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * 0.85 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (z.type === 'graviton') {
+        const time = performance.now() * 0.01;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#bd00ff';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#bd00ff';
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.rotate(time);
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * 0.4, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // 🔗 ENEMY TETHERS (Nano-Repair Healing Beams & Matrix Weaver Lasers)
+  renderEnemyTethers(enemies = []) {
+    if (!enemies || enemies.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+
+    enemies.forEach((e) => {
+      // Nano-repair green healing beam
+      if (e.type === 'nano_repair' && e.healTarget && e.healTarget.hp > 0) {
+        ctx.strokeStyle = '#00ff66';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#00ff66';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.healTarget.x, e.healTarget.y);
+        ctx.stroke();
+      }
+
+      // Matrix weaver electric laser cord
+      if (e.type === 'matrix_weaver' && e.weaverPartner && e.weaverPartner.hp > 0) {
+        ctx.strokeStyle = '#00ffcc';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#00ffcc';
+        ctx.shadowBlur = 14;
+        ctx.setLineDash([12, 6]);
+        ctx.lineDashOffset = -performance.now() * 0.02;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.weaverPartner.x, e.weaverPartner.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+
+    ctx.restore();
+  }
+
+  // 👑 HIVE QUEEN SCYLLA RENDERING
+  renderBossScylla(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.005;
+    const pulse = Math.sin(time * 2) * 0.15;
+
+    // 6 animated biomechanical tentacles undulating behind her
+    ctx.save();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#b700ff';
+    ctx.shadowColor = '#e000ff';
+    ctx.shadowBlur = 16;
+
+    for (let t = 0; t < 6; t++) {
+      const baseAng = Math.PI - 1.2 + (t / 5) * 2.4;
+      const wave = Math.sin(time + t * 1.1) * 24;
+
+      const p0x = Math.cos(baseAng) * (r * 0.6);
+      const p0y = Math.sin(baseAng) * (r * 0.6);
+
+      const p1x = Math.cos(baseAng) * (r * 1.1) + Math.cos(baseAng + Math.PI / 2) * wave;
+      const p1y = Math.sin(baseAng) * (r * 1.1) + Math.sin(baseAng + Math.PI / 2) * wave;
+
+      const p2x = Math.cos(baseAng) * (r * 1.7) + Math.cos(baseAng + Math.PI / 2) * (wave * 1.6);
+      const p2y = Math.sin(baseAng) * (r * 1.7) + Math.sin(baseAng + Math.PI / 2) * (wave * 1.6);
+
+      ctx.beginPath();
+      ctx.moveTo(p0x, p0y);
+      ctx.quadraticCurveTo(p1x, p1y, p2x, p2y);
+      ctx.stroke();
+
+      // Tentacle tip neon stinger
+      ctx.fillStyle = '#39ff14';
+      ctx.beginPath();
+      ctx.arc(p2x, p2y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Central carapace - Alien Queen Crown
+    ctx.beginPath();
+    ctx.moveTo(r * 1.3, 0);
+    ctx.lineTo(r * 0.6, -r * 0.7);
+    ctx.lineTo(0, -r * 0.9);
+    ctx.lineTo(-r * 0.8, -r * 0.7);
+    ctx.lineTo(-r * (1.1 + pulse), 0);
+    ctx.lineTo(-r * 0.8, r * 0.7);
+    ctx.lineTo(0, r * 0.9);
+    ctx.lineTo(r * 0.6, r * 0.7);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(25, 5, 35, 0.92)';
+    ctx.fill();
+    ctx.stroke();
+
+    // Bioluminescent Brood Sac (pulsing with acid green & violet eggs)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const sacPulse = 0.8 + Math.sin(time * 3) * 0.25;
+    ctx.fillStyle = '#39ff14';
+    ctx.shadowColor = '#39ff14';
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.arc(-r * 0.35, 0, r * 0.42 * sacPulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4 glowing predatory eyes
+    ctx.fillStyle = '#ff0055';
+    ctx.beginPath();
+    ctx.arc(r * 0.4, -r * 0.35, 4.5, 0, Math.PI * 2);
+    ctx.arc(r * 0.4, r * 0.35, 4.5, 0, Math.PI * 2);
+    ctx.arc(r * 0.7, -r * 0.2, 4.0, 0, Math.PI * 2);
+    ctx.arc(r * 0.7, r * 0.2, 4.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 🌌 THE VOID GORGON RENDERING
+  renderBossGorgon(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.004;
+
+    // 4 Hydra Head serpents radiating outward
+    ctx.save();
+    for (let h = 0; h < 4; h++) {
+      const hAngle = (h * Math.PI / 2) + Math.sin(time * 1.5 + h) * 0.25;
+      const headDist = r * 1.15;
+      const hx = Math.cos(hAngle) * headDist;
+      const hy = Math.sin(hAngle) * headDist;
+
+      // Neck curve
+      ctx.strokeStyle = '#ff003c';
+      ctx.lineWidth = 4.0;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(hAngle) * (r * 0.4), Math.sin(hAngle) * (r * 0.4));
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+
+      // Hydra serpent head
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(hAngle);
+      ctx.fillStyle = '#1c050f';
+      ctx.strokeStyle = '#ff003c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-8, -10);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-8, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Hydra Eye
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.arc(2, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Central Antimatter Spire Chassis
+    const points = 12;
+    ctx.beginPath();
+    for (let i = 0; i < points; i++) {
+      const a = (i * Math.PI * 2) / points;
+      const rad = i % 2 === 0 ? r * 0.95 : r * 0.65;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(15, 0, 20, 0.95)';
+    ctx.fill();
+    ctx.stroke();
+
+    // Event Horizon Singularity (Center Black Hole + Accretion Disk Swirl)
+    ctx.save();
+    ctx.rotate(time * 3);
+    ctx.strokeStyle = '#7900ff';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = '#ff003c';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Accretion spiral rays
+    for (let s = 0; s < 4; s++) {
+      const sa = (s * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa) * (r * 0.15), Math.sin(sa) * (r * 0.15));
+      ctx.lineTo(Math.cos(sa + 0.6) * (r * 0.48), Math.sin(sa + 0.6) * (r * 0.48));
+      ctx.stroke();
+    }
+
+    // Pure pitch-black Event Horizon maw
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // If Singularity Active: Draw gravitational distortion field
+    if (enemy.singularityActive) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(121, 0, 255, 0.65)';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.4 + Math.sin(time * 8) * 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // If Cross Laser Active: Draw 4 Sweeping Death Beams
+    if (enemy.crossLaserActive) {
+      ctx.save();
+      ctx.rotate(enemy.crossLaserAngle - enemy.angle);
+      ctx.strokeStyle = 'rgba(255, 0, 60, 0.85)';
+      ctx.shadowColor = '#ff003c';
+      ctx.shadowBlur = 28;
+      ctx.lineWidth = 6;
+      for (let l = 0; l < 4; l++) {
+        const la = (l * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(la) * 900, Math.sin(la) * 900);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  renderBossWorldBar(boss) {
+    const ctx = this.ctx;
+    ctx.save();
+    const barWidth = 150;
+    const barHeight = 8;
+    const bx = boss.x - barWidth / 2;
+    const by = boss.y - boss.radius - 26;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.fillRect(bx - 2, by - 2, barWidth + 4, barHeight + 4);
+
+    const hpRatio = Math.max(0, boss.hp / boss.maxHp);
+    ctx.fillStyle = boss.color;
+    ctx.shadowColor = boss.color;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(bx, by, barWidth * hpRatio, barHeight);
+
+    ctx.restore();
+  }
+
+  // Draw Projectiles
+  renderBullet(b) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (b.isAcidSpore) {
+      // Bubbling Corrosive Acid Spore Globe
+      ctx.fillStyle = '#39ff14';
+      ctx.shadowColor = '#39ff14';
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner glowing core
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer bio-mist ring
+      ctx.strokeStyle = 'rgba(57, 255, 20, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (b.isBeam) {
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = b.radius * 2;
+      ctx.shadowColor = b.color;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      const len = b.length || 32;
+      const angle = Math.atan2(b.vy, b.vx);
+      ctx.moveTo(b.x - Math.cos(angle) * len, b.y - Math.sin(angle) * len);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = b.color;
+      ctx.shadowColor = b.color;
+      ctx.shadowBlur = b.radius * 3;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Draw Shockwaves
+  renderShockwave(sw) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const progress = sw.radius / sw.maxRadius;
+    const alpha = Math.max(0, 1.0 - progress);
+
+    ctx.strokeStyle = sw.color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = Math.max(1, 8 * (1 - progress));
+    ctx.shadowColor = sw.color;
+    ctx.shadowBlur = 20;
+
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw Collectible XP Gems & Items
+  renderPickup(p) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(p.x, p.y);
+
+    const bob = Math.sin(performance.now() * 0.008 + p.x) * 3;
+    ctx.translate(0, bob);
+
+    if (p.type === 'heal') {
+      ctx.fillStyle = '#00ff66';
+      ctx.shadowColor = '#00ff66';
+      ctx.shadowBlur = 15;
+      ctx.font = '700 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('➕', 0, 0);
+    } else if (p.type === 'bomb') {
+      ctx.fillStyle = '#ff0055';
+      ctx.shadowColor = '#ff0055';
+      ctx.shadowBlur = 18;
+      ctx.font = '700 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💣', 0, 0);
+    } else if (p.type === 'magnet') {
+      ctx.fillStyle = '#00f3ff';
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 18;
+      ctx.font = '700 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🧲', 0, 0);
+    } else {
+      const r = p.val >= 100 ? 9 : (p.val >= 30 ? 7 : 5);
+      const color = p.val >= 100 ? '#ffe600' : (p.val >= 30 ? '#bd00ff' : '#00f3ff');
+
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 15;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw Animated Holographic Crosshair
+  renderCrosshair(worldX, worldY) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(worldX, worldY);
+
+    this.reticleAngle += 0.02;
+    ctx.rotate(this.reticleAngle);
+
+    ctx.strokeStyle = '#00f3ff';
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 8;
+    ctx.lineWidth = 1.5;
+
+    // Outer brackets
+    const size = 16;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(size - 6, size);
+      ctx.lineTo(size, size);
+      ctx.lineTo(size, size - 6);
+      ctx.stroke();
+    }
+
+    // Inner laser dot
+    ctx.fillStyle = '#ff0055';
+    ctx.shadowColor = '#ff0055';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Render Post-Processing & CRT scanlines on screen canvas
+  renderPostProcess() {
+    const ctx = this.ctx;
+
+    // Track FPS
+    this.frames++;
+    const now = performance.now();
+    if (now - this.lastFpsUpdate >= 1000) {
+      this.fps = Math.round((this.frames * 1000) / (now - this.lastFpsUpdate));
+      this.frames = 0;
+      this.lastFpsUpdate = now;
+    }
+
+    if (this.enableScanlines) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      for (let y = 0; y < this.height; y += 3) {
+        ctx.fillRect(0, y, this.width, 1);
+      }
+
+      // Vignette
+      const grad = ctx.createRadialGradient(
+        this.width / 2, this.height / 2, this.width * 0.35,
+        this.width / 2, this.height / 2, this.width * 0.75
+      );
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      grad.addColorStop(1, 'rgba(3, 4, 12, 0.65)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
+
+    // Show FPS in top-right corner if enabled
+    if (this.showFps) {
+      ctx.save();
+      ctx.font = '700 12px "Orbitron", sans-serif';
+      ctx.fillStyle = this.fps >= 55 ? '#00ff66' : (this.fps >= 30 ? '#ffe600' : '#ff0055');
+      ctx.textAlign = 'right';
+      ctx.fillText(`${this.fps} FPS`, this.width - 24, 28);
+      ctx.restore();
+    }
+  }
+}
+
+// Expose on window
+window.CanvasRenderer = CanvasRenderer;
+window.ParticlePool = ParticlePool;
+window.Camera = Camera;

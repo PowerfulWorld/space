@@ -1,0 +1,2200 @@
+// ============================================================================
+// NEON OVERDRIVE // MAIN GAME CONTROLLER & SIMULATION 2.0
+// Integrated Ship Hangar, Leaderboard, Dynamic Lighting & Custom Settings
+// ============================================================================
+
+class NeonOverdrive {
+  constructor() {
+    this.canvas = document.getElementById('gameCanvas');
+    this.renderer = new CanvasRenderer(this.canvas);
+    this.waveManager = new WaveManager();
+
+    // Arena boundary size (massive square world)
+    this.arenaSize = 3400;
+
+    // Simulation state
+    this.state = 'menu'; // 'menu', 'hangar', 'playing', 'paused', 'levelup', 'gameover', 'victory'
+    this.lastTime = performance.now();
+    this.gameTime = 0;
+    this.score = 0;
+    this.kills = 0;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.maxCombo = 1;
+    this.overdriveActivations = 0;
+
+    // Selected Starfighter Chassis
+    this.selectedShipId = 'vortex_apex';
+
+    // Active Galactic Sector & Hazards
+    this.activeSector = 'sector_nexus';
+    this.hazardZones = [];
+    this.academy = new PilotAcademy(this);
+
+    // Settings
+    this.autoAim = true;
+    if (window.settingsManager) {
+      this.autoAim = window.settingsManager.get('autoAim');
+    }
+
+    // Entities
+    this.player = this.createPlayer();
+    this.enemies = [];
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.shockwaves = [];
+    this.pickups = [];
+    this.cryoMines = [];
+
+    // Weapons & Passives Inventories
+    this.equippedWeapons = [];
+    this.equippedPassives = [];
+    this.damageStats = {};
+
+    // Input state
+    this.keys = {};
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, isDown: false };
+    this.gamepadIndex = null;
+
+    // Detect device profile (Mobile Phone vs PC Desktop)
+    this.detectDeviceProfile();
+    const effZoom = this.getEffectiveZoom();
+    this.renderer.camera.targetZoom = effZoom;
+    this.renderer.camera.zoom = effZoom;
+
+    // Mobile touch joystick state (compact on phones)
+    this.touchJoystick = {
+      active: false,
+      startX: 0,
+      startY: 0,
+      curX: 0,
+      curY: 0,
+      dx: 0,
+      dy: 0,
+      identifier: null,
+      maxRadius: this.isMobilePhone ? 42 : 55
+    };
+
+    this.initInputs();
+    this.initGamepads();
+    this.setupInitialLoadout();
+
+    // Start requestAnimationFrame loop
+    requestAnimationFrame((t) => this.gameLoop(t));
+  }
+
+  detectDeviceProfile() {
+    const isMobileUA = /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const isSmall = Math.min(window.innerWidth, window.innerHeight) <= 550 || window.innerWidth <= 950;
+    this.isMobilePhone = isMobileUA || (isTouch && isSmall);
+    this.isTouchDevice = isTouch || this.isMobilePhone;
+  }
+
+  getEffectiveZoom() {
+    if (!this.isMobilePhone) return 1.0;
+    const setting = window.settingsManager ? window.settingsManager.get('mobileScale') : 'auto';
+    if (setting === 'compact') return 0.60;
+    if (setting === 'standard') return 0.75;
+    if (setting === 'pc') return 1.0;
+    return 0.68; // Auto recommended for phones (~32% reduction of ship & entities, 47% larger tactical view)
+  }
+
+  createPlayer() {
+    const shipCfg = SHIPS_CONFIG[this.selectedShipId] || SHIPS_CONFIG.vortex_apex;
+    const stats = shipCfg.stats;
+
+    return {
+      x: this.arenaSize / 2,
+      y: this.arenaSize / 2,
+      vx: 0,
+      vy: 0,
+      radius: 18,
+      angle: 0,
+      shipConfig: shipCfg,
+
+      baseSpeed: stats.speed,
+      speed: stats.speed,
+
+      // Health & Shield
+      maxHp: stats.maxHp,
+      hp: stats.maxHp,
+      hpRegen: stats.hpRegen,
+      shieldCount: 0,
+      maxShield: 0,
+      shieldRechargeTimer: 0,
+      shieldRechargeMax: 20,
+
+      // Dash
+      isDashing: false,
+      dashTimer: 0,
+      dashDuration: 0.22,
+      dashCooldown: stats.dashCooldown,
+      dashCooldownTimer: 0,
+      dashCharges: stats.dashCharges,
+      maxDashCharges: stats.dashCharges,
+      isRamming: false,
+
+      // Overdrive (Ultimate Mode)
+      overdrive: 0,
+      maxOverdrive: 100,
+      isOverdrive: false,
+      overdriveTimer: 0,
+      overdriveDuration: 8.0,
+
+      // Leveling
+      level: 1,
+      xp: 0,
+      xpNeeded: 45,
+
+      // Visuals & Effects
+      flashTimer: 0,
+      invulnerableTimer: 0,
+      pickupRadius: stats.pickupRadius,
+
+      // Passives & Modifiers
+      damageMult: stats.damageMult,
+      cooldownMult: stats.cooldownMult,
+      critChance: stats.critChance,
+      critMult: stats.critMult
+    };
+  }
+
+  setupInitialLoadout() {
+    const shipCfg = SHIPS_CONFIG[this.selectedShipId] || SHIPS_CONFIG.vortex_apex;
+    const startW = shipCfg.startingWeapon;
+
+    this.equippedWeapons = [
+      {
+        id: startW,
+        level: 1,
+        isEvolved: false,
+        cooldownTimer: 0,
+        config: WEAPONS_CONFIG[startW]
+      }
+    ];
+    this.damageStats[startW] = 0;
+  }
+
+  initInputs() {
+    window.addEventListener('keydown', (e) => {
+      this.keys[e.code] = true;
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        const settingsModal = document.getElementById('settingsModal');
+        const guideModal = document.getElementById('guideModal');
+        const leaderboardModal = document.getElementById('leaderboardModal');
+        const hangarModal = document.getElementById('hangarModal');
+
+        if (settingsModal && !settingsModal.classList.contains('hidden')) {
+          const btnClose = document.getElementById('btnCloseSettings');
+          if (btnClose) btnClose.click();
+          else settingsModal.classList.add('hidden');
+          return;
+        }
+        if (guideModal && !guideModal.classList.contains('hidden')) {
+          guideModal.classList.add('hidden');
+          return;
+        }
+        if (leaderboardModal && !leaderboardModal.classList.contains('hidden')) {
+          leaderboardModal.classList.add('hidden');
+          return;
+        }
+        if (hangarModal && !hangarModal.classList.contains('hidden')) {
+          hangarModal.classList.add('hidden');
+          const startMenu = document.getElementById('startMenu');
+          if (startMenu) startMenu.classList.remove('hidden');
+          return;
+        }
+
+        this.togglePause();
+      }
+      if (e.code === 'Space') {
+        this.triggerPlayerDash();
+      }
+      if (e.code === 'KeyE' || e.code === 'KeyF') {
+        this.triggerOverdrive();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      this.mouse.x = e.clientX;
+      this.mouse.y = e.clientY;
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      if (e.button === 0) this.mouse.isDown = true;
+      if (e.button === 2) {
+        e.preventDefault();
+        this.triggerPlayerDash();
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouse.isDown = false;
+    });
+
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Window resize handler to maintain device profile & zoom
+    window.addEventListener('resize', () => {
+      this.detectDeviceProfile();
+      const zoom = this.getEffectiveZoom();
+      this.renderer.camera.targetZoom = zoom;
+      if (this.touchJoystick) {
+        this.touchJoystick.maxRadius = this.isMobilePhone ? 42 : 55;
+      }
+    });
+
+    // ==========================================
+    // MOBILE / TABLET TOUCH JOYSTICK & CONTROLS
+    // ==========================================
+    window.addEventListener('touchstart', (e) => {
+      if (this.state !== 'playing') return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        // Ignore right 25% of screen on phone (reserved for compact touch action buttons)
+        const cutoff = this.isMobilePhone ? 0.75 : 0.65;
+        if (t.clientX > window.innerWidth * cutoff) continue;
+        if (!this.touchJoystick.active) {
+          this.touchJoystick.active = true;
+          this.touchJoystick.identifier = t.identifier;
+          this.touchJoystick.startX = t.clientX;
+          this.touchJoystick.startY = t.clientY;
+          this.touchJoystick.curX = t.clientX;
+          this.touchJoystick.curY = t.clientY;
+          this.touchJoystick.dx = 0;
+          this.touchJoystick.dy = 0;
+          break;
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (this.state !== 'playing' || !this.touchJoystick.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === this.touchJoystick.identifier) {
+          const diffX = t.clientX - this.touchJoystick.startX;
+          const diffY = t.clientY - this.touchJoystick.startY;
+          const dist = Math.hypot(diffX, diffY);
+          const maxR = this.touchJoystick.maxRadius;
+          const clampedDist = Math.min(dist, maxR);
+          const angle = Math.atan2(diffY, diffX);
+
+          this.touchJoystick.curX = this.touchJoystick.startX + Math.cos(angle) * clampedDist;
+          this.touchJoystick.curY = this.touchJoystick.startY + Math.sin(angle) * clampedDist;
+
+          const factor = clampedDist / maxR;
+          this.touchJoystick.dx = Math.cos(angle) * factor;
+          this.touchJoystick.dy = Math.sin(angle) * factor;
+          break;
+        }
+      }
+    }, { passive: true });
+
+    const endTouchJoystick = (e) => {
+      if (!this.touchJoystick.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === this.touchJoystick.identifier) {
+          this.touchJoystick.active = false;
+          this.touchJoystick.identifier = null;
+          this.touchJoystick.dx = 0;
+          this.touchJoystick.dy = 0;
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('touchend', endTouchJoystick, { passive: true });
+    window.addEventListener('touchcancel', endTouchJoystick, { passive: true });
+
+    // Touch Action Buttons
+    const touchDash = document.getElementById('touchDashBtn');
+    if (touchDash) {
+      touchDash.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        this.triggerPlayerDash();
+      });
+    }
+
+    const touchOverdrive = document.getElementById('touchOverdriveBtn');
+    if (touchOverdrive) {
+      touchOverdrive.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        this.triggerOverdrive();
+      });
+    }
+
+    const touchPause = document.getElementById('touchPauseBtn');
+    if (touchPause) {
+      touchPause.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        this.togglePause();
+      });
+    }
+  }
+
+  initGamepads() {
+    window.addEventListener('gamepadconnected', (e) => {
+      this.gamepadIndex = e.gamepad.index;
+    });
+    window.addEventListener('gamepaddisconnected', (e) => {
+      if (this.gamepadIndex === e.gamepad.index) this.gamepadIndex = null;
+    });
+  }
+
+  updateGamepadInput() {
+    if (this.gamepadIndex === null) return;
+    const pad = navigator.getGamepads()[this.gamepadIndex];
+    if (!pad) return;
+
+    const deadzone = 0.2;
+    if (Math.abs(pad.axes[0]) > deadzone) this.player.vx = pad.axes[0] * this.player.speed;
+    if (Math.abs(pad.axes[1]) > deadzone) this.player.vy = pad.axes[1] * this.player.speed;
+
+    if (Math.hypot(pad.axes[2], pad.axes[3]) > deadzone) {
+      this.player.angle = Math.atan2(pad.axes[3], pad.axes[2]);
+    }
+
+    if (pad.buttons[0].pressed || pad.buttons[7].pressed) {
+      this.triggerPlayerDash();
+    }
+    if (pad.buttons[3].pressed || pad.buttons[6].pressed) {
+      this.triggerOverdrive();
+    }
+    if (pad.buttons[9].pressed) {
+      this.togglePause();
+    }
+  }
+
+  startNewGame(sectorId = null) {
+    window.soundEngine.ensureContext();
+    window.soundEngine.startMusic();
+
+    if (sectorId) {
+      this.activeSector = sectorId;
+    }
+    if (this.renderer) {
+      this.renderer.activeSectorId = this.activeSector;
+    }
+    if (this.waveManager) {
+      this.waveManager.activeSector = this.activeSector;
+    }
+
+    // Check if Cadet Academy Prologue is required before open galaxy
+    if (this.academy && this.academy.isTutorialRequired()) {
+      document.getElementById('startMenu').classList.add('hidden');
+      document.getElementById('hangarModal').classList.add('hidden');
+      this.academy.startAcademy();
+      return;
+    }
+
+    this.player = this.createPlayer();
+    this.enemies = [];
+    this.hazardZones = [];
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.shockwaves = [];
+    this.pickups = [];
+    this.cryoMines = [];
+    this.equippedWeapons = [];
+    this.equippedPassives = [];
+    this.damageStats = {};
+
+    this.setupInitialLoadout();
+    this.waveManager.reset();
+
+    this.score = 0;
+    this.kills = 0;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.maxCombo = 1;
+    this.gameTime = 0;
+    this.overdriveActivations = 0;
+
+    this.state = 'playing';
+    this.updateHUD();
+
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('ships_deployed', 1);
+    }
+
+    document.getElementById('startMenu').classList.add('hidden');
+    document.getElementById('hangarModal').classList.add('hidden');
+    document.getElementById('gameOverModal').classList.add('hidden');
+    document.getElementById('pauseMenu').classList.add('hidden');
+    document.getElementById('levelUpModal').classList.add('hidden');
+    document.getElementById('highScoreInputModal').classList.add('hidden');
+
+    // Show Mobile Touch Controls if on touch-capable device
+    if (this.isTouchDevice) {
+      const tc = document.getElementById('touchControls');
+      if (tc) tc.classList.remove('hidden');
+    }
+  }
+
+  togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      document.getElementById('pauseMenu').classList.remove('hidden');
+      this.renderPauseDetails();
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      document.getElementById('pauseMenu').classList.add('hidden');
+      this.lastTime = performance.now();
+    }
+  }
+
+  triggerPlayerDash() {
+    if (this.state !== 'playing') return;
+    if (this.player.isDashing || this.player.dashCooldownTimer > 0) return;
+
+    this.player.isDashing = true;
+    this.player.dashTimer = this.player.dashDuration;
+    this.player.dashCooldownTimer = this.player.dashCooldown;
+    this.player.invulnerableTimer = this.player.dashDuration + 0.06;
+
+    const dashAngle = (Math.hypot(this.player.vx, this.player.vy) > 10)
+      ? Math.atan2(this.player.vy, this.player.vx)
+      : this.player.angle;
+
+    const dashSpeed = 850;
+    this.player.vx = Math.cos(dashAngle) * dashSpeed;
+    this.player.vy = Math.sin(dashAngle) * dashSpeed;
+
+    this.renderer.camera.addTrauma(0.18);
+
+    // Haptic vibration feedback
+    if (navigator.vibrate) {
+      try { navigator.vibrate(25); } catch (e) {}
+    }
+
+    // Trigger ship-specific dash ability
+    if (this.player.shipConfig && this.player.shipConfig.onDash) {
+      this.player.shipConfig.onDash(this, this.player);
+    } else {
+      this.renderer.particles.spawnBurst(this.player.x, this.player.y, 16, '#00f3ff', 300, 0.4);
+    }
+
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('phase_dashes', 1);
+    }
+
+    // Shake off & incinerate all clinging parasites (Void Leeches)
+    if (this.enemies) {
+      for (let e of this.enemies) {
+        if (e.type === 'void_leech' && e.isClinging) {
+          e.hp = 0;
+          this.renderer.particles.spawnBurst(e.x, e.y, 18, '#e000ff', 260, 0.4);
+          if (window.achievementsManager) {
+            window.achievementsManager.recordMetric('leeches_purged', 1);
+          }
+        }
+      }
+    }
+
+    if (window.soundEngine) window.soundEngine.playDash();
+  }
+
+  triggerOverdrive() {
+    if (this.state !== 'playing') return;
+    if (this.player.overdrive < this.player.maxOverdrive || this.player.isOverdrive) return;
+
+    this.player.isOverdrive = true;
+    this.player.overdriveTimer = this.player.overdriveDuration;
+    this.player.overdrive = 0;
+    this.player.invulnerableTimer = this.player.overdriveDuration;
+    this.overdriveActivations++;
+
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('overdrive_triggers', 1);
+    }
+
+    // Incinerate all parasites immediately
+    if (this.enemies) {
+      for (let e of this.enemies) {
+        if (e.type === 'void_leech' && e.isClinging) {
+          e.hp = 0;
+          this.renderer.particles.spawnBurst(e.x, e.y, 22, '#e000ff', 320, 0.5);
+          if (window.achievementsManager) {
+            window.achievementsManager.recordMetric('leeches_purged', 1);
+          }
+        }
+      }
+    }
+
+    // Haptic vibration feedback for overdrive surge
+    if (navigator.vibrate) {
+      try { navigator.vibrate([60, 40, 100]); } catch (e) {}
+    }
+
+    if (this.overdriveActivations >= 3 && window.leaderboardManager) {
+      window.leaderboardManager.unlockAchievement('overdrive_master');
+    }
+
+    this.renderer.camera.addTrauma(0.45);
+    this.renderer.triggerHitStop(0.08);
+
+    // Blast shockwave pushing all enemies away
+    this.shockwaves.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: 10,
+      maxRadius: 680,
+      speed: 750,
+      color: '#ffe600',
+      damage: 180,
+      isEnemy: false
+    });
+
+    if (window.soundEngine) {
+      window.soundEngine.playOverdrive();
+      window.soundEngine.setCombatState('overdrive');
+    }
+  }
+
+  showBossAlert(name, subtitle) {
+    const alertBox = document.getElementById('bossAlert');
+    if (!alertBox) return;
+    document.getElementById('bossAlertName').textContent = name;
+    document.getElementById('bossAlertSub').textContent = subtitle;
+    alertBox.classList.remove('hidden');
+    alertBox.classList.add('flash-anim');
+    setTimeout(() => {
+      alertBox.classList.add('hidden');
+    }, 4500);
+  }
+
+  // ==========================================
+  // MAIN LOOP
+  // ==========================================
+
+  gameLoop(now) {
+    requestAnimationFrame((t) => this.gameLoop(t));
+
+    const dt = Math.min((now - this.lastTime) / 1000, 0.08);
+    this.lastTime = now;
+
+    this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
+    this.mouse.worldY = this.player.y + (this.mouse.y - window.innerHeight / 2) / this.renderer.camera.zoom;
+
+    if (this.state === 'playing') {
+      if (this.renderer.hitStopTimer > 0) {
+        this.renderer.hitStopTimer -= dt;
+      } else {
+        this.updateSimulation(dt);
+      }
+    }
+
+    this.render();
+  }
+
+  // ==========================================
+  // SIMULATION UPDATE
+  // ==========================================
+
+  updateSimulation(dt) {
+    this.gameTime += dt;
+
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('survival_time_sec', Math.floor(this.gameTime), true);
+    }
+
+    // Achievements Check
+    if (this.kills >= 100 && window.leaderboardManager) {
+      window.leaderboardManager.unlockAchievement('first_blood');
+    }
+    if (this.maxCombo >= 50 && window.leaderboardManager) {
+      window.leaderboardManager.unlockAchievement('combo_god');
+    }
+    if (this.gameTime >= 600 && window.leaderboardManager) {
+      window.leaderboardManager.unlockAchievement('survivor_elite');
+    }
+
+    // Combo timer decay
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) {
+        this.combo = 1;
+        this.updateHUDCombo();
+      }
+    }
+
+    this.updatePlayer(dt);
+    this.updateWeapons(dt);
+    this.updateProjectiles(dt);
+    this.updateEnemies(dt);
+    this.updatePickups(dt);
+    this.updateCryoMines(dt);
+    this.updateShockwaves(dt);
+
+    // Update Cosmic Nebulae and Space Environmental Effects
+    if (this.renderer && this.renderer.updateCosmicEffects) {
+      this.renderer.updateCosmicEffects(dt, this.arenaSize);
+    }
+
+    // Update Hazard Zones (Acid Pools & Graviton Vortexes)
+    if (this.hazardZones && this.hazardZones.length > 0) {
+      for (let i = this.hazardZones.length - 1; i >= 0; i--) {
+        const z = this.hazardZones[i];
+        z.duration -= dt;
+        if (z.duration <= 0) {
+          this.hazardZones.splice(i, 1);
+          continue;
+        }
+        if (z.type === 'graviton') {
+          const pdx = z.x - this.player.x;
+          const pdy = z.y - this.player.y;
+          const pdist = Math.hypot(pdx, pdy);
+          if (pdist < z.radius && pdist > 15) {
+            this.player.x += (pdx / pdist) * (z.pullForce * 0.7) * dt;
+            this.player.y += (pdy / pdist) * (z.pullForce * 0.7) * dt;
+          }
+        }
+        if (z.type === 'acid') {
+          const pdist = Math.hypot(z.x - this.player.x, z.y - this.player.y);
+          if (pdist < z.radius + this.player.radius) {
+            this.damagePlayer(14 * dt);
+          }
+        }
+      }
+    }
+
+    // Pilot Cadet Academy Update Hook
+    if (this.academy && this.academy.active) {
+      this.academy.update(dt);
+    }
+
+    this.waveManager.update(dt, this.enemies, this.player, this.arenaSize);
+    this.renderer.particles.update(dt);
+    this.renderer.camera.update(dt, this.player, this.mouse.worldX, this.mouse.worldY, this.arenaSize, this.renderer.width, this.renderer.height);
+
+    this.updateHUD();
+    this.renderRadar();
+  }
+
+  updatePlayer(dt) {
+    const p = this.player;
+
+    if (p.invulnerableTimer > 0) p.invulnerableTimer -= dt;
+    if (p.flashTimer > 0) p.flashTimer -= dt;
+
+    if (p.dashCooldownTimer > 0) p.dashCooldownTimer -= dt;
+    if (p.isDashing) {
+      p.dashTimer -= dt;
+      this.renderer.particles.spawn(p.x, p.y, 0, 0, p.radius, p.shipConfig.color, 0.25, true, 0.9);
+
+      // Solar Titan Ramming Damage
+      if (p.isRamming) {
+        for (let enemy of this.enemies) {
+          if (Math.hypot(enemy.x - p.x, enemy.y - p.y) < enemy.radius + p.radius + 10) {
+            this.damageEnemy(enemy, 320, true, 'ram');
+            enemy.applyKnockback(Math.cos(p.angle) * 750, Math.sin(p.angle) * 750);
+            this.renderer.particles.spawnBurst(enemy.x, enemy.y, 16, '#ffaa00', 300, 0.4);
+          }
+        }
+      }
+
+      if (p.dashTimer <= 0) {
+        p.isDashing = false;
+        p.isRamming = false;
+      }
+    }
+
+    if (p.isOverdrive) {
+      p.overdriveTimer -= dt;
+      this.renderer.particles.spawn(
+        p.x + (Math.random() - 0.5) * 32,
+        p.y + (Math.random() - 0.5) * 32,
+        (Math.random() - 0.5) * 60,
+        (Math.random() - 0.5) * 60,
+        3.2, '#ffe600', 0.4
+      );
+      if (p.overdriveTimer <= 0) {
+        p.isOverdrive = false;
+        if (window.soundEngine) {
+          window.soundEngine.setCombatState(this.waveManager.currentBoss ? 'boss' : 'normal');
+        }
+      }
+    }
+
+    if (p.hp < p.maxHp && p.hpRegen > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + p.hpRegen * dt);
+    }
+
+    if (p.maxShield > 0 && p.shieldCount < p.maxShield) {
+      p.shieldRechargeTimer += dt;
+      if (p.shieldRechargeTimer >= p.shieldRechargeMax) {
+        p.shieldRechargeTimer = 0;
+        p.shieldCount++;
+        this.renderer.particles.spawnBurst(p.x, p.y, 14, '#00f3ff', 200, 0.4);
+      }
+    }
+
+    if (!p.isDashing) {
+      let mx = 0;
+      let my = 0;
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) my -= 1;
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) my += 1;
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
+
+      // Virtual Touch Joystick input
+      if (this.touchJoystick && this.touchJoystick.active) {
+        mx += this.touchJoystick.dx;
+        my += this.touchJoystick.dy;
+      }
+
+      const len = Math.hypot(mx, my);
+      if (len > 0) {
+        const factor = (this.touchJoystick && this.touchJoystick.active && !this.keys['KeyW'] && !this.keys['KeyS'] && !this.keys['KeyA'] && !this.keys['KeyD'])
+          ? Math.min(1, len)
+          : 1;
+        p.vx = (mx / len) * p.speed * factor;
+        p.vy = (my / len) * p.speed * factor;
+      } else {
+        p.vx *= Math.pow(0.001, dt);
+        p.vy *= Math.pow(0.001, dt);
+      }
+    }
+
+    // Void Leech parasite movement slow penalty
+    let attachedLeeches = 0;
+    if (this.enemies) {
+      for (let e of this.enemies) {
+        if (e.type === 'void_leech' && e.isClinging) attachedLeeches++;
+      }
+    }
+    p.attachedLeeches = attachedLeeches;
+    const leechSlow = Math.max(0.35, 1.0 - attachedLeeches * 0.14);
+    p.vx *= leechSlow;
+    p.vy *= leechSlow;
+
+    this.updateGamepadInput();
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    // Event Horizon Singularity gravitational pull from Boss (Void Gorgon)
+    if (this.enemies) {
+      for (let e of this.enemies) {
+        if (e.isBoss && e.singularityActive) {
+          const sgdx = e.x - p.x;
+          const sgdy = e.y - p.y;
+          const sgdist = Math.hypot(sgdx, sgdy);
+          if (sgdist < 720 && sgdist > 30) {
+            const pullForce = 240 * (1 - sgdist / 720);
+            p.x += (sgdx / sgdist) * pullForce * dt;
+            p.y += (sgdy / sgdist) * pullForce * dt;
+            this.renderer.particles.spawn(p.x, p.y, (sgdx / sgdist) * 80, (sgdy / sgdist) * 80, 2.5, '#7900ff', 0.25);
+          }
+        }
+      }
+    }
+
+    p.x = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.x));
+    p.y = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.y));
+
+    if (this.autoAim) {
+      const nearest = this.getNearestEnemy(p.x, p.y, 650);
+      if (nearest) {
+        p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      } else if (Math.hypot(p.vx, p.vy) > 10) {
+        p.angle = Math.atan2(p.vy, p.vx);
+      }
+    } else {
+      p.angle = Math.atan2(this.mouse.worldY - p.y, this.mouse.worldX - p.x);
+    }
+  }
+
+  // ==========================================
+  // WEAPONS LOGIC & FIRING
+  // ==========================================
+
+  updateWeapons(dt) {
+    const p = this.player;
+
+    // EMP Disruption Jamming (from Aegis Sentinel)
+    if (p.empDisabledTimer > 0) {
+      p.empDisabledTimer -= dt;
+      this.renderer.particles.spawn(
+        p.x + (Math.random() - 0.5) * 26,
+        p.y + (Math.random() - 0.5) * 26,
+        (Math.random() - 0.5) * 60,
+        (Math.random() - 0.5) * 60,
+        2.5, '#00e5ff', 0.25
+      );
+      return; // Weapons temporarily EMP jammed!
+    }
+
+    const cooldownRate = p.isOverdrive ? 3.0 : (1.0 / p.cooldownMult);
+
+    this.equippedWeapons.forEach((w) => {
+      w.cooldownTimer -= dt * cooldownRate;
+      const stats = w.isEvolved ? w.config.evolution : w.config.levels[w.level - 1];
+
+      if (w.id === 'pulse_blaster' && w.cooldownTimer <= 0) {
+        w.cooldownTimer = stats.cooldown;
+        this.firePulseBlaster(w, stats);
+      }
+      if (w.id === 'void_missiles' && w.cooldownTimer <= 0) {
+        w.cooldownTimer = stats.cooldown;
+        this.fireVoidMissiles(w, stats);
+      }
+      if (w.id === 'tesla_arc' && w.cooldownTimer <= 0) {
+        w.cooldownTimer = stats.cooldown;
+        this.fireTeslaArc(w, stats);
+      }
+      if (w.id === 'cryo_mines' && w.cooldownTimer <= 0) {
+        w.cooldownTimer = stats.cooldown;
+        this.dropCryoMine(w, stats);
+      }
+      if (w.id === 'neon_blade' && w.cooldownTimer <= 0) {
+        w.cooldownTimer = stats.cooldown;
+        this.swingNeonBlade(w, stats);
+      }
+      if (w.id === 'plasma_orbs') {
+        this.updatePlasmaOrbs(w, stats, dt);
+      }
+    });
+  }
+
+  firePulseBlaster(weapon, stats) {
+    const p = this.player;
+    const count = stats.count;
+    const spread = stats.spread;
+    const baseAngle = p.angle;
+
+    for (let i = 0; i < count; i++) {
+      const angleOffset = count > 1 ? (i / (count - 1) - 0.5) * spread : 0;
+      const fireAng = baseAngle + angleOffset;
+
+      const muzzleDist = 24;
+      const bx = p.x + Math.cos(baseAngle) * muzzleDist;
+      const by = p.y + Math.sin(baseAngle) * muzzleDist;
+
+      this.playerBullets.push({
+        weaponId: weapon.id,
+        x: bx,
+        y: by,
+        vx: Math.cos(fireAng) * stats.speed,
+        vy: Math.sin(fireAng) * stats.speed,
+        radius: weapon.isEvolved ? 6 : 4,
+        length: weapon.isEvolved ? 32 : 18,
+        color: weapon.isEvolved ? '#ff007f' : '#00f3ff',
+        damage: Math.round(stats.damage * p.damageMult),
+        pierce: stats.pierce,
+        life: 2.2,
+        isBeam: true,
+        hitList: new Set()
+      });
+    }
+
+    if (window.soundEngine) window.soundEngine.playLaser(weapon.isEvolved || stats.cooldown < 0.25);
+  }
+
+  fireVoidMissiles(weapon, stats) {
+    const p = this.player;
+    const count = stats.count;
+
+    for (let i = 0; i < count; i++) {
+      const launchAng = p.angle + (Math.random() - 0.5) * 1.4;
+      this.playerBullets.push({
+        weaponId: weapon.id,
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(launchAng) * 220,
+        vy: Math.sin(launchAng) * 220,
+        speed: stats.speed,
+        angle: launchAng,
+        radius: 6,
+        color: weapon.isEvolved ? '#ffe600' : '#ff0055',
+        damage: Math.round(stats.damage * p.damageMult),
+        blastRadius: stats.blastRadius,
+        clusterCount: stats.clusterCount || 0,
+        clusterDamage: stats.clusterDamage ? Math.round(stats.clusterDamage * p.damageMult) : 0,
+        isMissile: true,
+        isHoming: true,
+        life: 4.5,
+        target: null
+      });
+    }
+
+    if (window.soundEngine) window.soundEngine.playMissileLaunch();
+  }
+
+  fireTeslaArc(weapon, stats) {
+    const p = this.player;
+    const candidates = this.getEnemiesInRange(p.x, p.y, stats.range);
+    if (candidates.length === 0) return;
+
+    let chainsLeft = stats.chains;
+    let currentX = p.x;
+    let currentY = p.y;
+    const struckSet = new Set();
+
+    while (chainsLeft > 0) {
+      let closest = null;
+      let closestDist = Infinity;
+
+      for (let enemy of candidates) {
+        if (struckSet.has(enemy)) continue;
+        const d = Math.hypot(enemy.x - currentX, enemy.y - currentY);
+        if (d < closestDist) {
+          closestDist = d;
+          closest = enemy;
+        }
+      }
+
+      if (!closest) break;
+      struckSet.add(closest);
+
+      const isCrit = Math.random() < p.critChance;
+      const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
+      this.damageEnemy(closest, dmg, isCrit, weapon.id);
+      closest.stunTimer = 0.25;
+
+      this.renderer.particles.spawnBurst(closest.x, closest.y, 8, '#00e1ff', 180, 0.3);
+
+      currentX = closest.x;
+      currentY = closest.y;
+      chainsLeft--;
+    }
+
+    if (struckSet.size > 0 && window.soundEngine) {
+      window.soundEngine.playTeslaArc();
+    }
+  }
+
+  dropCryoMine(weapon, stats) {
+    const p = this.player;
+    this.cryoMines.push({
+      weaponId: weapon.id,
+      x: p.x,
+      y: p.y,
+      radius: stats.radius,
+      damage: Math.round(stats.damage * p.damageMult),
+      freezeTime: stats.freezeTime,
+      shatterDamage: stats.shatterDamage ? Math.round(stats.shatterDamage * p.damageMult) : 0,
+      isEvolved: weapon.isEvolved,
+      life: 12.0
+    });
+  }
+
+  swingNeonBlade(weapon, stats) {
+    const p = this.player;
+    const candidates = this.getEnemiesInRange(p.x, p.y, stats.range);
+
+    if (stats.deflectsBullets) {
+      for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+        const b = this.enemyBullets[i];
+        if (Math.hypot(b.x - p.x, b.y - p.y) < stats.range) {
+          this.renderer.particles.spawnBurst(b.x, b.y, 6, '#00ffff', 180, 0.2);
+          this.enemyBullets.splice(i, 1);
+        }
+      }
+    }
+
+    let hitAny = false;
+    for (let enemy of candidates) {
+      const angleToEnemy = Math.atan2(enemy.y - p.y, enemy.x - p.x);
+      let diff = Math.abs(angleToEnemy - p.angle);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+
+      if (diff <= stats.arc / 2) {
+        hitAny = true;
+        const isCrit = Math.random() < p.critChance;
+        const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
+        this.damageEnemy(enemy, dmg, isCrit, weapon.id);
+        enemy.applyKnockback(Math.cos(angleToEnemy) * 350, Math.sin(angleToEnemy) * 350);
+        this.renderer.particles.spawnBurst(enemy.x, enemy.y, 8, weapon.isEvolved ? '#00ffff' : '#ff00aa', 220, 0.3);
+      }
+    }
+
+    this.renderer.particles.spawnBurst(p.x, p.y, 14, weapon.isEvolved ? '#00ffff' : '#ff00aa', 240, 0.25);
+    if (window.soundEngine) window.soundEngine.playBladeSlice();
+  }
+
+  updatePlasmaOrbs(weapon, stats, dt) {
+    const p = this.player;
+    if (!weapon.orbitAngle) weapon.orbitAngle = 0;
+    weapon.orbitAngle += stats.rotSpeed * dt;
+
+    if (!weapon.lastHitTimer) weapon.lastHitTimer = 0;
+    weapon.lastHitTimer -= dt;
+
+    const count = stats.count;
+    const radius = stats.radius;
+
+    for (let i = 0; i < count; i++) {
+      const a = weapon.orbitAngle + (i * Math.PI * 2) / count;
+      const ox = p.x + Math.cos(a) * radius;
+      const oy = p.y + Math.sin(a) * radius;
+
+      this.renderer.particles.spawn(ox, oy, 0, 0, weapon.isEvolved ? 7 : 4, weapon.isEvolved ? '#00ffea' : '#bd00ff', 0.15);
+
+      if (stats.pullForce) {
+        for (let enemy of this.enemies) {
+          const edx = ox - enemy.x;
+          const edy = oy - enemy.y;
+          const edist = Math.hypot(edx, edy);
+          if (edist < 140 && edist > 10) {
+            enemy.applyKnockback((edx / edist) * stats.pullForce, (edy / edist) * stats.pullForce);
+          }
+        }
+      }
+
+      if (weapon.lastHitTimer <= 0) {
+        for (let enemy of this.enemies) {
+          if (Math.hypot(enemy.x - ox, enemy.y - oy) < enemy.radius + 18) {
+            const isCrit = Math.random() < p.critChance;
+            const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
+            this.damageEnemy(enemy, dmg, isCrit, weapon.id);
+            this.renderer.particles.spawnBurst(ox, oy, 6, '#bd00ff', 160, 0.2);
+            weapon.lastHitTimer = stats.hitRate;
+          }
+        }
+      }
+    }
+  }
+
+  // ==========================================
+  // PROJECTILES, COLLISIONS & CRUNCH
+  // ==========================================
+
+  updateProjectiles(dt) {
+    const p = this.player;
+
+    for (let i = this.playerBullets.length - 1; i >= 0; i--) {
+      const b = this.playerBullets[i];
+      b.life -= dt;
+
+      if (b.isHoming) {
+        if (!b.target || b.target.hp <= 0) {
+          b.target = this.getNearestEnemy(b.x, b.y, 600);
+        }
+        if (b.target) {
+          const targetAng = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+          let diff = targetAng - b.angle;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          b.angle += diff * Math.min(1.0, 7.5 * dt);
+          b.vx = Math.cos(b.angle) * b.speed;
+          b.vy = Math.sin(b.angle) * b.speed;
+        }
+        this.renderer.particles.spawn(b.x, b.y, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 2.5, '#ffaa00', 0.25);
+      }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      for (let enemy of this.enemies) {
+        if (b.hitList && b.hitList.has(enemy)) continue;
+
+        if (Math.hypot(enemy.x - b.x, enemy.y - b.y) < enemy.radius + b.radius) {
+          // Frontal Honeycomb Energy Shield Deflection (Aegis Sentinel)
+          if (enemy.hasFrontShield && enemy.shieldActive) {
+            const angToBullet = Math.atan2(b.y - enemy.y, b.x - enemy.x);
+            let diff = Math.abs(angToBullet - enemy.angle);
+            while (diff > Math.PI) diff = Math.PI * 2 - diff;
+
+            if (diff < enemy.shieldArc / 2) {
+              enemy.shieldFlashTimer = 0.15;
+              this.renderer.particles.spawnBurst(b.x, b.y, 8, '#00e5ff', 240, 0.25);
+              if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+              b.life = 0;
+              break;
+            }
+          }
+
+          if (b.isMissile) {
+            this.explodeMissile(b);
+            b.life = 0;
+            break;
+          } else {
+            const isCrit = Math.random() < p.critChance;
+            const finalDmg = Math.round(b.damage * (isCrit ? p.critMult : 1));
+            this.damageEnemy(enemy, finalDmg, isCrit, b.weaponId);
+
+            if (b.hitList) b.hitList.add(enemy);
+            b.pierce--;
+            this.renderer.particles.spawnBurst(b.x, b.y, 6, b.color, 180, 0.25);
+
+            if (b.pierce <= 0) {
+              b.life = 0;
+              break;
+            }
+          }
+        }
+      }
+
+      if (b.life <= 0 || b.x < 0 || b.x > this.arenaSize || b.y < 0 || b.y > this.arenaSize) {
+        this.playerBullets.splice(i, 1);
+      }
+    }
+
+    for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+      const b = this.enemyBullets[i];
+      b.life -= dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius) {
+        this.damagePlayer(b.damage);
+        this.renderer.particles.spawnBurst(b.x, b.y, 8, b.color, 200, 0.3);
+        if (b.isAcidSpore) {
+          this.shockwaves.push({
+            x: b.x,
+            y: b.y,
+            radius: 8,
+            maxRadius: 85,
+            speed: 300,
+            color: '#39ff14',
+            damage: 22,
+            isEnemy: true
+          });
+        }
+        this.enemyBullets.splice(i, 1);
+        continue;
+      }
+
+      if (b.life <= 0 || b.x < 0 || b.x > this.arenaSize || b.y < 0 || b.y > this.arenaSize) {
+        if (b.isAcidSpore) {
+          this.shockwaves.push({
+            x: b.x,
+            y: b.y,
+            radius: 8,
+            maxRadius: 75,
+            speed: 260,
+            color: '#39ff14',
+            damage: 18,
+            isEnemy: true
+          });
+        }
+        this.enemyBullets.splice(i, 1);
+      }
+    }
+  }
+
+  explodeMissile(b) {
+    this.shockwaves.push({
+      x: b.x,
+      y: b.y,
+      radius: 10,
+      maxRadius: b.blastRadius,
+      speed: 400,
+      color: b.color,
+      damage: 0
+    });
+
+    this.renderer.camera.addTrauma(0.14);
+    this.renderer.particles.spawnBurst(b.x, b.y, 22, b.color, 320, 0.5, 4);
+    if (window.soundEngine) window.soundEngine.playExplosion(false);
+
+    for (let enemy of this.enemies) {
+      const dist = Math.hypot(enemy.x - b.x, enemy.y - b.y);
+      if (dist < b.blastRadius + enemy.radius) {
+        const falloff = 1 - (dist / (b.blastRadius + enemy.radius)) * 0.4;
+        const isCrit = Math.random() < this.player.critChance;
+        const dmg = Math.round(b.damage * falloff * (isCrit ? this.player.critMult : 1));
+        this.damageEnemy(enemy, dmg, isCrit, b.weaponId);
+      }
+    }
+
+    if (b.clusterCount > 0) {
+      for (let c = 0; c < b.clusterCount; c++) {
+        const cang = Math.random() * Math.PI * 2;
+        const cspd = 180 + Math.random() * 120;
+        this.playerBullets.push({
+          weaponId: b.weaponId,
+          x: b.x,
+          y: b.y,
+          vx: Math.cos(cang) * cspd,
+          vy: Math.sin(cang) * cspd,
+          radius: 5,
+          color: '#ffe600',
+          damage: b.clusterDamage,
+          blastRadius: 75,
+          clusterCount: 0,
+          isMissile: true,
+          life: 0.6
+        });
+      }
+    }
+  }
+
+  updateCryoMines(dt) {
+    for (let i = this.cryoMines.length - 1; i >= 0; i--) {
+      const m = this.cryoMines[i];
+      m.life -= dt;
+
+      for (let enemy of this.enemies) {
+        if (Math.hypot(enemy.x - m.x, enemy.y - m.y) < m.radius + enemy.radius) {
+          this.shockwaves.push({
+            x: m.x,
+            y: m.y,
+            radius: 10,
+            maxRadius: m.radius,
+            speed: 350,
+            color: '#00aaff',
+            damage: 0
+          });
+
+          this.renderer.particles.spawnBurst(m.x, m.y, 24, '#00aaff', 280, 0.5);
+          if (window.soundEngine) window.soundEngine.playCryoFreeze();
+
+          for (let e of this.enemies) {
+            if (Math.hypot(e.x - m.x, e.y - m.y) < m.radius + e.radius) {
+              e.applyFreeze(m.freezeTime);
+              this.damageEnemy(e, m.damage, false, m.weaponId);
+            }
+          }
+
+          this.cryoMines.splice(i, 1);
+          break;
+        }
+      }
+
+      if (m.life <= 0) {
+        this.cryoMines.splice(i, 1);
+      }
+    }
+  }
+
+  updateShockwaves(dt) {
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.radius += sw.speed * dt;
+
+      if (sw.isEnemy && Math.hypot(this.player.x - sw.x, this.player.y - sw.y) < sw.radius) {
+        this.damagePlayer(sw.damage);
+        if (sw.isEMP) {
+          this.player.empDisabledTimer = 1.6;
+          this.renderer.particles.spawnBurst(this.player.x, this.player.y, 14, '#00e5ff', 240, 0.35);
+        }
+      }
+
+      if (sw.radius >= sw.maxRadius) {
+        this.shockwaves.splice(i, 1);
+      }
+    }
+  }
+
+  updateEnemies(dt) {
+    const p = this.player;
+
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      e.update(dt, p, this.enemyBullets, this.shockwaves, this.enemies, this.arenaSize);
+
+      // Meteor crushing other enemies on collision
+      if (e.isMeteor) {
+        for (let other of this.enemies) {
+          if (other === e || other.isMeteor) continue;
+          if (Math.hypot(other.x - e.x, other.y - e.y) < e.radius + other.radius) {
+            other.takeDamage(55);
+            other.applyKnockback((other.x - e.x) * 3, (other.y - e.y) * 3);
+            this.renderer.particles.spawnBurst(other.x, other.y, 6, '#ff7700', 160, 0.2);
+          }
+        }
+      }
+
+      if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
+        if (e.type === 'void_leech') {
+          // Attaches if not already attached
+          if (!e.isClinging) {
+            e.isClinging = true;
+            e.clingAngle = Math.atan2(e.y - p.y, e.x - p.x);
+            e.clingDist = p.radius + 4;
+          }
+        } else {
+          this.damagePlayer(e.damage);
+        }
+      }
+
+      if (e.hp <= 0) {
+        this.killEnemy(e, i);
+      }
+    }
+  }
+
+  damageEnemy(enemy, amount, isCrit, weaponId) {
+    const isDead = enemy.takeDamage(amount, isCrit);
+
+    if (weaponId) {
+      this.damageStats[weaponId] = (this.damageStats[weaponId] || 0) + amount;
+    }
+
+    // Floating damage numbers
+    if (window.settingsManager ? window.settingsManager.get('damageNumbers') : true) {
+      const textColor = isCrit ? '#ffe600' : (weaponId === 'plasma_orbs' ? '#bd00ff' : '#00f3ff');
+      this.renderer.particles.spawnDamageText(enemy.x, enemy.y - enemy.radius, `${amount}${isCrit ? '!' : ''}`, textColor, isCrit);
+    }
+
+    if (isCrit || enemy.isBoss) {
+      this.renderer.triggerHitStop(0.035);
+      this.renderer.camera.addTrauma(0.08);
+    }
+  }
+
+  killEnemy(enemy, index) {
+    this.enemies.splice(index, 1);
+    this.kills++;
+
+    this.combo++;
+    this.comboTimer = 3.5;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+    const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);
+    this.player.overdrive = Math.min(this.player.maxOverdrive, this.player.overdrive + chargeVal);
+
+    this.score += enemy.score * this.combo;
+
+    this.renderer.particles.spawnBurst(enemy.x, enemy.y, enemy.isBoss ? 60 : 16, enemy.color, enemy.isBoss ? 450 : 220, 0.6);
+    if (enemy.isBoss) {
+      this.renderer.camera.addTrauma(0.4);
+      if (window.soundEngine) window.soundEngine.playExplosion(true);
+
+      // Boss Slayer achievements
+      if (window.leaderboardManager) {
+        if (enemy.bossId === 'giga_behemoth') window.leaderboardManager.unlockAchievement('behemoth_down');
+        if (enemy.bossId === 'chrono_leviathan') window.leaderboardManager.unlockAchievement('leviathan_slayer');
+        if (enemy.bossId === 'nexus_architect') window.leaderboardManager.unlockAchievement('nexus_liberator');
+        if (enemy.bossId === 'hive_queen_scylla') window.leaderboardManager.unlockAchievement('hive_exterminator');
+        if (enemy.bossId === 'void_gorgon') window.leaderboardManager.unlockAchievement('gorgon_slayer');
+      }
+    }
+
+    // Rich Achievements & Events Metrics Dispatcher
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('kills', 1);
+      if (enemy.isBoss) {
+        window.achievementsManager.recordMetric('bosses_killed', 1);
+      }
+      if (enemy.isMeteor) {
+        window.achievementsManager.recordMetric('asteroids_mined', 1);
+      }
+      if (enemy.type === 'emp_nullifier') {
+        window.achievementsManager.recordMetric('emp_neutralized', 1);
+      }
+      if (enemy.type === 'matrix_weaver') {
+        window.achievementsManager.recordMetric('matrix_tethers_broken', 1);
+      }
+      if (enemy.type === 'chitin_brood') {
+        window.achievementsManager.recordMetric('leeches_purged', 1);
+      }
+      if (enemy.type === 'graviton_weaver') {
+        window.achievementsManager.recordMetric('gravitons_escaped', 1);
+      }
+      if (enemy.type === 'solar_ram') {
+        window.achievementsManager.recordMetric('solar_rams_broken', 1);
+      }
+      if (enemy.type === 'cryo_strider') {
+        window.achievementsManager.recordMetric('cryo_striders_broken', 1);
+      }
+      window.achievementsManager.recordMetric('max_combo', this.combo, true);
+      window.achievementsManager.recordMetric('high_score', this.score, true);
+    }
+
+    if (enemy.isMeteor) {
+      for (let m = 0; m < 5; m++) {
+        this.pickups.push({
+          x: enemy.x + (Math.random() - 0.5) * 45,
+          y: enemy.y + (Math.random() - 0.5) * 45,
+          val: Math.round(enemy.xpVal * 0.4),
+          type: 'xp'
+        });
+      }
+      this.renderer.particles.spawnBurst(enemy.x, enemy.y, 28, '#ff7700', 340, 0.6, 5);
+      if (window.soundEngine) window.soundEngine.playExplosion(false);
+    }
+
+    if (enemy.type === 'bomb_drone') {
+      this.explodeBombDrone(enemy);
+    }
+
+    this.pickups.push({
+      x: enemy.x,
+      y: enemy.y,
+      val: enemy.xpVal,
+      type: 'xp'
+    });
+
+    const roll = Math.random();
+    if (roll < 0.035) {
+      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
+    } else if (roll < 0.055) {
+      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'bomb' });
+    } else if (roll < 0.075) {
+      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'magnet' });
+    }
+
+    if (enemy.isBoss && enemy.bossId === 'nexus_architect') {
+      this.triggerVictory();
+    }
+  }
+
+  explodeBombDrone(drone) {
+    this.shockwaves.push({
+      x: drone.x,
+      y: drone.y,
+      radius: 10,
+      maxRadius: 160,
+      speed: 400,
+      color: '#ffff00',
+      damage: 0
+    });
+    this.renderer.particles.spawnBurst(drone.x, drone.y, 25, '#ffff00', 300, 0.5);
+
+    for (let e of this.enemies) {
+      if (Math.hypot(e.x - drone.x, e.y - drone.y) < 160 + e.radius) {
+        this.damageEnemy(e, 85, true, 'bomb');
+      }
+    }
+    if (window.soundEngine) window.soundEngine.playExplosion(false);
+  }
+
+  damagePlayer(amount) {
+    const p = this.player;
+    if (window.devSandbox && window.devSandbox.isGodMode) return;
+    if (p.invulnerableTimer > 0 || p.isDashing || p.isOverdrive) return;
+
+    if (p.shieldCount > 0) {
+      p.shieldCount--;
+      p.invulnerableTimer = 0.6;
+      this.renderer.camera.addTrauma(0.18);
+      this.renderer.particles.spawnBurst(p.x, p.y, 20, '#00f3ff', 260, 0.4);
+      if (window.soundEngine) window.soundEngine.playTeslaArc();
+      return;
+    }
+
+    p.hp -= amount;
+    p.flashTimer = 0.12;
+    p.invulnerableTimer = 0.5;
+
+    this.renderer.camera.addTrauma(0.35);
+    this.renderer.triggerHitStop(0.05);
+    this.renderer.particles.spawnBurst(p.x, p.y, 16, '#ff0055', 280, 0.4);
+
+    // Haptic vibration on player hit
+    if (navigator.vibrate) {
+      try { navigator.vibrate([40, 30, 40]); } catch (e) {}
+    }
+
+    if (window.soundEngine) window.soundEngine.playHurt();
+
+    if (p.hp <= 0) {
+      p.hp = 0;
+      this.triggerGameOver();
+    }
+  }
+
+  updatePickups(dt) {
+    const p = this.player;
+
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const item = this.pickups[i];
+      const dist = Math.hypot(p.x - item.x, p.y - item.y);
+
+      if (dist < p.pickupRadius) {
+        const pullSpeed = (1 - dist / p.pickupRadius) * 580 + 200;
+        item.x += ((p.x - item.x) / dist) * pullSpeed * dt;
+        item.y += ((p.y - item.y) / dist) * pullSpeed * dt;
+      }
+
+      if (dist < p.radius + 14) {
+        if (item.type === 'xp') {
+          this.gainXP(item.val);
+          if (window.soundEngine) window.soundEngine.playGemPickup();
+        } else if (item.type === 'heal') {
+          p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
+          this.renderer.particles.spawnBurst(p.x, p.y, 18, '#00ff66', 220, 0.4);
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+        } else if (item.type === 'bomb') {
+          this.detonateScreenEMP();
+        } else if (item.type === 'magnet') {
+          this.activateMagnetVacuum();
+        }
+
+        this.pickups.splice(i, 1);
+      }
+    }
+  }
+
+  gainXP(amount) {
+    const p = this.player;
+    p.xp += amount;
+    if (p.xp >= p.xpNeeded) {
+      p.xp -= p.xpNeeded;
+      p.level++;
+      p.xpNeeded = Math.round(45 + Math.pow(p.level, 1.55) * 32);
+      this.triggerLevelUp();
+    }
+  }
+
+  detonateScreenEMP() {
+    this.renderer.camera.addTrauma(0.5);
+    this.renderer.triggerHitStop(0.08);
+
+    this.shockwaves.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: 10,
+      maxRadius: 1500,
+      speed: 1200,
+      color: '#00f3ff',
+      damage: 0
+    });
+
+    for (let e of this.enemies) {
+      if (!e.isBoss) {
+        this.damageEnemy(e, 500, true, 'emp');
+      } else {
+        this.damageEnemy(e, 250, false, 'emp');
+      }
+    }
+
+    if (window.soundEngine) window.soundEngine.playExplosion(true);
+  }
+
+  activateMagnetVacuum() {
+    for (let item of this.pickups) {
+      if (item.type === 'xp') {
+        item.x = this.player.x + (Math.random() - 0.5) * 60;
+        item.y = this.player.y + (Math.random() - 0.5) * 60;
+      }
+    }
+    if (window.soundEngine) window.soundEngine.playTeslaArc();
+  }
+
+  // ==========================================
+  // LEVEL UP SYSTEM & UPGRADE CARDS
+  // ==========================================
+
+  triggerLevelUp() {
+    if (window.soundEngine) window.soundEngine.playLevelUp();
+
+    this.state = 'levelup';
+    const modal = document.getElementById('levelUpModal');
+    modal.classList.remove('hidden');
+
+    const cardsContainer = document.getElementById('upgradeCards');
+    cardsContainer.innerHTML = '';
+
+    const choices = this.generateUpgradeChoices();
+
+    choices.forEach((choice) => {
+      const card = document.createElement('div');
+      card.className = `upgrade-card ${choice.tier}`;
+      card.innerHTML = `
+        <div class="card-glow"></div>
+        <div class="card-header">
+          <span class="card-icon">${choice.icon}</span>
+          <span class="card-tier">${choice.tier.toUpperCase()}</span>
+        </div>
+        <div class="card-title">${choice.name}</div>
+        <div class="card-level">${choice.isEvolution ? 'EVOLUTION AVAILABLE' : (choice.isNew ? 'NEW ITEM' : `LEVEL ${choice.level}`)}</div>
+        <div class="card-desc">${choice.desc}</div>
+        <button class="select-btn">SELECT UPGRADE</button>
+      `;
+
+      card.addEventListener('mouseenter', () => {
+        if (window.soundEngine) window.soundEngine.playUIHover();
+      });
+
+      card.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        this.applyUpgrade(choice);
+        modal.classList.add('hidden');
+        this.state = 'playing';
+        this.lastTime = performance.now();
+      });
+
+      cardsContainer.appendChild(card);
+    });
+  }
+
+  generateUpgradeChoices() {
+    const choices = [];
+
+    // 1. Check available Evolutions first
+    this.equippedWeapons.forEach((w) => {
+      if (!w.isEvolved && w.level >= 5) {
+        const reqPassive = w.config.requiredPassive;
+        const hasPassive = this.equippedPassives.some((p) => p.id === reqPassive);
+        if (hasPassive) {
+          choices.push({
+            type: 'evolution',
+            weaponId: w.id,
+            name: w.config.evoName,
+            icon: w.config.icon,
+            tier: 'legendary',
+            desc: w.config.evolution.desc,
+            isEvolution: true
+          });
+        }
+      }
+    });
+
+    // 2. Weapon Upgrades
+    this.equippedWeapons.forEach((w) => {
+      if (w.level < 5 && !w.isEvolved) {
+        const nextStats = w.config.levels[w.level];
+        choices.push({
+          type: 'weapon_upgrade',
+          weaponId: w.id,
+          name: w.config.name,
+          icon: w.config.icon,
+          tier: 'rare',
+          level: w.level + 1,
+          desc: nextStats.desc,
+          isNew: false
+        });
+      }
+    });
+
+    // 3. Passive Upgrades
+    this.equippedPassives.forEach((p) => {
+      if (p.level < 5) {
+        const nextStats = p.config.levels[p.level];
+        choices.push({
+          type: 'passive_upgrade',
+          passiveId: p.id,
+          name: p.config.name,
+          icon: p.config.icon,
+          tier: 'rare',
+          level: p.level + 1,
+          desc: nextStats.text,
+          isNew: false
+        });
+      }
+    });
+
+    // 4. New Weapons (if slot available < 4)
+    if (this.equippedWeapons.length < 4) {
+      Object.keys(WEAPONS_CONFIG).forEach((wKey) => {
+        if (!this.equippedWeapons.some((ew) => ew.id === wKey)) {
+          const cfg = WEAPONS_CONFIG[wKey];
+          choices.push({
+            type: 'weapon_new',
+            weaponId: wKey,
+            name: cfg.name,
+            icon: cfg.icon,
+            tier: 'epic',
+            level: 1,
+            desc: cfg.levels[0].desc,
+            isNew: true
+          });
+        }
+      });
+    }
+
+    // 5. New Passives (if slot available < 4)
+    if (this.equippedPassives.length < 4) {
+      Object.keys(PASSIVES_CONFIG).forEach((pKey) => {
+        if (!this.equippedPassives.some((ep) => ep.id === pKey)) {
+          const cfg = PASSIVES_CONFIG[pKey];
+          choices.push({
+            type: 'passive_new',
+            passiveId: pKey,
+            name: cfg.name,
+            icon: cfg.icon,
+            tier: 'common',
+            level: 1,
+            desc: cfg.levels[0].text,
+            isNew: true
+          });
+        }
+      });
+    }
+
+    choices.sort(() => Math.random() - 0.5);
+    return choices.slice(0, 3);
+  }
+
+  applyUpgrade(choice) {
+    if (choice.type === 'evolution') {
+      const w = this.equippedWeapons.find((ew) => ew.id === choice.weaponId);
+      if (w) {
+        w.isEvolved = true;
+        this.renderer.particles.spawnBurst(this.player.x, this.player.y, 40, '#ffe600', 380, 0.6);
+        if (window.leaderboardManager) {
+          window.leaderboardManager.unlockAchievement('evolution_crafter');
+        }
+        if (window.achievementsManager) {
+          window.achievementsManager.recordMetric('evolutions_crafted', 1);
+        }
+      }
+    } else if (choice.type === 'weapon_upgrade') {
+      const w = this.equippedWeapons.find((ew) => ew.id === choice.weaponId);
+      if (w) w.level++;
+    } else if (choice.type === 'weapon_new') {
+      this.equippedWeapons.push({
+        id: choice.weaponId,
+        level: 1,
+        isEvolved: false,
+        cooldownTimer: 0,
+        config: WEAPONS_CONFIG[choice.weaponId]
+      });
+      this.damageStats[choice.weaponId] = 0;
+    } else if (choice.type === 'passive_upgrade') {
+      const p = this.equippedPassives.find((ep) => ep.id === choice.passiveId);
+      if (p) {
+        p.level++;
+        this.recalculatePassiveStats();
+      }
+    } else if (choice.type === 'passive_new') {
+      this.equippedPassives.push({
+        id: choice.passiveId,
+        level: 1,
+        config: PASSIVES_CONFIG[choice.passiveId]
+      });
+      this.recalculatePassiveStats();
+    }
+  }
+
+  recalculatePassiveStats() {
+    const p = this.player;
+    const baseStats = p.shipConfig.stats;
+
+    p.speed = baseStats.speed;
+    p.damageMult = baseStats.damageMult;
+    p.cooldownMult = baseStats.cooldownMult;
+    p.pickupRadius = baseStats.pickupRadius;
+    p.maxHp = baseStats.maxHp;
+    p.hpRegen = baseStats.hpRegen;
+    p.critChance = baseStats.critChance;
+    p.critMult = baseStats.critMult;
+    p.maxShield = 0;
+
+    this.equippedPassives.forEach((ep) => {
+      const stats = ep.config.levels[ep.level - 1];
+      if (ep.id === 'overclock') {
+        p.cooldownMult += stats.val;
+      } else if (ep.id === 'quantum_core') {
+        p.damageMult += stats.val;
+      } else if (ep.id === 'titanium_hull') {
+        p.maxHp += stats.maxHp;
+        p.hpRegen += stats.regen;
+      } else if (ep.id === 'magnetron') {
+        p.pickupRadius += stats.radius;
+      } else if (ep.id === 'hyper_thrusters') {
+        p.speed += baseStats.speed * stats.speed;
+        p.maxDashCharges = baseStats.dashCharges + stats.extraDash;
+      } else if (ep.id === 'crit_matrix') {
+        p.critChance += stats.chance;
+        p.critMult = stats.mult;
+      } else if (ep.id === 'nova_aegis') {
+        p.maxShield = stats.maxShield;
+        p.shieldRechargeMax = stats.recharge;
+      }
+    });
+
+    p.hp = Math.min(p.hp, p.maxHp);
+  }
+
+  // ==========================================
+  // GAME OVER & VICTORY
+  // ==========================================
+
+  triggerGameOver() {
+    this.state = 'gameover';
+    if (window.soundEngine) window.soundEngine.stopMusic();
+
+    const tc = document.getElementById('touchControls');
+    if (tc) tc.classList.add('hidden');
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate([100, 50, 150]); } catch (e) {}
+    }
+
+    // Sync Run to Database & Cloud Account
+    if (window.authManager && window.authManager.isLoggedIn()) {
+      const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2);
+      window.authManager.syncRun({
+        score: this.score,
+        kills: this.kills,
+        time: Math.floor(this.gameTime),
+        wave: this.waveManager.currentWave,
+        ship: this.selectedShipId,
+        creditsEarned: earnedCredits
+      });
+    }
+
+    this.checkLeaderboardQualification('DEFEAT');
+  }
+
+  triggerVictory() {
+    this.state = 'victory';
+    if (window.soundEngine) window.soundEngine.playLevelUp();
+
+    const tc = document.getElementById('touchControls');
+    if (tc) tc.classList.add('hidden');
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate([80, 50, 80, 50, 120]); } catch (e) {}
+    }
+
+    // Sync Run to Database & Cloud Account
+    if (window.authManager && window.authManager.isLoggedIn()) {
+      const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2) + 500;
+      window.authManager.syncRun({
+        score: this.score,
+        kills: this.kills,
+        time: Math.floor(this.gameTime),
+        wave: this.waveManager.currentWave,
+        ship: this.selectedShipId,
+        creditsEarned: earnedCredits
+      });
+    }
+
+    this.checkLeaderboardQualification('VICTORY');
+  }
+
+  checkLeaderboardQualification(resultStatus) {
+    const isQual = window.leaderboardManager && window.leaderboardManager.isEligibleForTop10(this.score);
+
+    if (isQual) {
+      document.getElementById('highScorePromptScore').textContent = this.score.toLocaleString();
+      document.getElementById('highScoreInputModal').classList.remove('hidden');
+    } else {
+      this.showGameOverModal(resultStatus);
+    }
+  }
+
+  showGameOverModal(resultStatus) {
+    document.getElementById('gameOverModal').classList.remove('hidden');
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+    document.getElementById('gameOverTitle').textContent = resultStatus === 'VICTORY'
+      ? (typeof i18n !== 'undefined' ? i18n.t('victoryTitle') : (isRu ? 'ПОБЕДА • НЕКСУС ОСВОБОЖДЕН' : 'VICTORY • NEXUS LIBERATED'))
+      : (typeof i18n !== 'undefined' ? i18n.t('defeatTitle') : (isRu ? 'ПОРАЖЕНИЕ • КОРПУС УНИЧТОЖЕН' : 'DEFEAT • SYSTEM OVERRIDE'));
+
+    this.populateEndgameStats();
+  }
+
+  populateEndgameStats() {
+    document.getElementById('statScore').textContent = this.score.toLocaleString();
+    document.getElementById('statTime').textContent = this.formatTime(this.gameTime);
+    document.getElementById('statKills').textContent = this.kills.toLocaleString();
+    document.getElementById('statCombo').textContent = `x${this.maxCombo}`;
+
+    const breakdownEl = document.getElementById('weaponBreakdown');
+    breakdownEl.innerHTML = '';
+    const totalDmg = Object.values(this.damageStats).reduce((a, b) => a + b, 0) || 1;
+
+    Object.keys(this.damageStats).forEach((wid) => {
+      const dmg = this.damageStats[wid];
+      const pct = Math.round((dmg / totalDmg) * 100);
+      const wName = WEAPONS_CONFIG[wid] ? WEAPONS_CONFIG[wid].name : wid;
+
+      const row = document.createElement('div');
+      row.className = 'dps-row';
+      row.innerHTML = `
+        <div class="dps-name">${wName}</div>
+        <div class="dps-bar-container">
+          <div class="dps-bar" style="width: ${pct}%"></div>
+        </div>
+        <div class="dps-val">${dmg.toLocaleString()} (${pct}%)</div>
+      `;
+      breakdownEl.appendChild(row);
+    });
+  }
+
+  // ==========================================
+  // HUD, RADAR & RENDERING
+  // ==========================================
+
+  render() {
+    const ctx = this.renderer.ctx;
+    ctx.clearRect(0, 0, this.renderer.width, this.renderer.height);
+
+    ctx.save();
+    this.renderer.camera.apply(ctx, this.renderer.width, this.renderer.height);
+
+    // 1. Synthwave Floor Grid
+    this.renderer.renderSynthwaveFloor(this.arenaSize);
+
+    // 2. Dynamic Lighting from player, bullets, shockwaves, and bosses
+    const lights = [];
+    lights.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: 280,
+      color: this.player.isOverdrive ? 'rgba(255, 230, 0, 0.22)' : 'rgba(0, 243, 255, 0.16)'
+    });
+    this.playerBullets.forEach((b) => {
+      lights.push({ x: b.x, y: b.y, radius: b.isMissile ? 95 : 45, color: b.color });
+    });
+    this.shockwaves.forEach((sw) => {
+      lights.push({ x: sw.x, y: sw.y, radius: sw.radius, color: sw.color });
+    });
+    this.enemies.forEach((e) => {
+      if (e.isBoss) {
+        lights.push({ x: e.x, y: e.y, radius: 340, color: e.color });
+      }
+    });
+    this.renderer.renderDynamicLights(lights);
+
+    // 3. Cryo Mines
+    this.cryoMines.forEach((m) => {
+      ctx.save();
+      ctx.strokeStyle = '#00aaff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 3.5 Hazard Zones (Acid Pools & Graviton Vortexes)
+    if (this.renderer.renderHazardZones) {
+      this.renderer.renderHazardZones(this.hazardZones);
+    }
+
+    // 4. Shockwaves
+    this.shockwaves.forEach((sw) => this.renderer.renderShockwave(sw));
+
+    // 5. Pickups & Gems
+    this.pickups.forEach((p) => this.renderer.renderPickup(p));
+
+    // 5.5 Enemy Tethers (Nano-Repair & Matrix Weavers)
+    if (this.renderer.renderEnemyTethers) {
+      this.renderer.renderEnemyTethers(this.enemies);
+    }
+
+    // 6. Enemies
+    this.enemies.forEach((e) => this.renderer.renderEnemy(e));
+
+    // 7. Projectiles
+    this.playerBullets.forEach((b) => this.renderer.renderBullet(b));
+    this.enemyBullets.forEach((b) => this.renderer.renderBullet(b));
+
+    // 8. Player
+    this.renderer.renderPlayer(this.player);
+
+    // 8.5 Cadet Academy render hook (Waypoints & Laser Gates)
+    if (this.academy && this.academy.active) {
+      this.academy.render(ctx);
+    }
+
+    // 9. Particles
+    this.renderer.particles.render(ctx);
+
+    // 10. Holographic Crosshair
+    if (!this.autoAim) {
+      this.renderer.renderCrosshair(this.mouse.worldX, this.mouse.worldY);
+    }
+
+    ctx.restore();
+
+    // 11. CRT Scanlines & Post-Processing
+    this.renderer.renderPostProcess();
+
+    // 12. Render Virtual Touch Joystick on screen if active
+    if (this.touchJoystick && this.touchJoystick.active) {
+      this.renderTouchJoystick(ctx);
+    }
+  }
+
+  renderTouchJoystick(ctx) {
+    const tj = this.touchJoystick;
+    const knobRadius = Math.round(tj.maxRadius * 0.38);
+    const glowRadius = Math.round(tj.maxRadius * 0.44);
+
+    ctx.save();
+    // Base ring
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(0, 20, 40, 0.45)';
+    ctx.beginPath();
+    ctx.arc(tj.startX, tj.startY, tj.maxRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Guide line from base center to stick knob
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tj.startX, tj.startY);
+    ctx.lineTo(tj.curX, tj.curY);
+    ctx.stroke();
+
+    // Glowing thumb stick knob
+    const grad = ctx.createRadialGradient(tj.curX, tj.curY, 2, tj.curX, tj.curY, glowRadius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.3, '#00ffff');
+    grad.addColorStop(1, 'rgba(0, 160, 255, 0.6)');
+    ctx.fillStyle = grad;
+    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(tj.curX, tj.curY, knobRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  renderRadar() {
+    const radar = document.getElementById('radarCanvas');
+    if (!radar) return;
+    const rctx = radar.getContext('2d');
+    rctx.clearRect(0, 0, radar.width, radar.height);
+
+    const scale = radar.width / this.arenaSize;
+
+    rctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+    rctx.lineWidth = 1;
+    rctx.strokeRect(0, 0, radar.width, radar.height);
+
+    this.pickups.forEach((p) => {
+      rctx.fillStyle = 'rgba(0, 243, 255, 0.5)';
+      rctx.fillRect(p.x * scale, p.y * scale, 2, 2);
+    });
+
+    this.enemies.forEach((e) => {
+      if (e.isBoss) {
+        rctx.fillStyle = '#ffe600';
+        rctx.beginPath();
+        rctx.arc(e.x * scale, e.y * scale, 4, 0, Math.PI * 2);
+        rctx.fill();
+      } else {
+        rctx.fillStyle = 'rgba(255, 0, 85, 0.7)';
+        rctx.fillRect(e.x * scale, e.y * scale, 2, 2);
+      }
+    });
+
+    rctx.fillStyle = this.player.shipConfig.color;
+    rctx.beginPath();
+    rctx.arc(this.player.x * scale, this.player.y * scale, 3.5, 0, Math.PI * 2);
+    rctx.fill();
+  }
+
+  updateHUD() {
+    const p = this.player;
+
+    const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
+    const hpBar = document.getElementById('hudHpBar');
+    const hpText = document.getElementById('hudHpText');
+    if (hpBar) hpBar.style.width = `${hpPct}%`;
+    if (hpText) hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+
+    const shieldEl = document.getElementById('hudShield');
+    if (shieldEl) {
+      shieldEl.textContent = p.shieldCount > 0 ? `🛡️ x${p.shieldCount}` : '';
+    }
+
+    const xpPct = Math.min(100, (p.xp / p.xpNeeded) * 100);
+    const xpBar = document.getElementById('hudXpBar');
+    const lvlText = document.getElementById('hudLevel');
+    if (xpBar) xpBar.style.width = `${xpPct}%`;
+    if (lvlText) lvlText.textContent = `LVL ${p.level}`;
+
+    const odPct = Math.min(100, (p.overdrive / p.maxOverdrive) * 100);
+    const odBar = document.getElementById('hudOverdriveBar');
+    const odLabel = document.getElementById('hudOverdriveLabel');
+    if (odBar) {
+      odBar.style.width = `${odPct}%`;
+      if (p.isOverdrive) {
+        odBar.classList.add('overdrive-active');
+        odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
+      } else if (p.overdrive >= p.maxOverdrive) {
+        odBar.classList.add('overdrive-ready');
+        odLabel.textContent = 'READY! PRESS [E]';
+      } else {
+        odBar.classList.remove('overdrive-active', 'overdrive-ready');
+        odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
+      }
+    }
+
+    const timeEl = document.getElementById('hudTime');
+    const killsEl = document.getElementById('hudKills');
+    if (timeEl) timeEl.textContent = this.formatTime(this.gameTime);
+    if (killsEl) killsEl.textContent = `${this.kills} KILLS`;
+
+    this.renderInventoryHUD();
+  }
+
+  renderInventoryHUD() {
+    const container = document.getElementById('hudWeapons');
+    if (!container) return;
+    container.innerHTML = '';
+
+    this.equippedWeapons.forEach((w) => {
+      const slot = document.createElement('div');
+      slot.className = `hud-slot ${w.isEvolved ? 'evolved' : ''}`;
+      slot.innerHTML = `<span class="slot-icon">${w.config.icon}</span><span class="slot-lvl">${w.isEvolved ? 'MAX' : `L${w.level}`}</span>`;
+      container.appendChild(slot);
+    });
+
+    this.equippedPassives.forEach((p) => {
+      const slot = document.createElement('div');
+      slot.className = 'hud-slot passive';
+      slot.innerHTML = `<span class="slot-icon">${p.config.icon}</span><span class="slot-lvl">L${p.level}</span>`;
+      container.appendChild(slot);
+    });
+  }
+
+  updateHUDCombo() {
+    const comboEl = document.getElementById('hudCombo');
+    if (!comboEl) return;
+    if (this.combo > 1) {
+      comboEl.textContent = `COMBO x${this.combo}`;
+      comboEl.classList.remove('hidden');
+    } else {
+      comboEl.classList.add('hidden');
+    }
+  }
+
+  renderPauseDetails() {
+    const listEl = document.getElementById('pauseLoadout');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    this.equippedWeapons.forEach((w) => {
+      const item = document.createElement('div');
+      item.className = 'pause-item';
+      item.innerHTML = `<strong>${w.config.icon} ${w.isEvolved ? w.config.evoName : w.config.name}</strong> (Level ${w.isEvolved ? 'EVOLVED' : w.level})`;
+      listEl.appendChild(item);
+    });
+
+    this.equippedPassives.forEach((p) => {
+      const item = document.createElement('div');
+      item.className = 'pause-item';
+      item.innerHTML = `<strong>${p.config.icon} ${p.config.name}</strong> (Level ${p.level})`;
+      listEl.appendChild(item);
+    });
+  }
+
+  formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+
+  getNearestEnemy(x, y, maxRange = Infinity) {
+    let nearest = null;
+    let minDist = maxRange;
+    for (let e of this.enemies) {
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < minDist) {
+        minDist = d;
+        nearest = e;
+      }
+    }
+    return nearest;
+  }
+
+  getEnemiesInRange(x, y, range) {
+    return this.enemies.filter((e) => Math.hypot(e.x - x, e.y - y) <= range + e.radius);
+  }
+}
+
+// Window load bootstrap
+window.addEventListener('DOMContentLoaded', () => {
+  window.gameInstance = new NeonOverdrive();
+});

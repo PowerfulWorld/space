@@ -1,0 +1,17 @@
+{
+  "name": "neon-overdrive",
+  "version": "2.0.88",
+  "description": "Neon Overdrive 2088 — Cyberpunk Arcade Space Survivor (Web + Android APK + Cloud Sync)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build:apk": "node scripts/build-apk.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "uuid": "^10.0.0",
+    "dotenv": "^16.4.7"
+  }
+}

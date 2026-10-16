@@ -1,0 +1,152 @@
+{
+  "settings": {
+    "gameTitle": "NEON OVERDRIVE 2088",
+    "serverPort": 3000,
+    "cloudSyncEnabled": true
+  },
+  "users": [
+    {
+      "id": "usr-1792150049455-t2qjoe",
+      "email": "pilot@cyber.net",
+      "codename": "CYBER_GHOST",
+      "passwordHash": "6205597a609beec4b7a4eeafb53b88ba3d6ed582e3960e87e9021c26cce1a12b4aec575ad635295e5fbe0532adc62184b19ffa09bd7bb295d72e34bf447b6e11",
+      "salt": "2d80f8a949470dca73a5ed26b3c304ad",
+      "createdAt": "2026-10-16T11:27:29.455Z",
+      "lastLoginAt": "2026-10-16T11:27:29.455Z"
+    },
+    {
+      "id": "usr-1792150651216-dk3jww",
+      "email": "pilot_1792150651181@nexus.io",
+      "codename": "PILOT_1181",
+      "passwordHash": "222c533657281148e77e9e2b9bf3e8a01898feb3601e8659de4123b34e825b167400a01f559d57c83b045cdf40408cd0f5d359488e7e27c0f667f79508cc6215",
+      "salt": "21eac73e49d8e464a777425454a9c521",
+      "createdAt": "2026-10-16T11:37:31.216Z",
+      "lastLoginAt": "2026-10-16T11:37:31.216Z"
+    },
+    {
+      "id": "usr-1792150681967-sp1ri2",
+      "email": "pilot_1792150681935@nexus.io",
+      "codename": "PILOT_1935",
+      "passwordHash": "b90c1582f953bc9890294453a00aafc07d5ead4e5d0e3720a040eac54d2ed151f829108c60c3d743debb5fa4d96f8c6cecaab08d9c62e7a9eb52594ca381541d",
+      "salt": "9a600d8ccfb2607e15bd9b27b0a7a965",
+      "createdAt": "2026-10-16T11:38:01.967Z",
+      "lastLoginAt": "2026-10-16T11:38:01.967Z"
+    }
+  ],
+  "gameProfiles": {
+    "usr-1792150049455-t2qjoe": {
+      "userId": "usr-1792150049455-t2qjoe",
+      "codename": "CYBER_GHOST",
+      "plasmaCredits": 750,
+      "accountLevel": 4,
+      "accountXp": 3500,
+      "unlockedShips": [
+        "vortex_apex",
+        "solar_titan"
+      ],
+      "selectedShip": "vortex_apex",
+      "skillTree": {
+        "hullArmor": 0,
+        "hyperThrusters": 0,
+        "vacuumMatrix": 0,
+        "criticalFocus": 0,
+        "secondChance": 0
+      },
+      "stats": {
+        "runsCount": 1,
+        "victories": 0,
+        "totalKills": 140,
+        "highScore": 35000,
+        "maxCombo": 1,
+        "timeSurvivedTotalSec": 220
+      },
+      "lastSyncedAt": "2026-10-16T11:27:36.556Z"
+    },
+    "usr-1792150651216-dk3jww": {
+      "userId": "usr-1792150651216-dk3jww",
+      "codename": "PILOT_1181",
+      "plasmaCredits": 2300,
+      "accountLevel": 15,
+      "accountXp": 14500,
+      "unlockedShips": [
+        "vortex_apex",
+        "solar_titan"
+      ],
+      "selectedShip": "vortex_apex",
+      "skillTree": {
+        "hullArmor": 0,
+        "hyperThrusters": 0,
+        "vacuumMatrix": 0,
+        "criticalFocus": 0,
+        "secondChance": 0
+      },
+      "stats": {
+        "runsCount": 1,
+        "victories": 0,
+        "totalKills": 380,
+        "highScore": 145000,
+        "maxCombo": 1,
+        "timeSurvivedTotalSec": 0
+      },
+      "lastSyncedAt": "2026-10-16T11:37:31.225Z"
+    },
+    "usr-1792150681967-sp1ri2": {
+      "userId": "usr-1792150681967-sp1ri2",
+      "codename": "PILOT_1935",
+      "plasmaCredits": 2300,
+      "accountLevel": 15,
+      "accountXp": 14500,
+      "unlockedShips": [
+        "vortex_apex",
+        "solar_titan"
+      ],
+      "selectedShip": "vortex_apex",
+      "skillTree": {
+        "hullArmor": 0,
+        "hyperThrusters": 0,
+        "vacuumMatrix": 0,
+        "criticalFocus": 0,
+        "secondChance": 0
+      },
+      "stats": {
+        "runsCount": 1,
+        "victories": 0,
+        "totalKills": 380,
+        "highScore": 145000,
+        "maxCombo": 1,
+        "timeSurvivedTotalSec": 0
+      },
+      "lastSyncedAt": "2026-10-16T11:38:01.975Z"
+    }
+  },
+  "transactions": [
+    {
+      "id": "tx-game-163e0d43",
+      "reportId": null,
+      "customerEmail": "guest-pilot@neon2088.io",
+      "amount": 4.99,
+      "currency": "USD",
+      "type": "game_cosmetic_skin",
+      "status": "succeeded",
+      "createdAt": "2026-10-16T13:24:41.800Z"
+    },
+    {
+      "id": "tx-game-9c76d532",
+      "reportId": null,
+      "customerEmail": "guest-pilot@neon2088.io",
+      "amount": 6.99,
+      "currency": "RUB",
+      "type": "game_cosmetic_skin",
+      "status": "succeeded",
+      "createdAt": "2026-10-16T12:20:30.162Z"
+    }
+  ],
+  "activityLogs": [
+    {
+      "id": "log-init",
+      "type": "SYSTEM",
+      "message": "Neon Overdrive 2088 game server database initialized.",
+      "timestamp": "2026-10-16T20:00:00.000Z"
+    }
+  ]
+}

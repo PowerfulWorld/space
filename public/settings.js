@@ -1,0 +1,95 @@
+// ============================================================================
+// NEON OVERDRIVE // SETTINGS & CONFIGURATION MANAGER
+// ============================================================================
+
+class SettingsManager {
+  constructor() {
+    this.storageKey = 'neon_overdrive_settings';
+    this.defaults = {
+      // Graphics
+      quality: 'high', // 'ultra', 'high', 'medium', 'low'
+      bloom: true,
+      scanlines: true,
+      screenShake: 1.0, // 0.0 to 1.5
+      damageNumbers: true,
+      dynamicLighting: true,
+      fpsCounter: true,
+
+      // Audio
+      masterVolume: 0.8,
+      musicVolume: 0.55,
+      sfxVolume: 0.75,
+      bassBoost: true,
+
+      // Controls & Scaling
+      autoAim: true,
+      crosshair: 'reticle', // 'reticle', 'dot', 'cross'
+      mobileScale: 'auto' // 'auto', 'compact', 'standard', 'pc'
+    };
+
+    this.settings = this.loadSettings();
+    this.applyAll();
+  }
+
+  loadSettings() {
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        return Object.assign({}, this.defaults, JSON.parse(raw));
+      }
+    } catch (e) {
+      console.warn('Could not load settings from localStorage', e);
+    }
+    return Object.assign({}, this.defaults);
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(this.settings));
+    } catch (e) {
+      console.warn('Could not save settings to localStorage', e);
+    }
+    this.applyAll();
+  }
+
+  set(key, value) {
+    this.settings[key] = value;
+    this.saveSettings();
+  }
+
+  get(key) {
+    return this.settings[key];
+  }
+
+  applyAll() {
+    // Apply to SoundEngine if available
+    if (window.soundEngine) {
+      const master = this.settings.masterVolume;
+      window.soundEngine.setVolume(this.settings.musicVolume * master, this.settings.sfxVolume * master);
+    }
+
+    // Apply to CanvasRenderer if available
+    if (window.gameInstance && window.gameInstance.renderer) {
+      const r = window.gameInstance.renderer;
+      r.enableBloom = this.settings.bloom && this.settings.quality !== 'low';
+      r.enableScanlines = this.settings.scanlines;
+      r.enableDynamicLighting = this.settings.dynamicLighting && this.settings.quality !== 'low';
+      r.showFps = this.settings.fpsCounter;
+      r.shakeMultiplier = this.settings.screenShake;
+
+      // Update mobile camera zoom
+      if (typeof window.gameInstance.getEffectiveZoom === 'function') {
+        const zoom = window.gameInstance.getEffectiveZoom();
+        r.camera.targetZoom = zoom;
+      }
+    }
+  }
+
+  resetToDefaults() {
+    this.settings = Object.assign({}, this.defaults);
+    this.saveSettings();
+  }
+}
+
+// Global instance
+window.settingsManager = new SettingsManager();

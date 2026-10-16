@@ -1,0 +1,1570 @@
+// ============================================================================
+// NEON OVERDRIVE // ENEMIES, SWARM AI, TACTICAL ARCHETYPES & BOSS ARCHITECT
+// Includes Void Leech, Aegis Sentinel, Meteor Hazards, Hive Queen Scylla, Void Gorgon
+// ============================================================================
+
+const ENEMY_TYPES = {
+  neon_bit: {
+    type: 'neon_bit',
+    name: 'Neon Bit',
+    hp: 35,
+    speed: 155,
+    radius: 12,
+    damage: 12,
+    xpVal: 10,
+    color: '#00f3ff',
+    score: 50,
+    shape: 'triangle'
+  },
+  cyber_stalker: {
+    type: 'cyber_stalker',
+    name: 'Cyber Stalker',
+    hp: 90,
+    speed: 195,
+    radius: 16,
+    damage: 22,
+    xpVal: 25,
+    color: '#ff0055',
+    score: 120,
+    shape: 'diamond',
+    dashCooldown: 3.2
+  },
+  heavy_cruiser: {
+    type: 'heavy_cruiser',
+    name: 'Heavy Mech-Cruiser',
+    hp: 320,
+    speed: 85,
+    radius: 28,
+    damage: 35,
+    xpVal: 65,
+    color: '#ffaa00',
+    score: 300,
+    shape: 'hexagon',
+    shootCooldown: 2.4
+  },
+  phase_phantom: {
+    type: 'phase_phantom',
+    name: 'Phase Phantom',
+    hp: 140,
+    speed: 140,
+    radius: 18,
+    damage: 25,
+    xpVal: 40,
+    color: '#a020f0',
+    score: 220,
+    shape: 'star',
+    teleportCooldown: 4.5
+  },
+  sniper_drone: {
+    type: 'sniper_drone',
+    name: 'Laser Sniper',
+    hp: 110,
+    speed: 95,
+    radius: 17,
+    damage: 40,
+    xpVal: 45,
+    color: '#ff0033',
+    score: 260,
+    shape: 'cross',
+    snipeCooldown: 3.5
+  },
+  bomb_drone: {
+    type: 'bomb_drone',
+    name: 'Kamikaze Mine',
+    hp: 60,
+    speed: 215,
+    radius: 15,
+    damage: 50,
+    xpVal: 30,
+    color: '#ffff00',
+    score: 150,
+    shape: 'circle',
+    explodesOnDeath: true
+  },
+
+  // 👾 NEW ARCHETYPE 1: Void Leech (Bio Swarm Parasite)
+  // Fast, clings to player hull, siphons HP & slows player, purged immediately by Dashing
+  void_leech: {
+    type: 'void_leech',
+    name: 'Void Leech',
+    hp: 42,
+    speed: 260,
+    radius: 11,
+    damage: 10,
+    xpVal: 15,
+    color: '#b700ff',
+    score: 80,
+    shape: 'bio_leech'
+  },
+
+  // 🛡️ NEW ARCHETYPE 2: Aegis Sentinel (Tactical Shield Cruiser)
+  // Frontal 120-degree honeycomb energy shield absorbs projectiles; charges 320px EMP shockwave
+  aegis_sentinel: {
+    type: 'aegis_sentinel',
+    name: 'Aegis Sentinel',
+    hp: 480,
+    speed: 78,
+    radius: 28,
+    damage: 32,
+    xpVal: 85,
+    color: '#00e5ff',
+    score: 420,
+    shape: 'aegis_hex',
+    hasFrontShield: true,
+    shieldArc: 2.1, // ~120 degrees frontal deflection
+    empCooldown: 4.5
+  },
+
+  // ☄️ NEW ARCHETYPE 3: Meteor Hazard (Drifting Asteroid)
+  // Neutral obstacle: crushes enemies, absorbs fire, drops rich XP and plasma crystals on shatter
+  meteor_hazard: {
+    type: 'meteor_hazard',
+    name: 'Cosmic Asteroid',
+    hp: 280,
+    speed: 55,
+    radius: 36,
+    damage: 65,
+    xpVal: 120,
+    color: '#ff7700',
+    score: 250,
+    shape: 'rock_polygon',
+    isMeteor: true
+  },
+
+  // ⚡ SECTOR 1 NEW: EMP Nullifier Drone
+  // Emits a 280px suppression aura that dampens player reload speed
+  emp_nullifier: {
+    type: 'emp_nullifier',
+    name: 'EMP Nullifier',
+    hp: 175,
+    speed: 110,
+    radius: 19,
+    damage: 18,
+    xpVal: 45,
+    color: '#0088ff',
+    score: 220,
+    shape: 'emp_ring'
+  },
+
+  // 🕸️ SECTOR 1 NEW: Matrix Weaver
+  // Links laser cords between nearby weavers to slice player
+  matrix_weaver: {
+    type: 'matrix_weaver',
+    name: 'Matrix Weaver',
+    hp: 180,
+    speed: 130,
+    radius: 17,
+    damage: 22,
+    xpVal: 50,
+    color: '#00ffcc',
+    score: 240,
+    shape: 'weaver_rhomb'
+  },
+
+  // 🩹 SECTOR 1 NEW: Nano-Repair Drone
+  // Emits a green regeneration tether to heal wounded hostiles
+  nano_repair: {
+    type: 'nano_repair',
+    name: 'Nano-Repair Drone',
+    hp: 95,
+    speed: 140,
+    radius: 15,
+    damage: 10,
+    xpVal: 35,
+    color: '#00ff66',
+    score: 180,
+    shape: 'medic_cross'
+  },
+
+  // 🧪 SECTOR 2 NEW: Acid Spitter
+  // Spits corrosive bio-acid blobs that create persistent hazard pools
+  acid_spitter: {
+    type: 'acid_spitter',
+    name: 'Acid Spitter',
+    hp: 155,
+    speed: 105,
+    radius: 20,
+    damage: 28,
+    xpVal: 55,
+    color: '#39ff14',
+    score: 260,
+    shape: 'acid_slug',
+    spitCooldown: 3.4
+  },
+
+  // 🪲 SECTOR 2 NEW: Chitin Broodmother
+  // Heavy carapace; bursts into 4 fast Void Leeches when destroyed
+  chitin_brood: {
+    type: 'chitin_brood',
+    name: 'Chitin Broodmother',
+    hp: 390,
+    speed: 80,
+    radius: 30,
+    damage: 34,
+    xpVal: 90,
+    color: '#9900ff',
+    score: 420,
+    shape: 'chitin_beetle'
+  },
+
+  // 🌀 SECTOR 3 NEW: Graviton Weaver
+  // Casts localized miniature black holes pulling the player in
+  graviton_weaver: {
+    type: 'graviton_weaver',
+    name: 'Graviton Weaver',
+    hp: 260,
+    speed: 92,
+    radius: 23,
+    damage: 25,
+    xpVal: 75,
+    color: '#7b00ff',
+    score: 360,
+    shape: 'graviton_vortex',
+    vortexCooldown: 5.5
+  },
+
+  // 🔥 SECTOR 4 NEW: Solar Ram
+  // Heats thrusters and lunges forward in a lethal linear charge with flame trail
+  solar_ram: {
+    type: 'solar_ram',
+    name: 'Solar Ram',
+    hp: 230,
+    speed: 280,
+    radius: 22,
+    damage: 55,
+    xpVal: 65,
+    color: '#ff4400',
+    score: 310,
+    shape: 'solar_spear',
+    ramCooldown: 4.0
+  },
+
+  // ❄️ SECTOR 5 NEW: Cryo Strider
+  // Fires freezing cryo-shards that slow player thruster speed
+  cryo_strider: {
+    type: 'cryo_strider',
+    name: 'Cryo Strider',
+    hp: 215,
+    speed: 98,
+    radius: 22,
+    damage: 26,
+    xpVal: 60,
+    color: '#70d6ff',
+    score: 290,
+    shape: 'cryo_spider',
+    freezeCooldown: 3.8
+  }
+};
+
+const BOSS_CONFIGS = {
+  giga_behemoth: {
+    type: 'boss',
+    id: 'giga_behemoth',
+    name: 'GIGA-BEHEMOTH PRIME',
+    subtitle: 'WAVE 1 DREADNOUGHT',
+    hp: 5500,
+    speed: 70,
+    radius: 54,
+    damage: 45,
+    xpVal: 1500,
+    color: '#ff007f',
+    score: 5000,
+    shape: 'boss_hex'
+  },
+  chrono_leviathan: {
+    type: 'boss',
+    id: 'chrono_leviathan',
+    name: 'CHRONO LEVIATHAN',
+    subtitle: 'WAVE 2 VOID ANOMALY',
+    hp: 14000,
+    speed: 85,
+    radius: 65,
+    damage: 60,
+    xpVal: 3500,
+    color: '#00f3ff',
+    score: 12000,
+    shape: 'boss_star'
+  },
+  nexus_architect: {
+    type: 'boss',
+    id: 'nexus_architect',
+    name: 'THE NEXUS ARCHITECT',
+    subtitle: 'SUPREME BULLET-HELL GOD',
+    hp: 35000,
+    speed: 90,
+    radius: 80,
+    damage: 75,
+    xpVal: 10000,
+    color: '#ffe600',
+    score: 50000,
+    shape: 'boss_nexus'
+  },
+
+  // 👑 NEW BOSS 1: Hive Queen Scylla (Biomechanical Swarm Matriarch)
+  hive_queen_scylla: {
+    type: 'boss',
+    id: 'hive_queen_scylla',
+    name: 'HIVE QUEEN SCYLLA',
+    subtitle: 'BIOMECHANICAL SWARM MATRIARCH',
+    hp: 22000,
+    speed: 78,
+    radius: 72,
+    damage: 65,
+    xpVal: 6000,
+    color: '#e000ff',
+    score: 25000,
+    shape: 'boss_scylla'
+  },
+
+  // 🌌 NEW BOSS 2: The Void Gorgon (Cosmic Singularity Hydra)
+  void_gorgon: {
+    type: 'boss',
+    id: 'void_gorgon',
+    name: 'THE VOID GORGON',
+    subtitle: 'COSMIC SINGULARITY HYDRA',
+    hp: 42000,
+    speed: 82,
+    radius: 86,
+    damage: 85,
+    xpVal: 15000,
+    color: '#ff003c',
+    score: 65000,
+    shape: 'boss_gorgon'
+  }
+};
+
+const SECTORS_CONFIG = {
+  sector_nexus: {
+    id: 'sector_nexus',
+    name: 'SECTOR I: NEON NEXUS',
+    nameRu: 'СЕКТОР I: НЕОНОВЫЙ НЕКСУС',
+    subtitle: 'CYBER-CORE SYNTH METROPOLIS',
+    subtitleRu: 'МЕГАПОЛИС КИБЕР-ЯДРА',
+    color: '#00f3ff',
+    nebulaColors: ['rgba(0, 243, 255, 0.16)', 'rgba(189, 0, 255, 0.14)', 'rgba(0, 100, 255, 0.10)'],
+    spawnTypes: ['neon_bit', 'cyber_stalker', 'heavy_cruiser', 'sniper_drone', 'bomb_drone', 'emp_nullifier', 'matrix_weaver', 'nano_repair'],
+    bossId: 'giga_behemoth'
+  },
+  sector_bio_void: {
+    id: 'sector_bio_void',
+    name: 'SECTOR II: SCYLLA BIO-VOID',
+    nameRu: 'СЕКТОР II: БИО-БЕЗДНА СЦИЛЛЫ',
+    subtitle: 'CHITIN INFESTATION & ACID SPORES',
+    subtitleRu: 'ХИТИНОВОЕ ЗАРАЖЕНИЕ И КИСЛОТНЫЕ СПОРЫ',
+    color: '#39ff14',
+    nebulaColors: ['rgba(57, 255, 20, 0.15)', 'rgba(183, 0, 255, 0.16)', 'rgba(10, 80, 40, 0.15)'],
+    spawnTypes: ['void_leech', 'acid_spitter', 'chitin_brood', 'neon_bit', 'bomb_drone'],
+    bossId: 'hive_queen_scylla'
+  },
+  sector_singularity: {
+    id: 'sector_singularity',
+    name: 'SECTOR III: EVENT HORIZON',
+    nameRu: 'СЕКТОР III: ГОРИЗОНТ СОБЫТИЙ',
+    subtitle: 'DARK MATTER GRAVITATIONAL WELL',
+    subtitleRu: 'ГРАВИТАЦИОННЫЙ РАЗЛОМ ТЕМНОЙ МАТЕРИИ',
+    color: '#bd00ff',
+    nebulaColors: ['rgba(123, 0, 255, 0.18)', 'rgba(18, 0, 60, 0.22)', 'rgba(255, 0, 127, 0.12)'],
+    spawnTypes: ['phase_phantom', 'meteor_hazard', 'graviton_weaver', 'cyber_stalker'],
+    bossId: 'void_gorgon'
+  },
+  sector_solar_flare: {
+    id: 'sector_solar_flare',
+    name: 'SECTOR IV: INFERNAL SOLAR FLARE',
+    nameRu: 'СЕКТОР IV: СОЛНЕЧНЫЙ ШТОРМ',
+    subtitle: 'MOLTEN HYDROGEN PROMINENCE',
+    subtitleRu: 'РАСКАЛЕННЫЕ ВОДОРОДНЫЕ ПРОТУБЕРАНЦЫ',
+    color: '#ff7700',
+    nebulaColors: ['rgba(255, 119, 0, 0.18)', 'rgba(255, 230, 0, 0.14)', 'rgba(255, 40, 0, 0.12)'],
+    spawnTypes: ['aegis_sentinel', 'solar_ram', 'heavy_cruiser', 'bomb_drone'],
+    bossId: 'chrono_leviathan'
+  },
+  sector_absolute_zero: {
+    id: 'sector_absolute_zero',
+    name: 'SECTOR V: ABSOLUTE ZERO',
+    nameRu: 'СЕКТОР V: АБСОЛЮТНЫЙ НОЛЬ',
+    subtitle: 'CRYOGENIC SUB-ATOMIC EXPANSION',
+    subtitleRu: 'КРИОГЕННАЯ ПУСТОТА И СУБАТОМНЫЙ СТАЗИС',
+    color: '#70d6ff',
+    nebulaColors: ['rgba(112, 214, 255, 0.18)', 'rgba(255, 255, 255, 0.12)', 'rgba(0, 150, 255, 0.10)'],
+    spawnTypes: ['cryo_strider', 'sniper_drone', 'meteor_hazard', 'cyber_stalker'],
+    bossId: 'nexus_architect'
+  }
+};
+
+class Enemy {
+  constructor(typeConfig, x, y, waveMultiplier = 1.0) {
+    this.type = typeConfig.type;
+    this.name = typeConfig.name;
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.angle = 0;
+
+    this.maxHp = Math.round(typeConfig.hp * waveMultiplier);
+    this.hp = this.maxHp;
+    this.baseSpeed = typeConfig.speed * (0.95 + Math.random() * 0.1);
+    this.speed = this.baseSpeed;
+    this.radius = typeConfig.radius;
+    this.damage = Math.round(typeConfig.damage * Math.sqrt(waveMultiplier));
+    this.xpVal = Math.round(typeConfig.xpVal * (1 + (waveMultiplier - 1) * 0.25));
+    this.color = typeConfig.color;
+    this.score = Math.round(typeConfig.score * waveMultiplier);
+    this.shape = typeConfig.shape;
+
+    this.isBoss = typeConfig.type === 'boss';
+    this.bossId = typeConfig.id || null;
+    this.subtitle = typeConfig.subtitle || '';
+
+    // Status effects
+    this.frozenTimer = 0;
+    this.stunTimer = 0;
+    this.flashTimer = 0; // Hit-flash white silhouette
+    this.knockbackVx = 0;
+    this.knockbackVy = 0;
+
+    // Tactical Shield mechanics (Aegis Sentinel)
+    this.hasFrontShield = !!typeConfig.hasFrontShield;
+    this.shieldArc = typeConfig.shieldArc || 2.1;
+    this.shieldActive = this.hasFrontShield;
+    this.shieldFlashTimer = 0;
+    this.shieldPulseTimer = 0;
+
+    // Clinging parasite mechanics (Void Leech)
+    this.isClinging = false;
+    this.clingAngle = 0;
+    this.clingDist = 0;
+    this.siphonTimer = 0;
+
+    // Drifting asteroid mechanics (Meteor Hazard)
+    this.isMeteor = !!typeConfig.isMeteor;
+    this.rotAngle = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 1.4;
+    if (this.isMeteor) {
+      const spd = this.speed;
+      const ang = Math.random() * Math.PI * 2;
+      this.vx = Math.cos(ang) * spd;
+      this.vy = Math.sin(ang) * spd;
+
+      // Unique polygonal silhouette for each asteroid
+      const vertices = 8 + Math.floor(Math.random() * 4);
+      this.polyPoints = [];
+      for (let i = 0; i < vertices; i++) {
+        const a = (i * Math.PI * 2) / vertices;
+        const rVar = this.radius * (0.75 + Math.random() * 0.45);
+        this.polyPoints.push({ x: Math.cos(a) * rVar, y: Math.sin(a) * rVar });
+      }
+    }
+
+    // AI & Special timers
+    this.aiTimer = Math.random() * 2;
+    this.specialTimer = 0;
+    this.attackPhase = 0;
+    this.isTelegraphing = false;
+    this.telegraphAngle = 0;
+    this.isDashing = false;
+    this.teleportFade = 1.0;
+
+    // Boss special state
+    this.singularityActive = false;
+    this.singularityTimer = 0;
+    this.crossLaserAngle = 0;
+    this.crossLaserActive = false;
+  }
+
+  takeDamage(amount, isCrit = false) {
+    this.hp -= amount;
+    this.flashTimer = 0.08;
+    if (this.hp <= 0 && this.type === 'chitin_brood' && window.gameInstance) {
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + (Math.random() - 0.5) * 0.5;
+        const lx = this.x + Math.cos(ang) * 24;
+        const ly = this.y + Math.sin(ang) * 24;
+        const leech = new Enemy(ENEMY_TYPES.void_leech, lx, ly, 1.0);
+        window.gameInstance.enemies.push(leech);
+      }
+    }
+    return this.hp <= 0;
+  }
+
+  applyFreeze(duration) {
+    this.frozenTimer = Math.max(this.frozenTimer, duration);
+  }
+
+  applyKnockback(vx, vy) {
+    if (this.isBoss) {
+      this.knockbackVx += vx * 0.15;
+      this.knockbackVy += vy * 0.15;
+    } else {
+      this.knockbackVx += vx;
+      this.knockbackVy += vy;
+    }
+  }
+
+  update(dt, player, bulletsArray, shockwavesArray, enemiesArray = [], arenaSize = 3000) {
+    // Flash timer
+    if (this.flashTimer > 0) this.flashTimer -= dt;
+    if (this.shieldFlashTimer > 0) this.shieldFlashTimer -= dt;
+
+    // Freeze & stun
+    if (this.frozenTimer > 0) {
+      this.frozenTimer -= dt;
+      return; // Can't move or act while frozen!
+    }
+    if (this.stunTimer > 0) {
+      this.stunTimer -= dt;
+      return;
+    }
+
+    // Decay knockback
+    this.x += this.knockbackVx * dt;
+    this.y += this.knockbackVy * dt;
+    this.knockbackVx *= Math.pow(0.01, dt);
+    this.knockbackVy *= Math.pow(0.01, dt);
+
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+
+    // Angle towards player unless custom behavior applies
+    if (!this.isMeteor && !this.isClinging && !this.isRamming) {
+      this.angle = Math.atan2(dy, dx);
+    }
+
+    this.aiTimer += dt;
+    this.specialTimer += dt;
+    this.shieldPulseTimer += dt;
+
+    // Singularity timer decay (Void Gorgon)
+    if (this.singularityActive) {
+      this.singularityTimer -= dt;
+      if (this.singularityTimer <= 0) {
+        this.singularityActive = false;
+      }
+    }
+
+    // Cross laser rotation (Void Gorgon)
+    if (this.crossLaserActive) {
+      this.crossLaserAngle += dt * 0.8;
+    }
+
+    // Type-specific behaviors
+    if (this.isBoss) {
+      this.updateBossAI(dt, player, dist, dx, dy, bulletsArray, shockwavesArray, enemiesArray, arenaSize);
+    } else if (this.type === 'void_leech') {
+      this.updateLeechAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'aegis_sentinel') {
+      this.updateAegisAI(dt, player, dist, dx, dy, bulletsArray, shockwavesArray);
+    } else if (this.type === 'meteor_hazard') {
+      this.updateMeteorAI(dt, arenaSize);
+    } else if (this.type === 'cyber_stalker') {
+      this.updateStalkerAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'heavy_cruiser') {
+      this.updateCruiserAI(dt, player, dist, dx, dy, bulletsArray);
+    } else if (this.type === 'phase_phantom') {
+      this.updatePhantomAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'sniper_drone') {
+      this.updateSniperAI(dt, player, dist, dx, dy, bulletsArray);
+    } else if (this.type === 'emp_nullifier') {
+      this.updateEmpAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'matrix_weaver') {
+      this.updateWeaverAI(dt, player, dist, dx, dy, enemiesArray);
+    } else if (this.type === 'nano_repair') {
+      this.updateRepairAI(dt, dist, dx, dy, enemiesArray);
+    } else if (this.type === 'acid_spitter') {
+      this.updateAcidAI(dt, player, dist, dx, dy, bulletsArray);
+    } else if (this.type === 'graviton_weaver') {
+      this.updateGravitonAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'solar_ram') {
+      this.updateRamAI(dt, player, dist, dx, dy);
+    } else if (this.type === 'cryo_strider') {
+      this.updateCryoAI(dt, player, dist, dx, dy, bulletsArray);
+    } else {
+      // Standard swarm rush (neon_bit, bomb_drone, chitin_brood)
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    }
+  }
+
+  // ⚡ EMP Nullifier: Slows player weapons within 280px aura
+  updateEmpAI(dt, player, dist, dx, dy) {
+    // Circle player at 220px distance
+    const targetDist = 220;
+    const tangentX = -dy / dist;
+    const tangentY = dx / dist;
+    const radialX = (dist > targetDist ? 1 : -1) * (dx / dist);
+    const radialY = (dist > targetDist ? 1 : -1) * (dy / dist);
+
+    this.vx = (tangentX * 0.7 + radialX * 0.7) * this.speed;
+    this.vy = (tangentY * 0.7 + radialY * 0.7) * this.speed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (dist <= 280) {
+      player.empDampened = true;
+      player.empTimer = 0.3;
+      if (Math.random() < 0.12 && window.gameInstance && window.gameInstance.renderer) {
+        window.gameInstance.renderer.particles.spawnBurst(player.x, player.y, 2, '#00f3ff', 80, 0.2);
+      }
+    }
+  }
+
+  // 🕸️ Matrix Weaver: Couples with partner and damages player on line crossing
+  updateWeaverAI(dt, player, dist, dx, dy, enemiesArray) {
+    this.vx = (dx / dist) * this.speed;
+    this.vy = (dy / dist) * this.speed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Find nearest partner
+    let nearestPartner = null;
+    let minDist = 420;
+    enemiesArray.forEach((e) => {
+      if (e !== this && e.type === 'matrix_weaver' && e.hp > 0) {
+        const d = Math.hypot(e.x - this.x, e.y - this.y);
+        if (d < minDist) {
+          minDist = d;
+          nearestPartner = e;
+        }
+      }
+    });
+    this.weaverPartner = nearestPartner;
+
+    // Check laser beam collision with player
+    if (this.weaverPartner) {
+      const p = player;
+      const x1 = this.x, y1 = this.y, x2 = this.weaverPartner.x, y2 = this.weaverPartner.y;
+      const l2 = Math.hypot(x2 - x1, y2 - y1) ** 2;
+      if (l2 > 0) {
+        let t = ((p.x - x1) * (x2 - x1) + (p.y - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        const projX = x1 + t * (x2 - x1);
+        const projY = y1 + t * (y2 - y1);
+        const dProj = Math.hypot(p.x - projX, p.y - projY);
+        if (dProj <= p.radius + 12) {
+          if (window.gameInstance) window.gameInstance.damagePlayer(18 * dt);
+        }
+      }
+    }
+  }
+
+  // 🩹 Nano-Repair: Tethers to lowest-HP ally and restores HP
+  updateRepairAI(dt, dist, dx, dy, enemiesArray) {
+    let lowestAlly = null;
+    let lowestRatio = 1.0;
+    enemiesArray.forEach((e) => {
+      if (e !== this && !e.isBoss && e.hp > 0 && e.hp < e.maxHp) {
+        const d = Math.hypot(e.x - this.x, e.y - this.y);
+        if (d <= 380) {
+          const ratio = e.hp / e.maxHp;
+          if (ratio < lowestRatio) {
+            lowestRatio = ratio;
+            lowestAlly = e;
+          }
+        }
+      }
+    });
+
+    this.healTarget = lowestAlly;
+    if (this.healTarget) {
+      this.healTarget.hp = Math.min(this.healTarget.maxHp, this.healTarget.hp + 38 * dt);
+      // Follow ally
+      const adx = this.healTarget.x - this.x;
+      const ady = this.healTarget.y - this.y;
+      const adist = Math.hypot(adx, ady) || 1;
+      this.vx = (adx / adist) * this.speed;
+      this.vy = (ady / adist) * this.speed;
+    } else {
+      // Swarm player slowly
+      this.vx = (dx / dist) * this.speed * 0.7;
+      this.vy = (dy / dist) * this.speed * 0.7;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+  }
+
+  // 🧪 Acid Spitter: Fires acid blobs and creates lingering hazard pools
+  updateAcidAI(dt, player, dist, dx, dy, bulletsArray) {
+    const idealDist = 340;
+    const radial = (dist > idealDist ? 1 : -0.7);
+    this.vx = radial * (dx / dist) * this.speed;
+    this.vy = radial * (dy / dist) * this.speed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (!this.acidCooldownTimer) this.acidCooldownTimer = Math.random() * 2;
+    this.acidCooldownTimer += dt;
+    if (this.acidCooldownTimer >= 3.4) {
+      this.acidCooldownTimer = 0;
+      const ang = Math.atan2(dy, dx);
+      bulletsArray.push({
+        x: this.x,
+        y: this.y,
+        vx: Math.cos(ang) * 230,
+        vy: Math.sin(ang) * 230,
+        radius: 11,
+        color: '#39ff14',
+        damage: 26,
+        life: 2.8,
+        isAcidSpore: true,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playScyllaSpore) window.soundEngine.playScyllaSpore();
+    }
+  }
+
+  // 🌀 Graviton Weaver: Spawns miniature black holes pulling player in
+  updateGravitonAI(dt, player, dist, dx, dy) {
+    const idealDist = 380;
+    const radial = (dist > idealDist ? 1 : -0.8);
+    this.vx = radial * (dx / dist) * this.speed;
+    this.vy = radial * (dy / dist) * this.speed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (!this.vortexCooldownTimer) this.vortexCooldownTimer = Math.random() * 3;
+    this.vortexCooldownTimer += dt;
+    if (this.vortexCooldownTimer >= 5.5) {
+      this.vortexCooldownTimer = 0;
+      if (window.gameInstance) {
+        window.gameInstance.hazardZones = window.gameInstance.hazardZones || [];
+        window.gameInstance.hazardZones.push({
+          type: 'graviton',
+          x: player.x,
+          y: player.y,
+          radius: 190,
+          duration: 2.6,
+          pullForce: 260
+        });
+        if (window.soundEngine && window.soundEngine.playGorgonVortex) window.soundEngine.playGorgonVortex();
+      }
+    }
+  }
+
+  // 🔥 Solar Ram: Charges thrusters then launches in straight lethal lunge
+  updateRamAI(dt, player, dist, dx, dy) {
+    if (!this.ramCooldownTimer) this.ramCooldownTimer = 1.0;
+    this.ramCooldownTimer += dt;
+
+    if (this.isRamming) {
+      this.ramTimer -= dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      if (Math.random() < 0.35 && window.gameInstance && window.gameInstance.renderer) {
+        window.gameInstance.renderer.particles.spawnBurst(this.x, this.y, 3, '#ff7700', 160, 0.25);
+      }
+      if (this.ramTimer <= 0) {
+        this.isRamming = false;
+        this.ramCooldownTimer = 0;
+      }
+    } else {
+      if (this.ramCooldownTimer >= 3.6) {
+        // Trigger Ram!
+        this.isRamming = true;
+        this.ramTimer = 1.1;
+        this.angle = Math.atan2(dy, dx);
+        this.vx = Math.cos(this.angle) * 480;
+        this.vy = Math.sin(this.angle) * 480;
+        if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+      } else {
+        // Slow circle
+        this.vx = (dx / dist) * this.speed * 0.6;
+        this.vy = (dy / dist) * this.speed * 0.6;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      }
+    }
+  }
+
+  // ❄️ Cryo Strider: Triple cryo needle blast that chills player
+  updateCryoAI(dt, player, dist, dx, dy, bulletsArray) {
+    const idealDist = 320;
+    const radial = (dist > idealDist ? 1 : -0.7);
+    this.vx = radial * (dx / dist) * this.speed;
+    this.vy = radial * (dy / dist) * this.speed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (!this.freezeCooldownTimer) this.freezeCooldownTimer = Math.random() * 2;
+    this.freezeCooldownTimer += dt;
+    if (this.freezeCooldownTimer >= 3.8) {
+      this.freezeCooldownTimer = 0;
+      const baseAng = Math.atan2(dy, dx);
+      for (let i = -1; i <= 1; i++) {
+        const a = baseAng + i * 0.24;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(a) * 260,
+          vy: Math.sin(a) * 260,
+          radius: 9,
+          color: '#70d6ff',
+          damage: 22,
+          life: 3.2,
+          isFreezeBullet: true,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaserFire) window.soundEngine.playLaserFire();
+    }
+  }
+
+  // ==========================================
+  // VOID LEECH AI: Clinging Parasite Swarm
+  // ==========================================
+  updateLeechAI(dt, player, dist, dx, dy) {
+    if (this.isClinging) {
+      // Clinging to ship hull: rotate and move directly with player
+      this.x = player.x + Math.cos(this.clingAngle) * this.clingDist;
+      this.y = player.y + Math.sin(this.clingAngle) * this.clingDist;
+      this.angle = this.clingAngle + Math.PI;
+
+      // Periodic HP siphon
+      this.siphonTimer += dt;
+      if (this.siphonTimer >= 0.45) {
+        this.siphonTimer = 0;
+        if (window.gameInstance) {
+          window.gameInstance.damagePlayer(2);
+          if (window.gameInstance.renderer) {
+            window.gameInstance.renderer.particles.spawnBurst(this.x, this.y, 4, '#b700ff', 120, 0.2);
+          }
+        }
+      }
+    } else {
+      // Rush towards player at high speed
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Attach if in contact with player hull
+      if (dist < player.radius + this.radius + 4) {
+        this.isClinging = true;
+        this.clingAngle = Math.atan2(this.y - player.y, this.x - player.x);
+        this.clingDist = player.radius + 4;
+        if (window.soundEngine && window.soundEngine.playTeslaArc) {
+          window.soundEngine.playTeslaArc();
+        }
+      }
+    }
+  }
+
+  // ==========================================
+  // AEGIS SENTINEL AI: Tactical Shield Cruiser
+  // ==========================================
+  updateAegisAI(dt, player, dist, dx, dy, bulletsArray, shockwavesArray) {
+    // Keep shield facing directly at the player
+    this.angle = Math.atan2(dy, dx);
+
+    // Maintain tactical combat standoff distance (200 - 320px)
+    if (dist > 300) {
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+    } else if (dist < 190) {
+      this.vx = -(dx / dist) * this.speed * 0.85;
+      this.vy = -(dy / dist) * this.speed * 0.85;
+    } else {
+      // Strafe sideways around player
+      this.vx = (-dy / dist) * this.speed * 0.75;
+      this.vy = (dx / dist) * this.speed * 0.75;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // EMP Disruption Charge and Blast
+    if (this.specialTimer > 4.5) {
+      this.specialTimer = 0;
+
+      // Launch expanding EMP pulse ring
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 12,
+        maxRadius: 320,
+        speed: 460,
+        color: '#00e5ff',
+        damage: 15,
+        isEnemy: true,
+        isEMP: true
+      });
+
+      // Twin plasma cannon bursts from wings
+      const wingOffsets = [-16, 16];
+      wingOffsets.forEach(offset => {
+        const perpX = Math.cos(this.angle + Math.PI / 2) * offset;
+        const perpY = Math.sin(this.angle + Math.PI / 2) * offset;
+        bulletsArray.push({
+          x: this.x + perpX,
+          y: this.y + perpY,
+          vx: Math.cos(this.angle) * 320,
+          vy: Math.sin(this.angle) * 320,
+          radius: 7,
+          color: '#00e5ff',
+          damage: 24,
+          life: 3.5,
+          isEnemy: true
+        });
+      });
+
+      if (window.soundEngine && window.soundEngine.playExplosion) {
+        window.soundEngine.playExplosion(false);
+      }
+    }
+  }
+
+  // ==========================================
+  // METEOR HAZARD AI: Drifting Cosmic Asteroid
+  // ==========================================
+  updateMeteorAI(dt, arenaSize) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.rotAngle += this.rotSpeed * dt;
+
+    const limit = arenaSize || 3000;
+    if (this.x < this.radius) {
+      this.x = this.radius;
+      this.vx = Math.abs(this.vx);
+    } else if (this.x > limit - this.radius) {
+      this.x = limit - this.radius;
+      this.vx = -Math.abs(this.vx);
+    }
+
+    if (this.y < this.radius) {
+      this.y = this.radius;
+      this.vy = Math.abs(this.vy);
+    } else if (this.y > limit - this.radius) {
+      this.y = limit - this.radius;
+      this.vy = -Math.abs(this.vy);
+    }
+  }
+
+  updateStalkerAI(dt, player, dist, dx, dy) {
+    if (this.isDashing) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      if (this.specialTimer > 0.45) {
+        this.isDashing = false;
+        this.specialTimer = 0;
+      }
+    } else if (this.isTelegraphing) {
+      // Aiming laser beam lock
+      if (this.specialTimer > 0.6) {
+        this.isTelegraphing = false;
+        this.isDashing = true;
+        this.specialTimer = 0;
+        const dashSpeed = 480;
+        this.vx = Math.cos(this.telegraphAngle) * dashSpeed;
+        this.vy = Math.sin(this.telegraphAngle) * dashSpeed;
+        if (window.soundEngine) window.soundEngine.playBladeSlice();
+      }
+    } else {
+      // Normal approach
+      if (dist < 260 && this.specialTimer > 3.0) {
+        this.isTelegraphing = true;
+        this.telegraphAngle = Math.atan2(dy, dx);
+        this.specialTimer = 0;
+      } else {
+        this.vx = (dx / dist) * this.speed;
+        this.vy = (dy / dist) * this.speed;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      }
+    }
+  }
+
+  updateCruiserAI(dt, player, dist, dx, dy, bulletsArray) {
+    // Keep medium distance
+    if (dist > 300) {
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+    } else if (dist < 180) {
+      this.vx = -(dx / dist) * this.speed * 0.8;
+      this.vy = -(dy / dist) * this.speed * 0.8;
+    } else {
+      // Orbit player
+      this.vx = (-dy / dist) * this.speed * 0.7;
+      this.vy = (dx / dist) * this.speed * 0.7;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Bullet hell ring burst
+    if (this.specialTimer > 2.6) {
+      this.specialTimer = 0;
+      const count = 10;
+      for (let i = 0; i < count; i++) {
+        const bAngle = this.angle + (i * (Math.PI * 2 / count));
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(bAngle) * 220,
+          vy: Math.sin(bAngle) * 220,
+          radius: 6,
+          color: '#ffaa00',
+          damage: 18,
+          life: 4.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine) window.soundEngine.playLaser(true);
+    }
+  }
+
+  updatePhantomAI(dt, player, dist, dx, dy) {
+    if (this.specialTimer > 4.5) {
+      this.specialTimer = 0;
+      // Teleport behind player!
+      const offsetAngle = player.angle + Math.PI + (Math.random() - 0.5) * 0.8;
+      const offsetDist = 120 + Math.random() * 60;
+      this.x = player.x + Math.cos(offsetAngle) * offsetDist;
+      this.y = player.y + Math.sin(offsetAngle) * offsetDist;
+      this.teleportFade = 0.1;
+      if (window.soundEngine) window.soundEngine.playTeslaArc();
+    } else {
+      if (this.teleportFade < 1.0) this.teleportFade = Math.min(1.0, this.teleportFade + dt * 2.5);
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    }
+  }
+
+  updateSniperAI(dt, player, dist, dx, dy, bulletsArray) {
+    // Keep high distance
+    if (dist < 380) {
+      this.vx = -(dx / dist) * this.speed;
+      this.vy = -(dy / dist) * this.speed;
+    } else if (dist > 550) {
+      this.vx = (dx / dist) * this.speed;
+      this.vy = (dy / dist) * this.speed;
+    } else {
+      this.vx = 0;
+      this.vy = 0;
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    if (this.isTelegraphing) {
+      this.telegraphAngle = Math.atan2(dy, dx);
+      if (this.specialTimer > 0.8) {
+        this.isTelegraphing = false;
+        this.specialTimer = 0;
+        // High speed rail beam
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(this.telegraphAngle) * 900,
+          vy: Math.sin(this.telegraphAngle) * 900,
+          radius: 5,
+          length: 40,
+          color: '#ff0033',
+          damage: 42,
+          life: 2.5,
+          isEnemy: true,
+          isBeam: true
+        });
+        if (window.soundEngine) window.soundEngine.playLaser(false);
+      }
+    } else if (this.specialTimer > 3.2) {
+      this.isTelegraphing = true;
+      this.specialTimer = 0;
+    }
+  }
+
+  updateBossAI(dt, player, dist, dx, dy, bulletsArray, shockwavesArray, enemiesArray, arenaSize) {
+    // Boss moves smoothly towards player
+    const targetSpeed = this.speed * (this.hp < this.maxHp * 0.4 ? 1.3 : 1.0);
+    this.vx = (dx / dist) * targetSpeed;
+    this.vy = (dy / dist) * targetSpeed;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Cycle through multi-phase bullet hell attacks
+    const cycleTime = this.hp < this.maxHp * 0.4 ? 1.5 : 2.1;
+    if (this.specialTimer > cycleTime) {
+      this.specialTimer = 0;
+      this.attackPhase = (this.attackPhase + 1) % 4;
+
+      if (this.bossId === 'giga_behemoth') {
+        this.executeGigaBehemothPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'chrono_leviathan') {
+        this.executeChronoLeviathanPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'nexus_architect') {
+        this.executeNexusArchitectPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'hive_queen_scylla') {
+        this.executeScyllaPattern(player, bulletsArray, shockwavesArray, enemiesArray);
+      } else if (this.bossId === 'void_gorgon') {
+        this.executeGorgonPattern(player, bulletsArray, shockwavesArray);
+      }
+    }
+  }
+
+  executeGigaBehemothPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // 16-way bullet blossom
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 0.5);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 260,
+          vy: Math.sin(ang) * 260,
+          radius: 8,
+          color: '#ff007f',
+          damage: 26,
+          life: 5.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // 3-spread aimed shotgun bursts
+      for (let s = -2; s <= 2; s++) {
+        const ang = this.angle + s * 0.16;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 380,
+          vy: Math.sin(ang) * 380,
+          radius: 9,
+          color: '#ffaa00',
+          damage: 32,
+          life: 4.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Shockwave stomp
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 10,
+        maxRadius: 360,
+        speed: 450,
+        color: '#ff007f',
+        damage: 35,
+        isEnemy: true
+      });
+      if (window.soundEngine) window.soundEngine.playExplosion(true);
+    } else {
+      // Spiral bullet storm
+      const count = 12;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.5);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 230,
+          vy: Math.sin(ang) * 230,
+          radius: 7,
+          color: '#00f3ff',
+          damage: 22,
+          life: 4.5,
+          isEnemy: true
+        });
+      }
+    }
+  }
+
+  executeChronoLeviathanPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0 || this.attackPhase === 2) {
+      // Rotating double spiral of 24 bullets
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + this.aiTimer * 2.0;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 280,
+          vy: Math.sin(ang) * 280,
+          radius: 8,
+          color: '#00f3ff',
+          damage: 30,
+          life: 5.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Homing void orbs
+      for (let i = 0; i < 4; i++) {
+        const ang = this.angle + (i - 1.5) * 0.4;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 190,
+          vy: Math.sin(ang) * 190,
+          radius: 11,
+          color: '#bd00ff',
+          damage: 38,
+          life: 6.0,
+          isHoming: true,
+          homingSpeed: 180,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine) window.soundEngine.playMissileLaunch();
+    } else {
+      // Chrono Stun Wave
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 10,
+        maxRadius: 420,
+        speed: 520,
+        color: '#00f3ff',
+        damage: 40,
+        isEnemy: true
+      });
+      if (window.soundEngine) window.soundEngine.playExplosion(true);
+    }
+  }
+
+  executeNexusArchitectPattern(player, bulletsArray, shockwavesArray) {
+    const count = 32;
+    for (let i = 0; i < count; i++) {
+      const ang = (i * (Math.PI * 2 / count)) + Math.sin(this.aiTimer * 3.0) * 0.5;
+      bulletsArray.push({
+        x: this.x,
+        y: this.y,
+        vx: Math.cos(ang) * 270,
+        vy: Math.sin(ang) * 270,
+        radius: 8,
+        color: i % 2 === 0 ? '#ffe600' : '#ff007f',
+        damage: 35,
+        life: 6.0,
+        isEnemy: true
+      });
+    }
+
+    if (this.attackPhase === 3) {
+      // Quad shockwaves
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 15,
+        maxRadius: 500,
+        speed: 600,
+        color: '#ffe600',
+        damage: 48,
+        isEnemy: true
+      });
+      if (window.soundEngine) window.soundEngine.playOverdrive();
+    } else {
+      if (window.soundEngine) window.soundEngine.playLaser(true);
+    }
+  }
+
+  // ==========================================
+  // HIVE QUEEN SCYLLA: Biomechanical Swarm Pattern
+  // ==========================================
+  executeScyllaPattern(player, bulletsArray, shockwavesArray, enemiesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Brood hatching - spawns 4 Void Leeches around her perimeter
+      if (enemiesArray && Array.isArray(enemiesArray)) {
+        for (let i = 0; i < 4; i++) {
+          const spawnAng = (i * Math.PI / 2) + Math.random() * 0.5;
+          const lx = this.x + Math.cos(spawnAng) * (this.radius + 15);
+          const ly = this.y + Math.sin(spawnAng) * (this.radius + 15);
+          enemiesArray.push(new Enemy(ENEMY_TYPES.void_leech, lx, ly, 1.2));
+        }
+        if (window.gameInstance && window.gameInstance.renderer) {
+          window.gameInstance.renderer.particles.spawnBurst(this.x, this.y, 20, '#e000ff', 240, 0.4);
+        }
+      }
+      if (window.soundEngine && window.soundEngine.playTeslaArc) window.soundEngine.playTeslaArc();
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Acid spore barrage - lobbed globes that detonate into toxic hazards
+      for (let s = -2; s <= 2; s++) {
+        const ang = this.angle + s * 0.22;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 310,
+          vy: Math.sin(ang) * 310,
+          radius: 10,
+          color: '#39ff14',
+          damage: 34,
+          life: 4.0,
+          isEnemy: true,
+          isAcidSpore: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Bio-tentacle sweep whip - curving venom darts in 20-ray mandala
+      const count = 20;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.8);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 240,
+          vy: Math.sin(ang) * 240,
+          radius: 7,
+          color: '#e000ff',
+          damage: 28,
+          life: 4.8,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else {
+      // Phase 3: Toxic Matriarch Screech - corrosive violet shockwave
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 14,
+        maxRadius: 440,
+        speed: 500,
+        color: '#e000ff',
+        damage: 42,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
+
+  // ==========================================
+  // VOID GORGON: Cosmic Singularity Hydra Pattern
+  // ==========================================
+  executeGorgonPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: 4-Way Rotating Cross Laser Beams
+      this.crossLaserActive = true;
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + this.crossLaserAngle;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 290,
+          vy: Math.sin(ang) * 290,
+          radius: 8,
+          color: '#ff003c',
+          damage: 38,
+          life: 5.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Event Horizon Singularity (Black Hole Gravity Pull)
+      this.singularityActive = true;
+      this.singularityTimer = 5.0;
+
+      // Inward pulling cosmic vortex shockwave
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 10,
+        maxRadius: 400,
+        speed: 350,
+        color: '#7900ff',
+        damage: 30,
+        isEnemy: true
+      });
+
+      if (window.gameInstance && window.gameInstance.renderer) {
+        window.gameInstance.renderer.camera.addTrauma(0.2);
+      }
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Antimatter Hydra Seeking Skulls
+      for (let i = 0; i < 6; i++) {
+        const ang = this.angle + (i - 2.5) * 0.35;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 190,
+          vy: Math.sin(ang) * 190,
+          radius: 12,
+          color: '#ff003c',
+          damage: 46,
+          life: 6.5,
+          isHoming: true,
+          homingSpeed: 210,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else {
+      // Phase 3: Singularity Collapse Double Shockwaves
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 15,
+        maxRadius: 520,
+        speed: 580,
+        color: '#ff003c',
+        damage: 55,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
+}
+
+// Wave Spawner Class
+class WaveManager {
+  constructor() {
+    this.gameTime = 0;
+    this.currentWave = 1;
+    this.spawnTimer = 0;
+    this.meteorShowerTimer = 0;
+    this.bossSpawned = false;
+    this.currentBoss = null;
+    this.boss1Spawned = false;
+    this.boss2Spawned = false;
+    this.boss3Spawned = false;
+    this.bossScyllaSpawned = false;
+    this.bossGorgonSpawned = false;
+  }
+
+  reset() {
+    this.gameTime = 0;
+    this.currentWave = 1;
+    this.spawnTimer = 0;
+    this.meteorShowerTimer = 0;
+    this.bossSpawned = false;
+    this.currentBoss = null;
+    this.boss1Spawned = false;
+    this.boss2Spawned = false;
+    this.boss3Spawned = false;
+    this.bossScyllaSpawned = false;
+    this.bossGorgonSpawned = false;
+  }
+
+  update(dt, enemiesArray, player, arenaSize) {
+    this.gameTime += dt;
+    this.spawnTimer += dt;
+    this.meteorShowerTimer += dt;
+
+    // Calculate wave intensity multiplier
+    const waveMultiplier = 1.0 + (this.gameTime / 60) * 0.45;
+    this.currentWave = 1 + Math.floor(this.gameTime / 45);
+
+    // Dynamic spawn interval (gets faster as time progresses)
+    const spawnInterval = Math.max(0.18, 1.4 - (this.gameTime / 180) * 0.9);
+
+    if (this.spawnTimer >= spawnInterval) {
+      this.spawnTimer = 0;
+      this.spawnEnemyGroup(enemiesArray, player, arenaSize, waveMultiplier);
+    }
+
+    // Periodic dynamic meteor showers every 70 seconds
+    if (this.meteorShowerTimer >= 70) {
+      this.meteorShowerTimer = 0;
+      this.triggerMeteorShower(enemiesArray, player, arenaSize, 5);
+    }
+
+    // Boss Timers
+    // Boss 1: 120s (2 min) - Giga-Behemoth
+    if (this.gameTime >= 120 && !this.boss1Spawned) {
+      this.boss1Spawned = true;
+      this.spawnBoss(BOSS_CONFIGS.giga_behemoth, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 2: 210s (3.5 min) - Hive Queen Scylla
+    if (this.gameTime >= 210 && !this.bossScyllaSpawned) {
+      this.bossScyllaSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.hive_queen_scylla, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 3: 300s (5 min) - Chrono Leviathan
+    if (this.gameTime >= 300 && !this.boss2Spawned) {
+      this.boss2Spawned = true;
+      this.spawnBoss(BOSS_CONFIGS.chrono_leviathan, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 4: 420s (7 min) - The Void Gorgon
+    if (this.gameTime >= 420 && !this.bossGorgonSpawned) {
+      this.bossGorgonSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.void_gorgon, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 5: 540s (9 min) - Nexus Architect (Final Supreme Bullet-Hell God)
+    if (this.gameTime >= 540 && !this.boss3Spawned) {
+      this.boss3Spawned = true;
+      this.spawnBoss(BOSS_CONFIGS.nexus_architect, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+  }
+
+  spawnEnemyGroup(enemiesArray, player, arenaSize, waveMultiplier) {
+    const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSector])
+      ? SECTORS_CONFIG[this.activeSector]
+      : { spawnTypes: ['neon_bit', 'cyber_stalker'] };
+
+    const pool = secCfg.spawnTypes;
+    let typeKey = pool[0];
+
+    if (this.gameTime < 25) {
+      typeKey = pool[0];
+    } else {
+      const maxAvailable = Math.min(pool.length, 2 + Math.floor(this.gameTime / 30));
+      const idx = Math.floor(Math.random() * maxAvailable);
+      typeKey = pool[idx];
+    }
+
+    const typeConfig = ENEMY_TYPES[typeKey] || ENEMY_TYPES.neon_bit;
+
+    // Spawn outside player viewport
+    const spawnAngle = Math.random() * Math.PI * 2;
+    const spawnDist = 650 + Math.random() * 200;
+    const sx = Math.max(100, Math.min(arenaSize - 100, player.x + Math.cos(spawnAngle) * spawnDist));
+    const sy = Math.max(100, Math.min(arenaSize - 100, player.y + Math.sin(spawnAngle) * spawnDist));
+
+    enemiesArray.push(new Enemy(typeConfig, sx, sy, waveMultiplier));
+  }
+
+  triggerMeteorShower(enemiesArray, player, arenaSize, count = 5) {
+    for (let i = 0; i < count; i++) {
+      const spawnAngle = Math.random() * Math.PI * 2;
+      const spawnDist = 600 + Math.random() * 300;
+      const sx = Math.max(100, Math.min(arenaSize - 100, player.x + Math.cos(spawnAngle) * spawnDist));
+      const sy = Math.max(100, Math.min(arenaSize - 100, player.y + Math.sin(spawnAngle) * spawnDist));
+
+      enemiesArray.push(new Enemy(ENEMY_TYPES.meteor_hazard, sx, sy, 1.0));
+    }
+
+    if (window.gameInstance) {
+      window.gameInstance.showBossAlert('METEOR SHOWER DETECTED', 'COSMIC ASTEROIDS DRIFTING INTO ARENA');
+    }
+  }
+
+  spawnBoss(bossConfig, enemiesArray, player, arenaSize, waveMultiplier = 1.0) {
+    // Gracefully handle either boss config object or boss ID string
+    if (typeof bossConfig === 'string') {
+      bossConfig = BOSS_CONFIGS[bossConfig] || BOSS_CONFIGS.giga_behemoth;
+    }
+    if (!enemiesArray && window.gameInstance) enemiesArray = window.gameInstance.enemies;
+    if (!player && window.gameInstance) player = window.gameInstance.player;
+    if (!arenaSize && window.gameInstance) arenaSize = window.gameInstance.arenaSize;
+
+    const spawnAngle = Math.random() * Math.PI * 2;
+    const spawnDist = 550;
+    const sx = Math.max(150, Math.min(arenaSize - 150, player.x + Math.cos(spawnAngle) * spawnDist));
+    const sy = Math.max(150, Math.min(arenaSize - 150, player.y + Math.sin(spawnAngle) * spawnDist));
+
+    const boss = new Enemy(bossConfig, sx, sy, waveMultiplier);
+    enemiesArray.push(boss);
+    this.currentBoss = boss;
+
+    if (window.soundEngine) {
+      window.soundEngine.playBossAlarm();
+      window.soundEngine.setCombatState('boss');
+    }
+
+    // Trigger visual notification in HUD
+    if (window.gameInstance) {
+      window.gameInstance.showBossAlert(boss.name, boss.subtitle);
+    }
+    return boss;
+  }
+}
+
+// Expose on window
+window.Enemy = Enemy;
+window.WaveManager = WaveManager;
+window.ENEMY_TYPES = ENEMY_TYPES;
+window.BOSS_CONFIGS = BOSS_CONFIGS;
