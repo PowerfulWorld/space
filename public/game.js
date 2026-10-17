@@ -508,6 +508,14 @@ class NeonOverdrive {
     document.getElementById('levelUpModal').classList.add('hidden');
     document.getElementById('highScoreInputModal').classList.add('hidden');
 
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
+
+    const hudWarp = document.getElementById('hyperspaceHudBanner');
+    if (hudWarp) hudWarp.classList.add('hidden');
+    const warpBanner = document.getElementById('warpGateBanner');
+    if (warpBanner) warpBanner.classList.add('hidden');
+
     // Show Mobile Touch Controls if on touch-capable device
     this.showTouchControls();
   }

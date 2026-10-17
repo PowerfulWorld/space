@@ -107,10 +107,11 @@ class GalaxyMissionManager {
   }
 
   recordProgress(metric, value = 1, isCumulative = false) {
-    if (!this.activeSector || this.isWarpReady) return;
+    if (!this.activeSector || this.isWarpReady || this.isWarping) return;
+    const objs = this.activeSector.objectives;
+    if (!Array.isArray(objs) || objs.length === 0) return;
 
-    let allCompleted = true;
-    for (let obj of this.activeSector.objectives) {
+    for (let obj of objs) {
       if (obj.metric === metric) {
         if (isCumulative) {
           obj.current = Math.max(obj.current, value);
@@ -125,14 +126,13 @@ class GalaxyMissionManager {
           }
         }
       }
-      if (!obj.done) {
-        allCompleted = false;
-      }
     }
 
     this.updateHUDTracker();
 
-    if (allCompleted && !this.isWarpReady) {
+    // Strictly ensure EVERY objective has been completed and target met
+    const allCompleted = objs.length > 0 && objs.every(o => o.done === true && o.current >= o.target);
+    if (allCompleted && !this.isWarpReady && !this.isWarping) {
       this.triggerWarpGateActivation();
     }
   }
