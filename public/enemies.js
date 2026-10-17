@@ -261,75 +261,119 @@ const BOSS_CONFIGS = {
     type: 'boss',
     id: 'giga_behemoth',
     name: 'GIGA-BEHEMOTH PRIME',
-    subtitle: 'WAVE 1 DREADNOUGHT',
-    hp: 5500,
-    speed: 70,
-    radius: 54,
-    damage: 45,
-    xpVal: 1500,
+    subtitle: 'WAVE 1 ARMORED DREADNOUGHT',
+    hp: 18500,
+    speed: 72,
+    radius: 58,
+    damage: 55,
+    xpVal: 2500,
     color: '#ff007f',
-    score: 5000,
+    score: 8000,
     shape: 'boss_hex'
   },
-  chrono_leviathan: {
-    type: 'boss',
-    id: 'chrono_leviathan',
-    name: 'CHRONO LEVIATHAN',
-    subtitle: 'WAVE 2 VOID ANOMALY',
-    hp: 14000,
-    speed: 85,
-    radius: 65,
-    damage: 60,
-    xpVal: 3500,
-    color: '#00f3ff',
-    score: 12000,
-    shape: 'boss_star'
-  },
-  nexus_architect: {
-    type: 'boss',
-    id: 'nexus_architect',
-    name: 'THE NEXUS ARCHITECT',
-    subtitle: 'SUPREME BULLET-HELL GOD',
-    hp: 35000,
-    speed: 90,
-    radius: 80,
-    damage: 75,
-    xpVal: 10000,
-    color: '#ffe600',
-    score: 50000,
-    shape: 'boss_nexus'
-  },
-
-  // 👑 NEW BOSS 1: Hive Queen Scylla (Biomechanical Swarm Matriarch)
   hive_queen_scylla: {
     type: 'boss',
     id: 'hive_queen_scylla',
     name: 'HIVE QUEEN SCYLLA',
     subtitle: 'BIOMECHANICAL SWARM MATRIARCH',
-    hp: 22000,
-    speed: 78,
-    radius: 72,
-    damage: 65,
-    xpVal: 6000,
+    hp: 48000,
+    speed: 80,
+    radius: 74,
+    damage: 80,
+    xpVal: 7500,
     color: '#e000ff',
     score: 25000,
     shape: 'boss_scylla'
   },
-
-  // 🌌 NEW BOSS 2: The Void Gorgon (Cosmic Singularity Hydra)
+  chrono_leviathan: {
+    type: 'boss',
+    id: 'chrono_leviathan',
+    name: 'CHRONO LEVIATHAN',
+    subtitle: 'TIME-DILATION VOID LEVIATHAN',
+    hp: 95000,
+    speed: 88,
+    radius: 70,
+    damage: 95,
+    xpVal: 12000,
+    color: '#00f3ff',
+    score: 45000,
+    shape: 'boss_star'
+  },
   void_gorgon: {
     type: 'boss',
     id: 'void_gorgon',
     name: 'THE VOID GORGON',
     subtitle: 'COSMIC SINGULARITY HYDRA',
-    hp: 42000,
-    speed: 82,
-    radius: 86,
-    damage: 85,
-    xpVal: 15000,
+    hp: 180000,
+    speed: 85,
+    radius: 88,
+    damage: 120,
+    xpVal: 20000,
     color: '#ff003c',
-    score: 65000,
+    score: 90000,
     shape: 'boss_gorgon'
+  },
+  nexus_architect: {
+    type: 'boss',
+    id: 'nexus_architect',
+    name: 'THE NEXUS ARCHITECT',
+    subtitle: 'SUPREME BULLET-HELL DEMIURGE',
+    hp: 320000,
+    speed: 92,
+    radius: 85,
+    damage: 140,
+    xpVal: 35000,
+    color: '#ffe600',
+    score: 180000,
+    shape: 'boss_nexus'
+  },
+
+  // ☀️ NEW BOSS 6: Solar Colossus Ignis (Supernova Star-Eater)
+  solar_colossus: {
+    type: 'boss',
+    id: 'solar_colossus',
+    name: 'SOLAR COLOSSUS IGNIS',
+    subtitle: 'SUPERNOVA STAR-EATER TITAN',
+    hp: 550000,
+    speed: 86,
+    radius: 94,
+    damage: 160,
+    xpVal: 50000,
+    color: '#ff4400',
+    score: 280000,
+    shape: 'boss_colossus'
+  },
+
+  // 🌌 NEW BOSS 7: Oblivion Harbinger Abyss (Void Extinction Entity)
+  oblivion_harbinger: {
+    type: 'boss',
+    id: 'oblivion_harbinger',
+    name: 'OBLIVION HARBINGER',
+    subtitle: 'COSMIC EXTINCTION ENTITY',
+    hp: 850000,
+    speed: 90,
+    radius: 104,
+    damage: 190,
+    xpVal: 80000,
+    color: '#9900ff',
+    score: 450000,
+    shape: 'boss_harbinger'
+  },
+
+  // 👑 NEW BOSS 8: Apex Cyber-Overmind (Final Infinite Singularity)
+  apex_overmind: {
+    type: 'boss',
+    id: 'apex_overmind',
+    name: 'APEX CYBER-OVERMIND',
+    subtitle: 'SUPREME APEX SINGULARITY',
+    hp: 1400000,
+    speed: 96,
+    radius: 118,
+    damage: 220,
+    xpVal: 150000,
+    color: '#00ffcc',
+    score: 1000000,
+    shape: 'boss_overmind'
   }
 };
 
@@ -388,6 +432,39 @@ const SECTORS_CONFIG = {
     nebulaColors: ['rgba(112, 214, 255, 0.18)', 'rgba(255, 255, 255, 0.12)', 'rgba(0, 150, 255, 0.10)'],
     spawnTypes: ['cryo_strider', 'sniper_drone', 'meteor_hazard', 'cyber_stalker'],
     bossId: 'nexus_architect'
+  },
+  sector_solar_forge: {
+    id: 'sector_solar_forge',
+    name: 'SECTOR VI: SOLAR FORGE',
+    nameRu: 'СЕКТОР VI: КУЗНИЦА СВЕРХНОВОЙ',
+    subtitle: 'INCANDESCENT STELLAR REACTOR',
+    subtitleRu: 'ЗВЕЗДНЫЙ РЕАКТОР И ПЛАЗМЕННЫЕ ВСПЫШКИ',
+    color: '#ff3700',
+    nebulaColors: ['rgba(255, 55, 0, 0.22)', 'rgba(255, 170, 0, 0.16)', 'rgba(80, 10, 0, 0.20)'],
+    spawnTypes: ['solar_ram', 'aegis_sentinel', 'heavy_cruiser', 'bomb_drone', 'meteor_hazard'],
+    bossId: 'solar_colossus'
+  },
+  sector_oblivion_rift: {
+    id: 'sector_oblivion_rift',
+    name: 'SECTOR VII: OBLIVION RIFT',
+    nameRu: 'СЕКТОР VII: РАЗЛОМ ЗАБВЕНИЯ',
+    subtitle: 'EVENT COLLAPSE & VOID ENTITIES',
+    subtitleRu: 'КОЛЛАПС ПРОСТРАНСТВА И ТЕНЕВЫЕ СУЩНОСТИ',
+    color: '#9000ff',
+    nebulaColors: ['rgba(144, 0, 255, 0.24)', 'rgba(30, 0, 80, 0.28)', 'rgba(255, 0, 150, 0.15)'],
+    spawnTypes: ['phase_phantom', 'graviton_weaver', 'void_leech', 'acid_spitter', 'chitin_brood'],
+    bossId: 'oblivion_harbinger'
+  },
+  sector_omega_core: {
+    id: 'sector_omega_core',
+    name: 'SECTOR VIII: OMEGA CORE',
+    nameRu: 'СЕКТОР VIII: ЯДРО ОМЕГА-СВЕРХРАЗУМА',
+    subtitle: 'CYBER SINGULARITY APEX REALITY',
+    subtitleRu: 'ВЕРШИНА КИБЕРНЕТИЧЕСКОЙ СИНГУЛЯРНОСТИ',
+    color: '#00ffcc',
+    nebulaColors: ['rgba(0, 255, 204, 0.20)', 'rgba(255, 230, 0, 0.16)', 'rgba(0, 80, 255, 0.18)'],
+    spawnTypes: ['cryo_strider', 'emp_nullifier', 'matrix_weaver', 'sniper_drone', 'heavy_cruiser', 'aegis_sentinel'],
+    bossId: 'apex_overmind'
   }
 };
 
@@ -1109,6 +1186,12 @@ class Enemy {
         this.executeScyllaPattern(player, bulletsArray, shockwavesArray, enemiesArray);
       } else if (this.bossId === 'void_gorgon') {
         this.executeGorgonPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'solar_colossus') {
+        this.executeSolarColossusPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'oblivion_harbinger') {
+        this.executeOblivionHarbingerPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'apex_overmind') {
+        this.executeApexOvermindPattern(player, bulletsArray, shockwavesArray);
       }
     }
   }
@@ -1419,6 +1502,232 @@ class Enemy {
       if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
     }
   }
+
+  // ==========================================
+  // SOLAR COLOSSUS IGNIS: Supernova Star-Eater Pattern
+  // ==========================================
+  executeSolarColossusPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Solar Prominence Sweep (twin 360-degree rotating molten lasers)
+      const count = 32;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 2.2);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 310,
+          vy: Math.sin(ang) * 310,
+          radius: 9,
+          color: '#ff4400',
+          damage: 48,
+          life: 5.5,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Coronal Mass Ejection (8 homing solar flares)
+      for (let i = 0; i < 8; i++) {
+        const ang = this.angle + (i - 3.5) * 0.35;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 220,
+          vy: Math.sin(ang) * 220,
+          radius: 13,
+          color: '#ffaa00',
+          damage: 55,
+          life: 7.0,
+          isHoming: true,
+          homingSpeed: 230,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Ring of Solar Destruction (triple expanding wave)
+      const count = 28;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count));
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 360,
+          vy: Math.sin(ang) * 360,
+          radius: 10,
+          color: '#ff2200',
+          damage: 50,
+          life: 5.0,
+          isEnemy: true
+        });
+      }
+    } else {
+      // Phase 3: Thermonuclear Supernova Shockwave
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 18,
+        maxRadius: 620,
+        speed: 640,
+        color: '#ff4400',
+        damage: 68,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
+
+  // ==========================================
+  // OBLIVION HARBINGER: Void Extinction Entity Pattern
+  // ==========================================
+  executeOblivionHarbingerPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Event Horizon Singularity pull & dark matter clusters
+      this.singularityActive = true;
+      this.singularityTimer = 5.0;
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.6);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 270,
+          vy: Math.sin(ang) * 270,
+          radius: 10,
+          color: '#9900ff',
+          damage: 54,
+          life: 6.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Void Rift Dimensional Beams (40-ray alternating flower mandala)
+      const count = 40;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + Math.sin(this.aiTimer * 3.5) * 0.6;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 320,
+          vy: Math.sin(ang) * 320,
+          radius: 8,
+          color: i % 2 === 0 ? '#bd00ff' : '#ff00aa',
+          damage: 52,
+          life: 5.5,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Quantum Phase Shift (burst dashed towards player + 10 seeking void skulls)
+      for (let i = 0; i < 10; i++) {
+        const ang = this.angle + (i - 4.5) * 0.3;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 210,
+          vy: Math.sin(ang) * 210,
+          radius: 12,
+          color: '#7b00ff',
+          damage: 60,
+          life: 7.0,
+          isHoming: true,
+          homingSpeed: 240,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else {
+      // Phase 3: Dimensional Collapse Wave (dual cascading shockwaves)
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 20,
+        maxRadius: 700,
+        speed: 680,
+        color: '#9900ff',
+        damage: 75,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
+
+  // ==========================================
+  // APEX CYBER-OVERMIND: Supreme Apex Singularity Pattern
+  // ==========================================
+  executeApexOvermindPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Hyper-Grid Matrix Lasers (48 radiant turquoise & gold darts)
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + this.aiTimer * 2.8;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 340,
+          vy: Math.sin(ang) * 340,
+          radius: 9,
+          color: i % 2 === 0 ? '#00ffcc' : '#ffe600',
+          damage: 62,
+          life: 6.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Overclocked Micro-Missile Swarm (14 lethal homing cyber missiles)
+      for (let i = 0; i < 14; i++) {
+        const ang = (i * (Math.PI * 2 / 14)) + Math.random() * 0.2;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 240,
+          vy: Math.sin(ang) * 240,
+          radius: 11,
+          color: '#00f3ff',
+          damage: 68,
+          life: 7.5,
+          isHoming: true,
+          homingSpeed: 260,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Dual Rotating Hyper-Spiral (64 bullets curtain)
+      const count = 64;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 3.5);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 300,
+          vy: Math.sin(ang) * 300,
+          radius: 8,
+          color: '#00ffcc',
+          damage: 58,
+          life: 6.0,
+          isEnemy: true
+        });
+      }
+    } else {
+      // Phase 3: Reality Purge Blast (800px supreme EMP shockwave)
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 25,
+        maxRadius: 800,
+        speed: 750,
+        color: '#00ffcc',
+        damage: 85,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
 }
 
 // Wave Spawner Class
@@ -1435,6 +1744,10 @@ class WaveManager {
     this.boss3Spawned = false;
     this.bossScyllaSpawned = false;
     this.bossGorgonSpawned = false;
+    this.bossColossusSpawned = false;
+    this.bossHarbingerSpawned = false;
+    this.bossOvermindSpawned = false;
+    this.endlessBossTimer = 0;
   }
 
   reset() {
@@ -1449,6 +1762,10 @@ class WaveManager {
     this.boss3Spawned = false;
     this.bossScyllaSpawned = false;
     this.bossGorgonSpawned = false;
+    this.bossColossusSpawned = false;
+    this.bossHarbingerSpawned = false;
+    this.bossOvermindSpawned = false;
+    this.endlessBossTimer = 0;
   }
 
   update(dt, enemiesArray, player, arenaSize) {
@@ -1474,31 +1791,64 @@ class WaveManager {
       this.triggerMeteorShower(enemiesArray, player, arenaSize, 5);
     }
 
-    // Boss Timers
-    // Boss 1: 120s (2 min) - Giga-Behemoth
+    // Boss Timers (Handcrafted escalating boss battles)
+    // Boss 1: 120s (2 min) - Giga-Behemoth Prime (HP: 18,500)
     if (this.gameTime >= 120 && !this.boss1Spawned) {
       this.boss1Spawned = true;
       this.spawnBoss(BOSS_CONFIGS.giga_behemoth, enemiesArray, player, arenaSize, waveMultiplier);
     }
-    // Boss 2: 210s (3.5 min) - Hive Queen Scylla
+    // Boss 2: 210s (3.5 min) - Hive Queen Scylla (HP: 48,000)
     if (this.gameTime >= 210 && !this.bossScyllaSpawned) {
       this.bossScyllaSpawned = true;
       this.spawnBoss(BOSS_CONFIGS.hive_queen_scylla, enemiesArray, player, arenaSize, waveMultiplier);
     }
-    // Boss 3: 300s (5 min) - Chrono Leviathan
+    // Boss 3: 300s (5 min) - Chrono Leviathan (HP: 95,000)
     if (this.gameTime >= 300 && !this.boss2Spawned) {
       this.boss2Spawned = true;
       this.spawnBoss(BOSS_CONFIGS.chrono_leviathan, enemiesArray, player, arenaSize, waveMultiplier);
     }
-    // Boss 4: 420s (7 min) - The Void Gorgon
+    // Boss 4: 420s (7 min) - The Void Gorgon (HP: 180,000)
     if (this.gameTime >= 420 && !this.bossGorgonSpawned) {
       this.bossGorgonSpawned = true;
       this.spawnBoss(BOSS_CONFIGS.void_gorgon, enemiesArray, player, arenaSize, waveMultiplier);
     }
-    // Boss 5: 540s (9 min) - Nexus Architect (Final Supreme Bullet-Hell God)
+    // Boss 5: 540s (9 min) - Nexus Architect (HP: 320,000)
     if (this.gameTime >= 540 && !this.boss3Spawned) {
       this.boss3Spawned = true;
       this.spawnBoss(BOSS_CONFIGS.nexus_architect, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 6: 660s (11 min) - Solar Colossus Ignis (HP: 550,000)
+    if (this.gameTime >= 660 && !this.bossColossusSpawned) {
+      this.bossColossusSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.solar_colossus, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 7: 780s (13 min) - Oblivion Harbinger Abyss (HP: 850,000)
+    if (this.gameTime >= 780 && !this.bossHarbingerSpawned) {
+      this.bossHarbingerSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.oblivion_harbinger, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 8: 900s (15 min) - Apex Cyber-Overmind (HP: 1,400,000)
+    if (this.gameTime >= 900 && !this.bossOvermindSpawned) {
+      this.bossOvermindSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.apex_overmind, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+
+    // ♾️ Endless Scaling Apex Overlords (Beyond 15 minutes)
+    // Spawns an empowered apex boss every 90 seconds with continuously scaling HP and power!
+    if (this.gameTime >= 990) {
+      this.endlessBossTimer += dt;
+      if (this.endlessBossTimer >= 90) {
+        this.endlessBossTimer = 0;
+        const apexPool = [
+          BOSS_CONFIGS.nexus_architect,
+          BOSS_CONFIGS.solar_colossus,
+          BOSS_CONFIGS.oblivion_harbinger,
+          BOSS_CONFIGS.apex_overmind
+        ];
+        const chosen = apexPool[Math.floor(Math.random() * apexPool.length)];
+        const endlessMultiplier = waveMultiplier * (1.0 + (this.gameTime - 900) / 120 * 0.5);
+        this.spawnBoss(chosen, enemiesArray, player, arenaSize, endlessMultiplier);
+      }
     }
   }
 

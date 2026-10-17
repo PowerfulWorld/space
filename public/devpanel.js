@@ -121,9 +121,13 @@ class DevSandboxManager {
           <button class="dev-btn boss-btn" data-boss="hive_queen_scylla">👑 SCYLLA</button>
           <button class="dev-btn boss-btn" data-boss="chrono_leviathan">LEVIATHAN</button>
         </div>
-        <div class="dev-row">
           <button class="dev-btn boss-btn" data-boss="void_gorgon">🌌 GORGON</button>
           <button class="dev-btn boss-btn" data-boss="nexus_architect">ARCHITECT</button>
+          <button class="dev-btn boss-btn" data-boss="solar_colossus" style="border-color: #ff4400; color: #ffaa00;">☀️ IGNIS</button>
+        </div>
+        <div class="dev-row">
+          <button class="dev-btn boss-btn" data-boss="oblivion_harbinger" style="border-color: #9900ff; color: #bd00ff;">🌌 HARBINGER</button>
+          <button class="dev-btn boss-btn" data-boss="apex_overmind" style="border-color: #00ffcc; color: #00ffcc;">👑 OVERMIND</button>
         </div>
 
         <div class="dev-section-label">🌌 WARP TO GALACTIC SECTOR:</div>
@@ -131,10 +135,13 @@ class DevSandboxManager {
           <button class="dev-btn sector-dev-btn" data-sec="sector_nexus" style="border-color: #00f3ff; color: #00f3ff; font-size: 10px;">S1: NEXUS</button>
           <button class="dev-btn sector-dev-btn" data-sec="sector_bio_void" style="border-color: #39ff14; color: #39ff14; font-size: 10px;">S2: BIO-VOID</button>
           <button class="dev-btn sector-dev-btn" data-sec="sector_singularity" style="border-color: #bd00ff; color: #bd00ff; font-size: 10px;">S3: VORTEX</button>
+          <button class="dev-btn sector-dev-btn" data-sec="sector_solar_flare" style="border-color: #ff7700; color: #ff7700; font-size: 10px;">S4: SOLAR</button>
         </div>
         <div class="dev-row">
-          <button class="dev-btn sector-dev-btn" data-sec="sector_solar_flare" style="border-color: #ff7700; color: #ff7700; font-size: 10px;">S4: SOLAR</button>
           <button class="dev-btn sector-dev-btn" data-sec="sector_absolute_zero" style="border-color: #70d6ff; color: #70d6ff; font-size: 10px;">S5: CRYO</button>
+          <button class="dev-btn sector-dev-btn" data-sec="sector_solar_forge" style="border-color: #ff3700; color: #ffaa00; font-size: 10px;">S6: FORGE</button>
+          <button class="dev-btn sector-dev-btn" data-sec="sector_oblivion_rift" style="border-color: #9000ff; color: #bd00ff; font-size: 10px;">S7: RIFT</button>
+          <button class="dev-btn sector-dev-btn" data-sec="sector_omega_core" style="border-color: #00ffcc; color: #00ffcc; font-size: 10px;">S8: OMEGA</button>
         </div>
 
         <div class="dev-section-label">⚡ ARCHETYPES & ARENA HAZARDS:</div>

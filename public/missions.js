@@ -78,6 +78,51 @@ const GALAXY_SECTORS = [
       { id: 'overdrive', desc: 'Detonate 6 Overdrive Ultimates', target: 6, current: 0, metric: 'overdrives' },
       { id: 'boss', desc: 'Decimate Nexus Architect', target: 1, current: 0, metric: 'boss_nexus_architect' }
     ]
+  },
+  {
+    id: 'sector_solar_forge',
+    num: 6,
+    name: 'Sector VI: Solar Forge',
+    sub: 'Incandescent Stellar Reactor & Prominences',
+    color: '#ff3700',
+    bossName: 'Solar Colossus Ignis',
+    bossId: 'solar_colossus',
+    creditBonus: 4000,
+    objectives: [
+      { id: 'kills', desc: 'Annihilate 450 Solar Mech Cruisers', target: 450, current: 0, metric: 'kills' },
+      { id: 'meteors', desc: 'Shatter 12 Solar Magma Asteroids', target: 12, current: 0, metric: 'meteors' },
+      { id: 'boss', desc: 'Extinguish Solar Colossus Ignis', target: 1, current: 0, metric: 'boss_solar_colossus' }
+    ]
+  },
+  {
+    id: 'sector_oblivion_rift',
+    num: 7,
+    name: 'Sector VII: Oblivion Rift',
+    sub: 'Space-Time Collapse & Void Extinction',
+    color: '#9000ff',
+    bossName: 'Oblivion Harbinger Abyss',
+    bossId: 'oblivion_harbinger',
+    creditBonus: 6500,
+    objectives: [
+      { id: 'kills', desc: 'Purge 600 Void Hostiles in Singularity', target: 600, current: 0, metric: 'kills' },
+      { id: 'survive', desc: 'Endure 6:00 Minutes in Gravitational Collapse', target: 360, current: 0, metric: 'survival_time' },
+      { id: 'boss', desc: 'Banish the Oblivion Harbinger', target: 1, current: 0, metric: 'boss_oblivion_harbinger' }
+    ]
+  },
+  {
+    id: 'sector_omega_core',
+    num: 8,
+    name: 'Sector VIII: Omega Core',
+    sub: 'Supreme Digital Singularity & Cyber Overlords',
+    color: '#00ffcc',
+    bossName: 'Apex Cyber-Overmind',
+    bossId: 'apex_overmind',
+    creditBonus: 12000,
+    objectives: [
+      { id: 'kills', desc: 'Vaporize 800 Apex Matrix Drones', target: 800, current: 0, metric: 'kills' },
+      { id: 'overdrive', desc: 'Detonate 10 Overdrive Ultimates', target: 10, current: 0, metric: 'overdrives' },
+      { id: 'boss', desc: 'Shatter the Apex Cyber-Overmind', target: 1, current: 0, metric: 'boss_apex_overmind' }
+    ]
   }
 ];
 

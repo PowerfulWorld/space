@@ -338,6 +338,60 @@ const ACHIEVEMENTS_COLLECTION = [
     accentColor: '#00ff66',
     iconEmoji: '👑',
     image: 'assets/badges/apex_overlord.jpg'
+  },
+  {
+    id: 'ignis_extinguisher',
+    tier: 'mythic',
+    title: { en: 'Solar Eclipse Slayer', ru: 'Погасивший Сверхновую', es: 'Asesino del Eclipse Solar', zh: '日蚀超新星终结者' },
+    category: { en: 'SUPERNOVA TITAN SLAYER', ru: 'СОЛНЕЧНЫЙ КОЛОСС', es: 'TITÁN SOLAR', zh: '恒星泰坦歼灭' },
+    desc: {
+      en: 'Extinguish the thermonuclear Solar Colossus Ignis in Sector VI.',
+      ru: 'Одолеть термоядерного Солнечного Колосса Игниса в Секторе VI.',
+      es: 'Extingue al Coloso Solar Ignis en el Sector VI.',
+      zh: '在第六星区击溃热核太阳巨像伊格尼斯。'
+    },
+    metric: 'boss_solar_colossus',
+    target: 1,
+    reward: 3500,
+    accentColor: '#ff4400',
+    iconEmoji: '☀️',
+    image: null
+  },
+  {
+    id: 'abyss_conqueror',
+    tier: 'mythic',
+    title: { en: 'Oblivion Abyss Conqueror', ru: 'Покоритель Бездны Забвения', es: 'Conquistador del Abismo', zh: '湮灭深渊征服者' },
+    category: { en: 'EXTINCTION ENTITY SLAYER', ru: 'СУЩНОСТЬ ВЫМИРАНИЯ', es: 'ENTIDAD DE EXTINCIÓN', zh: '灭绝实体屠戮' },
+    desc: {
+      en: 'Vanquish the cosmic Oblivion Harbinger in Sector VII.',
+      ru: 'Уничтожить древнего Вестника Забвения в Секторе VII.',
+      es: 'Destruye al Heraldo del Olvido en el Sector VII.',
+      zh: '在第七星区彻底消灭远古湮灭先驱。'
+    },
+    metric: 'boss_oblivion_harbinger',
+    target: 1,
+    reward: 4500,
+    accentColor: '#9900ff',
+    iconEmoji: '🌌',
+    image: null
+  },
+  {
+    id: 'overmind_annihilator',
+    tier: 'mythic',
+    title: { en: 'Apex Singularity Shatterer', ru: 'Сокрушитель Омега-Сверхразума', es: 'Destructor de la Supermente', zh: '至高主脑终结者' },
+    category: { en: 'FINAL SINGULARITY SLAYER', ru: 'ФИНАЛЬНЫЙ СВЕРХРАЗУМ', es: 'SINGULARIDAD FINAL', zh: '终极奇点主脑' },
+    desc: {
+      en: 'Shatter the supreme 1,400,000 HP Apex Cyber-Overmind in Sector VIII.',
+      ru: 'Сокрушить абсолютного Омега-Сверхразума (1 400 000 HP) в Секторе VIII.',
+      es: 'Destruye a la Supermente Apex de 1.400.000 HP en el Sector VIII.',
+      zh: '在第八星区击碎拥有140万生命值的至高赛博主脑。'
+    },
+    metric: 'boss_apex_overmind',
+    target: 1,
+    reward: 8000,
+    accentColor: '#00ffcc',
+    iconEmoji: '💎',
+    image: null
   }
 ];
 

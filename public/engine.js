@@ -697,6 +697,12 @@ class CanvasRenderer {
       this.renderBossScylla(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'boss_gorgon') {
       this.renderBossGorgon(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_colossus') {
+      this.renderBossColossus(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_harbinger') {
+      this.renderBossHarbinger(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_overmind') {
+      this.renderBossOvermind(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'emp_ring') {
       this.renderEmpRing(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'weaver_rhomb') {
@@ -1385,6 +1391,288 @@ class CanvasRenderer {
       }
       ctx.restore();
     }
+  }
+
+  // ☀️ SOLAR COLOSSUS IGNIS RENDERING (Supernova Star-Eater)
+  renderBossColossus(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.005;
+
+    // 1. Blazing Outer Coronal Spikes (8 solar prominence flares)
+    ctx.save();
+    ctx.rotate(time * 0.6);
+    ctx.strokeStyle = '#ff3700';
+    ctx.shadowColor = '#ff5500';
+    ctx.shadowBlur = 24;
+    ctx.lineWidth = 3.5;
+
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI * 2) / 8;
+      const flarePulse = 1.0 + Math.sin(time * 3 + i) * 0.2;
+      const x0 = Math.cos(a) * (r * 0.7);
+      const y0 = Math.sin(a) * (r * 0.7);
+      const x1 = Math.cos(a) * (r * 1.45 * flarePulse);
+      const y1 = Math.sin(a) * (r * 1.45 * flarePulse);
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      // Flare tip sparks
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Heavy Molten Armor Plating (Octagonal Star Dreadnought)
+    ctx.beginPath();
+    const spikes = 8;
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 === 0 ? r * 1.05 : r * 0.68;
+      const a = (i * Math.PI) / spikes;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(28, 8, 0, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#ff4400';
+    ctx.lineWidth = 3.0;
+    ctx.stroke();
+
+    // 3. Counter-Rotating Inner Magma Ring
+    ctx.save();
+    ctx.rotate(-time * 1.2);
+    ctx.strokeStyle = '#ffaa00';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. White-Hot Incandescent Fusion Core
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const corePulse = 0.85 + Math.sin(time * 4) * 0.2;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffe600';
+    ctx.shadowBlur = 32;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Solar Corona Rings
+    ctx.strokeStyle = 'rgba(255, 60, 0, 0.6)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.55 * corePulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 🌌 OBLIVION HARBINGER RENDERING (Void Extinction Titan)
+  renderBossHarbinger(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.004;
+    const pulse = Math.sin(time * 2.5) * 0.12;
+
+    // 1. 6 Undulating Void Tendrils Trailing Behind
+    ctx.save();
+    ctx.strokeStyle = '#7b00ff';
+    ctx.shadowColor = '#bd00ff';
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 3.5;
+
+    for (let i = 0; i < 6; i++) {
+      const baseAng = Math.PI - 1.1 + (i / 5) * 2.2;
+      const wave = Math.sin(time * 2 + i * 1.3) * 28;
+
+      const p0x = Math.cos(baseAng) * (r * 0.5);
+      const p0y = Math.sin(baseAng) * (r * 0.5);
+      const p1x = Math.cos(baseAng) * (r * 1.1) + Math.cos(baseAng + Math.PI / 2) * wave;
+      const p1y = Math.sin(baseAng) * (r * 1.1) + Math.sin(baseAng + Math.PI / 2) * wave;
+      const p2x = Math.cos(baseAng) * (r * 1.8) + Math.cos(baseAng + Math.PI / 2) * (wave * 1.8);
+      const p2y = Math.sin(baseAng) * (r * 1.8) + Math.sin(baseAng + Math.PI / 2) * (wave * 1.8);
+
+      ctx.beginPath();
+      ctx.moveTo(p0x, p0y);
+      ctx.quadraticCurveTo(p1x, p1y, p2x, p2y);
+      ctx.stroke();
+
+      // Void Tendril glowing tips
+      ctx.fillStyle = '#ff00aa';
+      ctx.beginPath();
+      ctx.arc(p2x, p2y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Eldritch Swept-Back Void Wings & Armored Chassis
+    ctx.beginPath();
+    ctx.moveTo(r * 1.35, 0);
+    ctx.lineTo(r * 0.4, -r * 0.85);
+    ctx.lineTo(-r * 0.5, -r * 1.25);
+    ctx.lineTo(-r * 0.8, -r * 0.6);
+    ctx.lineTo(-r * (1.1 + pulse), 0);
+    ctx.lineTo(-r * 0.8, r * 0.6);
+    ctx.lineTo(-r * 0.5, r * 1.25);
+    ctx.lineTo(r * 0.4, r * 0.85);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(12, 0, 24, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#9900ff';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Wing energy channels
+    ctx.strokeStyle = '#bd00ff';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.6, -r * 0.4);
+    ctx.lineTo(-r * 0.3, -r * 1.0);
+    ctx.moveTo(r * 0.6, r * 0.4);
+    ctx.lineTo(-r * 0.3, r * 1.0);
+    ctx.stroke();
+
+    // 3. Central Dark Matter Singularity Heart
+    ctx.save();
+    ctx.rotate(time * 2.4);
+    ctx.strokeStyle = '#ff00aa';
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = '#bd00ff';
+    ctx.shadowBlur = 25;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Black Hole Core
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Pulsing Violet Eye
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#bd00ff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.12 * (1.0 + Math.sin(time * 5) * 0.3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 👑 APEX CYBER-OVERMIND RENDERING (Supreme Apex Singularity)
+  renderBossOvermind(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.005;
+
+    // 1. Four Orbiting Cyber Satellite Prisms
+    ctx.save();
+    for (let p = 0; p < 4; p++) {
+      const pAngle = (p * Math.PI / 2) + (time * 1.5);
+      const pDist = r * 1.5;
+      const px = Math.cos(pAngle) * pDist;
+      const py = Math.sin(pAngle) * pDist;
+
+      // Connecting energy laser cord to central chassis
+      ctx.strokeStyle = 'rgba(0, 255, 204, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+
+      // Satellite Diamond Prism
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-time * 3);
+      ctx.fillStyle = '#061a1e';
+      ctx.strokeStyle = '#00ffcc';
+      ctx.shadowColor = '#00ffcc';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(0, -9);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(0, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Prism glowing center
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 2. Concentric Counter-Rotating Outer Cyber-Hex
+    ctx.save();
+    ctx.rotate(time * 0.8);
+    ctx.strokeStyle = '#00ffcc';
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 22;
+    ctx.lineWidth = 3.0;
+
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      const rad = i % 2 === 0 ? r * 1.15 : r * 0.85;
+      const x = Math.cos(a) * rad;
+      const y = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(2, 18, 22, 0.96)';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Inner Rotating Gold Circuit Octagon
+    ctx.save();
+    ctx.rotate(-time * 1.4);
+    ctx.strokeStyle = '#ffe600';
+    ctx.shadowColor = '#ffe600';
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 2.5;
+
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const x = Math.cos(a) * (r * 0.6);
+      const y = Math.sin(a) * (r * 0.6);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Apex White-Gold Hyper-Cube Matrix Core
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const corePulse = 0.9 + Math.sin(time * 5) * 0.25;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 32;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.3 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Matrix Ring Pulse
+    ctx.strokeStyle = 'rgba(0, 255, 204, 0.8)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.5 * corePulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   renderBossWorldBar(boss) {

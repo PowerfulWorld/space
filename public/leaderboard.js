@@ -8,8 +8,13 @@ const ACHIEVEMENTS_CONFIG = [
   { id: 'overdrive_master', name: 'Overdrive Singularity', icon: '🌟', desc: 'Trigger Overdrive 3 times in one run.' },
   { id: 'evolution_crafter', name: 'Quantum Blacksmith', icon: '🔮', desc: 'Forge any Legendary Weapon Evolution.' },
   { id: 'behemoth_down', name: 'Colossus Shattered', icon: '💥', desc: 'Defeat Giga-Behemoth Prime.' },
+  { id: 'hive_exterminator', name: 'Hive Exterminator', icon: '👑', desc: 'Destroy Hive Queen Scylla.' },
   { id: 'leviathan_slayer', name: 'Time Rupture', icon: '🌌', desc: 'Vanquish the Chrono Leviathan.' },
+  { id: 'gorgon_slayer', name: 'Gorgon Slayer', icon: '👁️', desc: 'Vanquish the ancient Void Gorgon.' },
   { id: 'nexus_liberator', name: 'Nexus Liberator', icon: '👑', desc: 'Slay the Supreme Nexus Architect.' },
+  { id: 'ignis_extinguisher', name: 'Solar Eclipse', icon: '☀️', desc: 'Extinguish Solar Colossus Ignis.' },
+  { id: 'abyss_conqueror', name: 'Abyss Conqueror', icon: '🌌', desc: 'Vanquish the Oblivion Harbinger.' },
+  { id: 'overmind_annihilator', name: 'Overmind Fallen', icon: '💎', desc: 'Shatter the Apex Cyber-Overmind.' },
   { id: 'survivor_elite', name: 'Immortal Vector', icon: '⏱️', desc: 'Survive for 10 full minutes in one run.' }
 ];
 

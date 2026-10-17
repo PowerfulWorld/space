@@ -1749,6 +1749,9 @@ class NeonOverdrive {
         if (enemy.bossId === 'nexus_architect') window.leaderboardManager.unlockAchievement('nexus_liberator');
         if (enemy.bossId === 'hive_queen_scylla') window.leaderboardManager.unlockAchievement('hive_exterminator');
         if (enemy.bossId === 'void_gorgon') window.leaderboardManager.unlockAchievement('gorgon_slayer');
+        if (enemy.bossId === 'solar_colossus') window.leaderboardManager.unlockAchievement('ignis_extinguisher');
+        if (enemy.bossId === 'oblivion_harbinger') window.leaderboardManager.unlockAchievement('abyss_conqueror');
+        if (enemy.bossId === 'apex_overmind') window.leaderboardManager.unlockAchievement('overmind_annihilator');
       }
     }
 
@@ -1757,6 +1760,7 @@ class NeonOverdrive {
       window.achievementsManager.recordMetric('kills', 1);
       if (enemy.isBoss) {
         window.achievementsManager.recordMetric('bosses_killed', 1);
+        window.achievementsManager.recordMetric(`boss_${enemy.bossId}`, 1);
       }
       if (enemy.isMeteor) {
         window.achievementsManager.recordMetric('asteroids_mined', 1);
