@@ -172,16 +172,16 @@ const GALAXY_SECTORS = [
 ];
 
 class GalaxyMissionManager {
-  constructor(game) {
+  constructor(game, sectorIndex = 0) {
     this.game = game;
-    this.currentSectorIndex = 0;
-    this.activeSector = GALAXY_SECTORS[0];
+    this.currentSectorIndex = typeof sectorIndex === 'number' ? sectorIndex : 0;
+    this.activeSector = GALAXY_SECTORS[this.currentSectorIndex] || GALAXY_SECTORS[0];
     this.isWarpReady = false;
     this.isWarping = false;
     this.warpTimer = 0;
 
     // Reset objectives state
-    this.initSector(0);
+    this.initSector(this.currentSectorIndex);
   }
 
   initSector(index) {
@@ -409,6 +409,13 @@ class GalaxyMissionManager {
     clearTimeout(this._warpBannerTimeout);
     clearTimeout(this._warpJumpTimeout);
     clearTimeout(this._warpSurgeTimeout);
+
+    this.isWarping = false;
+    this.isWarpReady = false;
+    if (this.game) {
+      this.game.isWarpSurge = false;
+      this.game.warpSurgeTimer = 0;
+    }
 
     if (this.activeObjectiveToast) {
       try { this.activeObjectiveToast.remove(); } catch (_) {}

@@ -16,3 +16,7 @@ Thumbs.db
 
 # Environment
 .env
+
+# Scratch & Signature artifacts
+scratch/
+*.idsig

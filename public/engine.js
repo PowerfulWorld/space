@@ -2446,6 +2446,66 @@ class CanvasRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillText('🧲', 0, 0);
       ctx.restore();
+    } else if (p.type === 'equipment') {
+      // Rare Boss Equipment Loot Artifact
+      const cfg = (window.EQUIPMENT_DATABASE && p.itemId) ? window.EQUIPMENT_DATABASE[p.itemId] : null;
+      const rCfg = (cfg && window.EQUIPMENT_RARITIES) ? window.EQUIPMENT_RARITIES[cfg.rarity] : { color: '#ffaa00', glow: 'rgba(255, 170, 0, 0.7)' };
+      const col = rCfg.color || '#ffaa00';
+      const now = performance.now() * 0.003;
+
+      ctx.save();
+      // 1. Vertical holy/cosmic beacon pillar
+      const glowCol = rCfg.glow || 'rgba(255, 170, 0, 0.45)';
+      const beaconGrad = ctx.createLinearGradient(0, -90, 0, 10);
+      beaconGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      beaconGrad.addColorStop(0.7, glowCol);
+      beaconGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = beaconGrad;
+      ctx.fillRect(-6, -85, 12, 90);
+
+      // 2. Pulsing concentric aura
+      const pulseR = 20 + Math.sin(now * 3) * 5;
+      const auraGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, pulseR);
+      auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      auraGrad.addColorStop(0.4, col);
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Rotating hexagonal cyber-capsule frame
+      ctx.save();
+      ctx.rotate(now);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      for (let s = 0; s < 6; s++) {
+        const ang = (Math.PI / 3) * s;
+        const hx = Math.cos(ang) * 15;
+        const hy = Math.sin(ang) * 15;
+        if (s === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Equipment item icon
+      ctx.font = '700 16px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((cfg && cfg.icon) || '🎁', 0, 0);
+
+      // 5. Rarity diamond marker underneath
+      ctx.fillStyle = col;
+      ctx.shadowBlur = 8;
+      ctx.font = '900 10px "Orbitron", sans-serif';
+      ctx.fillText('✦ LOOT ✦', 0, 22);
+
+      ctx.restore();
     } else {
       // 3D FACETED CRYSTAL PRISM (Octahedral Gemstone)
       const r = p.val >= 100 ? 11 : (p.val >= 30 ? 8.5 : 6.5);

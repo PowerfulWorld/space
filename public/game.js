@@ -251,10 +251,18 @@ class NeonOverdrive {
           if (el && !el.classList.contains('hidden')) {
             const btn = document.getElementById(m.closeBtnId);
             if (btn) btn.click();
-            else el.classList.add('hidden');
             if (m.id === 'hangarModal') {
-              const startMenu = document.getElementById('startMenu');
-              if (startMenu && this.state !== 'playing') startMenu.classList.remove('hidden');
+              if (typeof hangarOpenedFromPause !== 'undefined' && hangarOpenedFromPause && this.state === 'paused') {
+                hangarOpenedFromPause = false;
+                const pm = document.getElementById('pauseMenu');
+                if (pm) pm.classList.remove('hidden');
+              } else {
+                const startMenu = document.getElementById('startMenu');
+                if (startMenu && this.state !== 'playing') {
+                  startMenu.classList.remove('hidden');
+                  if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
+                }
+              }
             }
             if (window.soundEngine) window.soundEngine.playUIClick();
             return;
@@ -527,6 +535,13 @@ class NeonOverdrive {
     window.soundEngine.ensureContext();
     window.soundEngine.startMusic();
 
+    // Clean up any pending alerts, warp timeouts, and warp surge state from previous run
+    if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
+      this.missionManager.clearAllAlerts();
+    }
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
+
     if (sectorId) {
       this.activeSector = sectorId;
     }
@@ -536,11 +551,13 @@ class NeonOverdrive {
     if (this.waveManager) {
       this.waveManager.activeSector = this.activeSector;
     }
-    if (this.missionManager && typeof GALAXY_SECTORS !== 'undefined') {
-      const idx = GALAXY_SECTORS.findIndex(s => s.id === this.activeSector);
-      if (idx !== -1) {
-        this.missionManager.initSector(idx);
-      }
+
+    // Initialize Galaxy Sector Missions & Hyperspace Warp tracking for the SELECTED sector
+    if (window.GalaxyMissionManager) {
+      const idx = (typeof GALAXY_SECTORS !== 'undefined')
+        ? GALAXY_SECTORS.findIndex(s => s.id === this.activeSector)
+        : 0;
+      this.missionManager = new window.GalaxyMissionManager(this, Math.max(0, idx));
     }
 
     // Tutorial is non-mandatory and accessible via Flight Academy button anytime
@@ -554,6 +571,10 @@ class NeonOverdrive {
       this.renderer.camera.y = this.player.y;
       this.renderer.camera.targetX = this.player.x;
       this.renderer.camera.targetY = this.player.y;
+      const effZoom = this.getEffectiveZoom();
+      this.renderer.camera.zoom = effZoom;
+      this.renderer.camera.targetZoom = effZoom;
+      this.renderer.camera.trauma = 0;
     }
 
     // Apply permanent Pilot Tech Tree RPG enhancements
@@ -561,14 +582,14 @@ class NeonOverdrive {
       window.techTreeManager.applyToPlayer(this.player);
     }
 
+    // Apply Equipped Ship Modules (Armor, Reactor, Weapon)
+    if (window.equipmentManager) {
+      window.equipmentManager.applyStatsToPlayer(this.player);
+    }
+
     // Apply consumable combat mission boosters
     if (window.shopManager && window.shopManager.consumeAndApplyActiveBoosters) {
       window.shopManager.consumeAndApplyActiveBoosters(this.player, this);
-    }
-
-    // Initialize Galaxy Sector Missions & Hyperspace Warp tracking
-    if (window.GalaxyMissionManager) {
-      this.missionManager = new window.GalaxyMissionManager(this);
     }
 
     this.enemies = [];
@@ -600,7 +621,11 @@ class NeonOverdrive {
     this.comboMilestones = { 10: false, 25: false, 50: false, 75: false, 100: false, 150: false, 200: false };
 
     this.state = 'playing';
+    this.hasActiveRun = true;
     this.updateHUD();
+    if (typeof window.updateBridgeResumeButton === 'function') {
+      window.updateBridgeResumeButton();
+    }
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('ships_deployed', 1);
@@ -681,8 +706,27 @@ class NeonOverdrive {
     }
   }
 
-  returnToMainMenu() {
+  returnToMainMenu(preserveActiveRun = true) {
+    if (preserveActiveRun && this.player && !this.player.isDead && (this.state === 'playing' || this.state === 'paused')) {
+      this.state = 'paused';
+      this.hasActiveRun = true;
+      this.hideTouchControls();
+      const pauseMenu = document.getElementById('pauseMenu');
+      if (pauseMenu) pauseMenu.classList.add('hidden');
+      if (window.soundEngine) window.soundEngine.stopMusic();
+      const startMenu = document.getElementById('startMenu');
+      if (startMenu) startMenu.classList.remove('hidden');
+      if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
+      return;
+    }
+
+    this.hasActiveRun = false;
     this.state = 'menu';
+    if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
+      this.missionManager.clearAllAlerts();
+    }
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
 
     // Stop and reset Flight Academy if active
     if (this.academy && this.academy.active) {
@@ -729,6 +773,9 @@ class NeonOverdrive {
     const savedShip = localStorage.getItem('neon_selected_ship') || 'vortex_apex';
     if (typeof updateBridgeShipShowcase === 'function') {
       updateBridgeShipShowcase(savedShip);
+    }
+    if (typeof window.updateBridgeResumeButton === 'function') {
+      window.updateBridgeResumeButton();
     }
   }
 
@@ -1010,9 +1057,9 @@ class NeonOverdrive {
     if (!this.lastTime) this.lastTime = now;
     const elapsed = now - this.lastTime;
 
-    // Mobile thermal throttle: on 120Hz/144Hz phone screens, cap above 75 FPS to prevent heat.
-    // On PC, let monitor VSync run completely unthrottled with 0 skipped frames!
-    if (this.isMobilePhone && elapsed < 13.0) return;
+    // Mobile frame limiter: allows full 120Hz (120 FPS, ~8.0ms) on high-refresh flagships (Samsung Galaxy S21 FE),
+    // while preventing runaway CPU spin on ultra-fast rAF loops.
+    if (this.isMobilePhone && elapsed < 7.5) return;
 
     const dt = Math.min(elapsed / 1000, 0.08);
     this.lastTime = now;
@@ -1471,8 +1518,9 @@ class NeonOverdrive {
       }
     }
 
-    if (p.hp < p.maxHp && p.hpRegen > 0) {
-      p.hp = Math.min(p.maxHp, p.hp + p.hpRegen * dt);
+    const totalRegen = (p.hpRegen || 0) + (p.equipmentHpRegen || 0);
+    if (p.hp < p.maxHp && totalRegen > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + totalRegen * dt);
     }
 
     if (p.maxShield > 0 && p.shieldCount < p.maxShield) {
@@ -2339,6 +2387,23 @@ class NeonOverdrive {
         if (enemy.bossId === 'oblivion_harbinger') window.leaderboardManager.unlockAchievement('abyss_conqueror');
         if (enemy.bossId === 'apex_overmind') window.leaderboardManager.unlockAchievement('overmind_annihilator');
       }
+
+      // Boss Rare Equipment Module Drops (Armor, Reactor, Weapon)
+      if (window.equipmentManager) {
+        const droppedIds = window.equipmentManager.rollBossLoot(enemy.bossId);
+        droppedIds.forEach((itemId, idx) => {
+          const spreadAngle = (Math.PI * 2 / droppedIds.length) * idx;
+          const dist = 35 + Math.random() * 25;
+          this.pickups.push({
+            x: enemy.x + Math.cos(spreadAngle) * dist,
+            y: enemy.y + Math.sin(spreadAngle) * dist,
+            type: 'equipment',
+            itemId: itemId,
+            pulse: Math.random() * Math.PI * 2,
+            radius: 20
+          });
+        });
+      }
     }
 
     // Rich Achievements & Events Metrics Dispatcher
@@ -2449,6 +2514,17 @@ class NeonOverdrive {
     if (window.devSandbox && window.devSandbox.isGodMode) return;
     if (p.invulnerableTimer > 0 || p.isDashing || p.isOverdrive) return;
 
+    // Equipment Phase Dodge Chance
+    if (p.equipmentEffects && p.equipmentEffects.dodgeChance && Math.random() < p.equipmentEffects.dodgeChance) {
+      this.renderer.particles.spawnBurst(p.x, p.y, 14, '#00e5ff', 240, 0.35);
+      return;
+    }
+
+    // Equipment Damage Reduction
+    if (p.equipmentDamageReduction > 0) {
+      amount = Math.max(1, amount * (1 - p.equipmentDamageReduction));
+    }
+
     if (p.shieldCount > 0) {
       p.shieldCount--;
       p.invulnerableTimer = 0.6;
@@ -2461,6 +2537,18 @@ class NeonOverdrive {
     p.hp -= amount;
     p.flashTimer = 0.12;
     p.invulnerableTimer = 0.5;
+
+    // Equipment Thorns & Damage-to-Diamonds
+    if (p.equipmentEffects && p.equipmentEffects.acidThorns) {
+      this.shockwaves.push({
+        x: p.x, y: p.y, radius: 10, maxRadius: 180, speed: 450, color: '#39ff14', damage: p.equipmentEffects.acidThorns, isEnemy: false
+      });
+      this.renderer.particles.spawnBurst(p.x, p.y, 20, '#39ff14', 280, 0.4);
+    }
+    if (p.equipmentEffects && p.equipmentEffects.damageToDiamonds && window.techTreeManager) {
+      const earnedDiamonds = Math.max(1, Math.round(amount * p.equipmentEffects.damageToDiamonds));
+      window.techTreeManager.addCredits(earnedDiamonds);
+    }
 
     // Emergency EMP Jammer Booster Check
     if (p.hasEmpBooster && !p.empBoosterUsed && p.hp > 0 && p.hp <= p.maxHp * 0.3) {
@@ -2543,6 +2631,18 @@ class NeonOverdrive {
             this.detonateScreenEMP();
           } else if (item.type === 'magnet') {
             this.activateMagnetVacuum();
+          } else if (item.type === 'equipment') {
+            if (window.equipmentManager) {
+              window.equipmentManager.addToInventory(item.itemId);
+              window.equipmentManager.showLootNotification(item.itemId);
+            }
+            const cfg = window.EQUIPMENT_DATABASE ? window.EQUIPMENT_DATABASE[item.itemId] : null;
+            const rCfg = (cfg && window.EQUIPMENT_RARITIES) ? window.EQUIPMENT_RARITIES[cfg.rarity] : null;
+            const col = rCfg ? rCfg.color : '#ffaa00';
+            this.renderer.particles.spawnBurst(p.x, p.y, 32, col, 350, 0.7);
+            if (window.soundEngine && window.soundEngine.playLevelUp) {
+              window.soundEngine.playLevelUp();
+            }
           }
 
           this.pickups.splice(i, 1);
@@ -3000,6 +3100,8 @@ class NeonOverdrive {
 
   triggerGameOver() {
     this.state = 'gameover';
+    this.hasActiveRun = false;
+    if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
     if (window.soundEngine) window.soundEngine.stopMusic();
 
     const tc = document.getElementById('touchControls');
@@ -3008,6 +3110,8 @@ class NeonOverdrive {
     if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
       this.missionManager.clearAllAlerts();
     }
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
     document.querySelectorAll('.objective-toast, .achievement-toast').forEach(t => t.remove());
 
     if (navigator.vibrate) {
@@ -3019,6 +3123,8 @@ class NeonOverdrive {
 
   triggerVictory() {
     this.state = 'victory';
+    this.hasActiveRun = false;
+    if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
     if (window.soundEngine) window.soundEngine.playLevelUp();
 
     const tc = document.getElementById('touchControls');
@@ -3027,6 +3133,8 @@ class NeonOverdrive {
     if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
       this.missionManager.clearAllAlerts();
     }
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
     document.querySelectorAll('.objective-toast, .achievement-toast').forEach(t => t.remove());
 
     if (navigator.vibrate) {

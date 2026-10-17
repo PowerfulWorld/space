@@ -425,11 +425,14 @@ class PilotAcademy {
     const modal = document.getElementById('academyTutorialModal');
     if (modal) modal.classList.add('hidden');
 
-    const startMenu = document.getElementById('startMenu');
-    if (startMenu) startMenu.classList.remove('hidden');
-
-    if (this.game.hideTouchControls) {
-      this.game.hideTouchControls();
+    if (this.game && typeof this.game.returnToMainMenu === 'function') {
+      this.game.returnToMainMenu(false);
+    } else {
+      const startMenu = document.getElementById('startMenu');
+      if (startMenu) startMenu.classList.remove('hidden');
+      if (this.game && this.game.hideTouchControls) {
+        this.game.hideTouchControls();
+      }
     }
 
     // Update Pilot badge in menu

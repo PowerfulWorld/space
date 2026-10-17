@@ -24,6 +24,7 @@ const I18N_LOCALES = {
     cyberShop: '🛒 КИБЕР-МАГАЗИН',
     switchModeBtn: '🛠️ РЕЖИМ ПЕСОЧНИЦЫ',
     switchCommercialBtn: '🌐 КОММЕРЧЕСКИЙ РЕЖИМ',
+    resumeCombatSortie: 'ВЕРНУТЬСЯ В БОЙ',
 
     // HUD
     hullIntegrity: 'ПРОЧНОСТЬ КОРПУСА',
@@ -86,6 +87,7 @@ const I18N_LOCALES = {
     cyberShop: '🛒 CYBER STORE',
     switchModeBtn: '🛠️ SWITCH TO CREATOR SANDBOX',
     switchCommercialBtn: '🌐 SWITCH TO COMMERCIAL MODE',
+    resumeCombatSortie: 'RESUME SORTIE',
 
     hullIntegrity: 'HULL INTEGRITY',
     overdrive: 'OVERDRIVE',

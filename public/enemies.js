@@ -2010,16 +2010,24 @@ class WaveManager {
       this.triggerMeteorShower(enemiesArray, player, arenaSize, 5);
     }
 
-    // Boss Timers (Handcrafted escalating boss battles)
-    // Boss 1: 120s (2 min) - Giga-Behemoth Prime (HP: 18,500)
+    // Boss Timers (Handcrafted escalating boss battles matched to active sector)
+    // Primary Sector Boss: 120s (2 min) matched directly to current sector directives!
     if (this.gameTime >= 120 && !this.boss1Spawned) {
       this.boss1Spawned = true;
-      this.spawnBoss(BOSS_CONFIGS.giga_behemoth, enemiesArray, player, arenaSize, waveMultiplier);
+      const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSector])
+        ? SECTORS_CONFIG[this.activeSector]
+        : null;
+      const bossKey = (secCfg && secCfg.bossId) ? secCfg.bossId : 'giga_behemoth';
+      const targetBossCfg = BOSS_CONFIGS[bossKey] || BOSS_CONFIGS.giga_behemoth;
+      this.spawnBoss(targetBossCfg, enemiesArray, player, arenaSize, waveMultiplier);
     }
-    // Boss 2: 210s (3.5 min) - Hive Queen Scylla (HP: 48,000)
+    // Boss 2: 210s (3.5 min) - Hive Queen Scylla / Secondary Boss
     if (this.gameTime >= 210 && !this.bossScyllaSpawned) {
       this.bossScyllaSpawned = true;
-      this.spawnBoss(BOSS_CONFIGS.hive_queen_scylla, enemiesArray, player, arenaSize, waveMultiplier);
+      const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSector]) ? SECTORS_CONFIG[this.activeSector] : null;
+      const primaryBoss = secCfg ? secCfg.bossId : null;
+      const target = (primaryBoss === 'hive_queen_scylla') ? BOSS_CONFIGS.giga_behemoth : BOSS_CONFIGS.hive_queen_scylla;
+      this.spawnBoss(target, enemiesArray, player, arenaSize, waveMultiplier);
     }
     // Boss 3: 300s (5 min) - Chrono Leviathan (HP: 95,000)
     if (this.gameTime >= 300 && !this.boss2Spawned) {

@@ -16,6 +16,8 @@ class SoundEngine {
     this.sfxVolume = 0.75;
     this.isMuted = false;
     this.isPlayingMusic = false;
+    this.audioElementTrack = null;
+    this.mediaElementSource = null;
 
     // Music Sequencer State
     this.tempo = 126; // Synthwave BPM
@@ -201,11 +203,72 @@ class SoundEngine {
   // MUSIC SEQUENCER (Dynamic Synthwave Engine)
   // ==========================================
 
+  playAudioFileTrack(url) {
+    if (!this.audioElementTrack) {
+      this.audioElementTrack = new Audio();
+      this.audioElementTrack.loop = true;
+      this.audioElementTrack.preload = 'auto';
+    }
+    const fullUrl = url.startsWith('http') ? url : (window.location.origin + '/' + url.replace(/^\//, ''));
+    if (!this.audioElementTrack.src || !this.audioElementTrack.src.endsWith(url)) {
+      this.audioElementTrack.src = url;
+    }
+    this.audioElementTrack.volume = this.isMuted ? 0 : Math.max(0, Math.min(1, this.musicVolume));
+
+    // Try routing via Web Audio graph for real-time visualizer and filter integration
+    if (this.ctx && !this.mediaElementSource) {
+      try {
+        this.mediaElementSource = this.ctx.createMediaElementSource(this.audioElementTrack);
+        this.mediaElementSource.connect(this.musicGain);
+        this.audioElementTrack.volume = 1.0;
+      } catch (e) {
+        // Fallback to direct HTML5 audio volume
+      }
+    }
+
+    const p = this.audioElementTrack.play();
+    if (p !== undefined) {
+      p.catch(() => {});
+    }
+  }
+
+  stopAudioFileTrack() {
+    if (this.audioElementTrack) {
+      this.audioElementTrack.pause();
+      this.audioElementTrack.currentTime = 0;
+    }
+  }
+
+  pauseAudioFileTrack() {
+    if (this.audioElementTrack) {
+      this.audioElementTrack.pause();
+    }
+  }
+
+  resumeAudioFileTrack() {
+    if (this.audioElementTrack && this.isPlayingMusic) {
+      this.audioElementTrack.play().catch(() => {});
+    }
+  }
+
   startMusic() {
     this.ensureContext();
     if (!this.ctx) return;
-    if (this.isPlayingMusic && this.timerId) return;
+    if (this.isPlayingMusic && (this.timerId || (this.audioElementTrack && !this.audioElementTrack.paused))) return;
     this.isPlayingMusic = true;
+
+    const trackMode = (window.settingsManager && window.settingsManager.get('musicTrack')) || 'chess_phonk';
+    if (trackMode === 'chess_phonk') {
+      if (this.timerId) {
+        clearTimeout(this.timerId);
+        this.timerId = null;
+      }
+      this.playAudioFileTrack('assets/audio/chess_soundtrack.mp3');
+      return;
+    }
+
+    // Default procedural synthwave sequencer
+    this.stopAudioFileTrack();
     this.step = 0;
     this.bar = 0;
     this.currentChordIdx = 0;
@@ -219,6 +282,7 @@ class SoundEngine {
       clearTimeout(this.timerId);
       this.timerId = null;
     }
+    this.stopAudioFileTrack();
   }
 
   setCombatState(state) {
@@ -229,10 +293,19 @@ class SoundEngine {
       if (this.filterNode && this.ctx) {
         try { this.filterNode.frequency.setTargetAtTime(19000, this.ctx.currentTime, 0.1); } catch (e) {}
       }
+      if (this.audioElementTrack) {
+        try { this.audioElementTrack.playbackRate = 1.04; } catch (_) {}
+      }
     } else if (state === 'overdrive') {
       this.tempo = 142;
+      if (this.audioElementTrack) {
+        try { this.audioElementTrack.playbackRate = 1.08; } catch (_) {}
+      }
     } else {
       this.tempo = 126;
+      if (this.audioElementTrack) {
+        try { this.audioElementTrack.playbackRate = 1.0; } catch (_) {}
+      }
     }
   }
 
@@ -950,6 +1023,12 @@ class SoundEngine {
         this.musicGain.gain.setValueAtTime(targetMusic, this.ctx.currentTime);
       } catch (e) {
         this.musicGain.gain.value = targetMusic;
+      }
+    }
+    if (this.audioElementTrack) {
+      this.audioElementTrack.muted = this.isMuted;
+      if (!this.mediaElementSource) {
+        this.audioElementTrack.volume = this.isMuted ? 0 : this.musicVolume;
       }
     }
     if (this.sfxGain && this.ctx) {

@@ -1,5 +1,6 @@
 // ============================================================================
 // NEON OVERDRIVE // STANDALONE OFFLINE LOCAL ANDROID APK BUILDER
+// Optimized for Samsung Galaxy S21 FE (120Hz AMOLED 2X, Punch-hole cutout, 19.5:9)
 // 100% Local Build using Google Android SDK & OpenJDK. Zero Cloud Uploads.
 // ============================================================================
 
@@ -8,9 +9,72 @@ const path = require('path');
 const { execSync, execFileSync } = require('child_process');
 
 const workspace = path.resolve(__dirname, '..');
-const jdkBin = process.env.JDK_BIN || 'C:\\Program Files\\Android\\openjdk\\jdk-21.0.8\\bin';
-const androidJar = process.env.ANDROID_JAR || 'C:\\Program Files (x86)\\Android\\android-sdk\\platforms\\android-36\\android.jar';
-const buildTools = process.env.BUILD_TOOLS || 'C:\\Users\\a-malakhov\\AppData\\Local\\Android\\Sdk\\build-tools\\36.0.0';
+
+// 0. Locate OpenJDK and Android SDK
+function resolveJavaHome() {
+  const candidates = [
+    process.env.JAVA_HOME,
+    'C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.20.101-hotspot',
+    'C:\\Program Files\\Android\\openjdk\\jdk-21.0.8',
+    'C:\\Program Files\\Java\\jdk-17',
+    'C:\\Program Files\\Java\\jdk-21'
+  ].filter(Boolean);
+
+  for (const c of candidates) {
+    if (fs.existsSync(path.join(c, 'bin', 'javac.exe'))) {
+      return c;
+    }
+  }
+  return 'C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.20.101-hotspot';
+}
+
+function resolveAndroidSdk() {
+  const candidates = [
+    process.env.ANDROID_HOME,
+    process.env.ANDROID_SDK_ROOT,
+    path.join(process.env.LOCALAPPDATA || 'C:\\Users\\tsaur\\AppData\\Local', 'Android', 'Sdk'),
+    'C:\\Program Files (x86)\\Android\\android-sdk'
+  ].filter(Boolean);
+
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      return c;
+    }
+  }
+  return path.join(process.env.LOCALAPPDATA || 'C:\\Users\\tsaur\\AppData\\Local', 'Android', 'Sdk');
+}
+
+const javaHome = resolveJavaHome();
+const jdkBin = path.join(javaHome, 'bin');
+const sdkRoot = resolveAndroidSdk();
+
+// Find latest android.jar
+let androidJar = path.join(sdkRoot, 'platforms', 'android-36', 'android.jar');
+if (!fs.existsSync(androidJar)) {
+  const platformsDir = path.join(sdkRoot, 'platforms');
+  if (fs.existsSync(platformsDir)) {
+    const plats = fs.readdirSync(platformsDir).sort().reverse();
+    for (const p of plats) {
+      const candidate = path.join(platformsDir, p, 'android.jar');
+      if (fs.existsSync(candidate)) {
+        androidJar = candidate;
+        break;
+      }
+    }
+  }
+}
+
+// Find latest build tools
+let buildTools = path.join(sdkRoot, 'build-tools', '36.0.0');
+if (!fs.existsSync(buildTools)) {
+  const btDir = path.join(sdkRoot, 'build-tools');
+  if (fs.existsSync(btDir)) {
+    const bts = fs.readdirSync(btDir).sort().reverse();
+    if (bts.length > 0) {
+      buildTools = path.join(btDir, bts[0]);
+    }
+  }
+}
 
 const javac = path.join(jdkBin, 'javac.exe');
 const jarTool = path.join(jdkBin, 'jar.exe');
@@ -22,9 +86,14 @@ const apksigner = path.join(buildTools, 'apksigner.bat');
 
 const buildDir = path.join(workspace, 'build', 'apk');
 const outputApk = path.join(workspace, 'neon-overdrive.apk');
+const publicApk = path.join(workspace, 'public', 'neon-overdrive.apk');
 
 console.log('==========================================================');
 console.log('🚀 BUILDING NEON OVERDRIVE STANDALONE ANDROID APK (LOCAL)');
+console.log('📱 Target Device: Samsung Galaxy S21 FE (120Hz, AMOLED 2X, 19.5:9)');
+console.log(`☕ Java Home:    ${javaHome}`);
+console.log(`🤖 Android SDK:  ${sdkRoot}`);
+console.log(`📦 Build Tools:  ${buildTools}`);
 console.log('==========================================================');
 
 // 1. Clean & prepare directory structure
@@ -49,12 +118,12 @@ if (fs.existsSync(iconSrc)) {
   fs.copyFileSync(iconSrc, path.join(buildDir, 'res', 'mipmap-xxhdpi', 'ic_launcher.png'));
 }
 
-// 2. Write AndroidManifest.xml
+// 2. Write AndroidManifest.xml (with Samsung Galaxy 19.5:9 aspect ratio and hardware acceleration)
 const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.antigravity.neonoverdrive"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="2.0.88">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
 
@@ -66,10 +135,15 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:hardwareAccelerated="true"
+        android:resizeableActivity="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        
+        <!-- Support up to 21:9 ultra-wide displays (Samsung Galaxy S21 FE 19.5:9) -->
+        <meta-data android:name="android.max_aspect" android:value="2.4" />
+
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:screenOrientation="sensorLandscape"
             android:exported="true">
             <intent-filter>
@@ -88,12 +162,14 @@ const strings = `<?xml version="1.0" encoding="utf-8"?>
 </resources>`;
 fs.writeFileSync(path.join(buildDir, 'res', 'values', 'strings.xml'), strings, 'utf8');
 
-// 4. Write MainActivity.java
+// 4. Write MainActivity.java (Optimized for Samsung Galaxy S21 FE: 120Hz display, Cutout handling, Hardware WebView)
 const javaSource = `package com.antigravity.neonoverdrive;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -114,9 +190,39 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
 
+        // Samsung Galaxy S21 FE Display Cutout: extend canvas edge-to-edge past punch-hole camera
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+
+        // Samsung Galaxy S21 FE: Request highest refresh rate (120Hz Dynamic AMOLED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                Display display = getDisplay();
+                if (display != null) {
+                    Display.Mode[] modes = display.getSupportedModes();
+                    Display.Mode bestMode = null;
+                    for (Display.Mode m : modes) {
+                        if (bestMode == null || m.getRefreshRate() > bestMode.getRefreshRate()) {
+                            bestMode = m;
+                        }
+                    }
+                    if (bestMode != null && bestMode.getRefreshRate() >= 115.0f) {
+                        WindowManager.LayoutParams lp = getWindow().getAttributes();
+                        lp.preferredDisplayModeId = bestMode.getModeId();
+                        getWindow().setAttributes(lp);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
         hideSystemUI();
 
+        // Hardware-accelerated WebView for fluid 120 FPS WebGL / 2D Canvas
         mWebView = new WebView(this);
+        mWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setContentView(mWebView);
 
         WebSettings settings = mWebView.getSettings();
@@ -126,6 +232,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         mWebView.setWebViewClient(new WebViewClient());
         mWebView.loadUrl("file:///android_asset/index.html");
@@ -215,7 +322,7 @@ execFileSync(aapt2, [
 ], { stdio: 'inherit' });
 
 // 7. Compile Java to Bytecode
-console.log('☕ [3/6] Compiling Java Activity with OpenJDK 21...');
+console.log('☕ [3/6] Compiling Java Activity with OpenJDK...');
 const javaFiles = [
   path.join(buildDir, 'src', 'com', 'antigravity', 'neonoverdrive', 'MainActivity.java'),
   path.join(buildDir, 'gen', 'com', 'antigravity', 'neonoverdrive', 'R.java')
@@ -232,7 +339,7 @@ const classDir = path.join(buildDir, 'obj', 'com', 'antigravity', 'neonoverdrive
 const classFiles = fs.readdirSync(classDir).filter(f => f.endsWith('.class')).map(f => path.join(classDir, f));
 
 execSync(`"${d8}" --lib "${androidJar}" --output "${path.join(buildDir, 'bin')}" ${classFiles.map(f => `"${f}"`).join(' ')}`, {
-  env: { ...process.env, JAVA_HOME: 'C:\\Program Files\\Android\\openjdk\\jdk-21.0.8' },
+  env: { ...process.env, JAVA_HOME: javaHome },
   stdio: 'inherit'
 });
 
@@ -269,9 +376,12 @@ if (!fs.existsSync(keystore)) {
 }
 
 execSync(`"${apksigner}" sign --ks "${keystore}" --ks-pass pass:android --out "${outputApk}" "${path.join(buildDir, 'bin', 'aligned.apk')}"`, {
-  env: { ...process.env, JAVA_HOME: 'C:\\Program Files\\Android\\openjdk\\jdk-21.0.8' },
+  env: { ...process.env, JAVA_HOME: javaHome },
   stdio: 'inherit'
 });
+
+// Also copy to public/neon-overdrive.apk for in-browser download
+fs.copyFileSync(outputApk, publicApk);
 
 if (fs.existsSync(outputApk)) {
   const stat = fs.statSync(outputApk);
@@ -279,8 +389,9 @@ if (fs.existsSync(outputApk)) {
   console.log('==========================================================');
   console.log(`✅ STANDALONE APK CREATED SUCCESSFULLY:`);
   console.log(`   Location: ${outputApk}`);
+  console.log(`   Web Path: ${publicApk}`);
   console.log(`   Size:     ${mb} MB`);
-  console.log(`   Security: 100% Local. Zero third-party cloud uploads.`);
+  console.log(`   Target:   Samsung Galaxy S21 FE (120Hz + Full Cutout Ready)`);
   console.log('==========================================================');
 } else {
   console.error('❌ Failed to produce APK.');
