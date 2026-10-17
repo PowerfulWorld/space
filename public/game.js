@@ -274,11 +274,20 @@ class NeonOverdrive {
         }
       }
 
-      if (e.code === 'Space') {
-        this.triggerPlayerDash();
-      }
-      if (e.code === 'KeyE' || e.code === 'KeyF') {
-        this.triggerOverdrive();
+      if (window.controlsManager) {
+        if (window.controlsManager.bindings.dash && window.controlsManager.bindings.dash.keys.includes(e.code)) {
+          this.triggerPlayerDash();
+        }
+        if (window.controlsManager.bindings.overdrive && window.controlsManager.bindings.overdrive.keys.includes(e.code)) {
+          this.triggerOverdrive();
+        }
+      } else {
+        if (e.code === 'Space') {
+          this.triggerPlayerDash();
+        }
+        if (e.code === 'KeyE' || e.code === 'KeyF') {
+          this.triggerOverdrive();
+        }
       }
     });
 
@@ -295,7 +304,9 @@ class NeonOverdrive {
       if (e.button === 0) this.mouse.isDown = true;
       if (e.button === 2) {
         e.preventDefault();
-        this.triggerPlayerDash();
+        if (!window.controlsManager || (window.controlsManager.bindings.dash && window.controlsManager.bindings.dash.mouseButtons.includes(2))) {
+          this.triggerPlayerDash();
+        }
       }
     });
 
@@ -1124,30 +1135,42 @@ class NeonOverdrive {
       }
     }
 
-    if (!p.isDashing) {
-      let mx = 0;
-      let my = 0;
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) my -= 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) my += 1;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
+    if (window.controlsManager) {
+      window.controlsManager.updateGameInput(this, dt);
+    } else {
+      if (!p.isDashing) {
+        let mx = 0;
+        let my = 0;
+        if (this.keys['KeyW'] || this.keys['ArrowUp']) my -= 1;
+        if (this.keys['KeyS'] || this.keys['ArrowDown']) my += 1;
+        if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
+        if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
 
-      // Virtual Touch Joystick input
-      if (this.touchJoystick && this.touchJoystick.active) {
-        mx += this.touchJoystick.dx;
-        my += this.touchJoystick.dy;
+        if (this.touchJoystick && this.touchJoystick.active) {
+          mx += this.touchJoystick.dx;
+          my += this.touchJoystick.dy;
+        }
+
+        const len = Math.hypot(mx, my);
+        if (len > 0) {
+          const factor = (this.touchJoystick && this.touchJoystick.active) ? Math.min(1, len) : 1;
+          p.vx = (mx / len) * p.speed * factor;
+          p.vy = (my / len) * p.speed * factor;
+        } else {
+          p.vx *= Math.pow(0.001, dt);
+          p.vy *= Math.pow(0.001, dt);
+        }
       }
 
-      const len = Math.hypot(mx, my);
-      if (len > 0) {
-        const factor = (this.touchJoystick && this.touchJoystick.active && !this.keys['KeyW'] && !this.keys['KeyS'] && !this.keys['KeyA'] && !this.keys['KeyD'])
-          ? Math.min(1, len)
-          : 1;
-        p.vx = (mx / len) * p.speed * factor;
-        p.vy = (my / len) * p.speed * factor;
+      if (this.autoAim) {
+        const nearest = this.getNearestEnemy(p.x, p.y, 650);
+        if (nearest) {
+          p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+        } else if (Math.hypot(p.vx, p.vy) > 10) {
+          p.angle = Math.atan2(p.vy, p.vx);
+        }
       } else {
-        p.vx *= Math.pow(0.001, dt);
-        p.vy *= Math.pow(0.001, dt);
+        p.angle = Math.atan2(this.mouse.worldY - p.y, this.mouse.worldX - p.x);
       }
     }
 
@@ -1162,8 +1185,6 @@ class NeonOverdrive {
     const leechSlow = Math.max(0.35, 1.0 - attachedLeeches * 0.14);
     p.vx *= leechSlow;
     p.vy *= leechSlow;
-
-    this.updateGamepadInput();
 
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -1187,17 +1208,6 @@ class NeonOverdrive {
 
     p.x = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.x));
     p.y = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.y));
-
-    if (this.autoAim) {
-      const nearest = this.getNearestEnemy(p.x, p.y, 650);
-      if (nearest) {
-        p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-      } else if (Math.hypot(p.vx, p.vy) > 10) {
-        p.angle = Math.atan2(p.vy, p.vx);
-      }
-    } else {
-      p.angle = Math.atan2(this.mouse.worldY - p.y, this.mouse.worldX - p.x);
-    }
   }
 
   // ==========================================
@@ -2123,7 +2133,9 @@ class NeonOverdrive {
     this.damageFreeMilestones = { 20: false, 40: false, 60: false, 90: false, 120: false };
 
     // Haptic vibration on player hit
-    if (navigator.vibrate) {
+    if (window.controlsManager) {
+      window.controlsManager.triggerHapticRumble(180, 0.5, 0.8);
+    } else if (navigator.vibrate) {
       try { navigator.vibrate([40, 30, 40]); } catch (e) {}
     }
 

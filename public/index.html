@@ -569,6 +569,10 @@
               <option value="pc">Без уменьшения • ПК (1.0x)</option>
             </select>
           </div>
+          <div class="setting-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0, 240, 255, 0.2);">
+            <span>Xbox геймпад и клавиши</span>
+            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 НАСТРОЙКА КНОПОК</button>
+          </div>
         </div>
       </div>
 
@@ -623,6 +627,7 @@
         <button class="start-btn" id="btnResume" style="padding: 12px 36px; font-size: 16px;">RESUME</button>
         <button class="secondary-btn" id="btnRestart">RESTART RUN</button>
         <button class="secondary-btn" id="btnPauseSettings">SETTINGS</button>
+        <button class="secondary-btn" id="btnPauseControls">🎮 CONTROLS</button>
         <button class="secondary-btn" id="btnPauseAccount">ACCOUNT</button>
       </div>
     </div>
@@ -875,6 +880,62 @@
     </div>
   </div>
 
+  <!-- Controls & Keybindings / Xbox Gamepad Modal -->
+  <div id="controlsModal" class="modal-overlay hidden">
+    <div class="modal-content controls-config-modal" style="max-width: 820px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseControlsTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 28px;">🎮 НАСТРОЙКА УПРАВЛЕНИЯ</h2>
+      <div class="game-subtitle">XBOX GAMEPAD & KEYBOARD CUSTOMIZATION</div>
+
+      <!-- Gamepad Connection Badge -->
+      <div id="gamepadConnectionBadge" class="gamepad-badge disconnected">
+        ⚪ ГЕЙМПАД НЕ ОБНАРУЖЕН (ПОДКЛЮЧИТЕ XBOX ЧЕРЕЗ USB / BLUETOOTH)
+      </div>
+
+      <!-- Rebind In-Progress Banner -->
+      <div id="controlsRebindNotice" class="controls-rebind-banner hidden"></div>
+
+      <!-- Visual Xbox Layout Helper -->
+      <div class="controller-visual-guide">
+        <div class="guide-item">🕹️ <strong>Левый стик / D-Pad:</strong> Перемещение корабля 360°</div>
+        <div class="guide-item">🎯 <strong>Правый стик:</strong> Прицеливание 360° (Twin-Stick)</div>
+        <div class="guide-item">⚡ <strong>Кнопка A / LB / RT:</strong> Гипер-Рывок (Dash)</div>
+        <div class="guide-item">🔥 <strong>Кнопка X / Y / RB / LT:</strong> Overdrive протокол</div>
+        <div class="guide-item">⏸️ <strong>Кнопка Start (☰):</strong> Пауза / Меню</div>
+        <div class="guide-item">🃏 <strong>Кнопки A, X, Y:</strong> Выбор карт улучшений при Level Up</div>
+      </div>
+
+      <!-- Controller Settings: Vibration & Deadzone -->
+      <div class="controller-settings-row">
+        <div class="setting-item">
+          <label for="optGamepadVibration">📳 Виброотклик геймпада (Haptic Rumble):</label>
+          <input type="checkbox" id="optGamepadVibration" checked>
+        </div>
+        <div class="setting-item">
+          <label for="optGamepadDeadzone">🎯 Мертвая зона стика:</label>
+          <input type="range" id="optGamepadDeadzone" min="0.05" max="0.35" step="0.01" value="0.16">
+          <span id="optGamepadDeadzoneVal" style="font-family: 'Orbitron'; color: var(--neon-cyan); font-weight: bold; min-width: 38px;">16%</span>
+        </div>
+        <button class="secondary-btn" id="btnTestVibration" style="padding: 5px 12px; font-size: 11px;">📳 ТЕСТ ВИБРАЦИИ</button>
+      </div>
+
+      <div style="font-size: 12px; color: rgba(255, 255, 255, 0.6); margin: 10px 0 6px 0; text-align: left;">
+        💡 <em>Нажмите на кнопку действия ниже, чтобы переназначить клавишу клавиатуры или кнопку геймпада Xbox.</em>
+      </div>
+
+      <!-- Action Mapping List Generated Dynamically -->
+      <div class="controls-mapping-list" id="controlsMappingList">
+        <!-- Rendered by controls.js -->
+      </div>
+
+      <!-- Modal Footer Action Buttons -->
+      <div class="menu-options" style="margin-top: 15px;">
+        <button class="secondary-btn" id="btnResetControls" style="border-color: #ff3366; color: #ff3366;">СБРОС ПО УМОЛЧАНИЮ</button>
+        <button class="start-btn" id="btnCloseControls" style="padding: 10px 32px; font-size: 14px;">СОХРАНИТЬ И ЗАКРЫТЬ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Game Scripts in Strict Load Order -->
   <script src="i18n.js?v=20261017_fixes_v15"></script>
   <script src="techtree.js?v=20261017_fixes_v15"></script>
@@ -892,6 +953,7 @@
   <script src="tutorial.js?v=20261017_fix_syntax_v20"></script>
   <script src="bot-assistant.js?v=20261017_fix_syntax_v20"></script>
   <script src="achievements.js?v=20261017_fix_syntax_v20"></script>
+  <script src="controls.js?v=20261017_controls_v21"></script>
   <script src="splash.js?v=20261017_fix_syntax_v20"></script>
   <script src="game.js?v=20261017_fix_syntax_v20"></script>
 
@@ -1432,6 +1494,27 @@
 
     const btnCloseSettings = document.getElementById('btnCloseSettings');
     if (btnCloseSettings) btnCloseSettings.addEventListener('click', () => closeSettingsModal());
+
+    const btnOpenControlsFromSettings = document.getElementById('btnOpenControlsFromSettings');
+    if (btnOpenControlsFromSettings) {
+      btnOpenControlsFromSettings.addEventListener('click', () => {
+        closeSettingsModal();
+        if (window.controlsManager) {
+          window.controlsManager.openModal(settingsOpenedFromPause);
+        }
+      });
+    }
+
+    const btnPauseControls = document.getElementById('btnPauseControls');
+    if (btnPauseControls) {
+      btnPauseControls.addEventListener('click', () => {
+        const pm = document.getElementById('pauseMenu');
+        if (pm) pm.classList.add('hidden');
+        if (window.controlsManager) {
+          window.controlsManager.openModal(true);
+        }
+      });
+    }
 
     const btnResetSettings = document.getElementById('btnResetSettings');
     if (btnResetSettings) {

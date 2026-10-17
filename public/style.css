@@ -4870,5 +4870,244 @@ body, html {
   margin-top: 4px;
 }
 
+/* ==========================================================================
+   XBOX CONTROLLER & CONTROLS REMAPPING MODAL STYLES
+   ========================================================================== */
+
+.gamepad-badge {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.3s ease;
+}
+
+.gamepad-badge.connected {
+  background: rgba(0, 255, 170, 0.15);
+  border: 1px solid #00ffaa;
+  color: #00ffaa;
+  box-shadow: 0 0 15px rgba(0, 255, 170, 0.4);
+}
+
+.gamepad-badge.disconnected {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.controls-rebind-banner {
+  margin-bottom: 14px;
+}
+
+.rebind-active-alert {
+  background: linear-gradient(90deg, rgba(255, 230, 0, 0.2), rgba(0, 243, 255, 0.15));
+  border: 1px solid #ffe600;
+  border-radius: 8px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  color: #ffe600;
+  box-shadow: 0 0 20px rgba(255, 230, 0, 0.4);
+  animation: pulseRebind 1.2s infinite alternate;
+}
+
+@keyframes pulseRebind {
+  0% { box-shadow: 0 0 12px rgba(255, 230, 0, 0.3); }
+  100% { box-shadow: 0 0 24px rgba(255, 230, 0, 0.8); }
+}
+
+.rebind-active-alert .pulsing-dot {
+  color: #ffe600;
+  animation: blink 0.6s infinite alternate;
+}
+
+.cancel-rebind-btn {
+  background: rgba(255, 0, 85, 0.25);
+  border: 1px solid #ff0055;
+  color: #fff;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cancel-rebind-btn:hover {
+  background: #ff0055;
+}
+
+.controls-mapping-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding-right: 6px;
+  margin-bottom: 14px;
+}
+
+.control-mapping-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  align-items: center;
+  background: rgba(14, 23, 42, 0.7);
+  border: 1px solid rgba(0, 243, 255, 0.18);
+  border-radius: 8px;
+  padding: 8px 14px;
+  gap: 10px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.control-mapping-row:hover {
+  background: rgba(20, 35, 65, 0.85);
+  border-color: rgba(0, 243, 255, 0.5);
+}
+
+.control-action-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.control-action-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.control-action-id {
+  font-family: 'Roboto', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: rgba(0, 243, 255, 0.7);
+}
+
+.control-device-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.device-tag {
+  font-size: 9px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.key-binding-chip, .pad-binding-chip {
+  background: rgba(0, 243, 255, 0.08);
+  border: 1px solid rgba(0, 243, 255, 0.35);
+  border-radius: 6px;
+  color: var(--neon-cyan);
+  padding: 6px 10px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pad-binding-chip {
+  background: rgba(255, 230, 0, 0.08);
+  border-color: rgba(255, 230, 0, 0.35);
+  color: #ffe600;
+}
+
+.key-binding-chip:hover {
+  background: rgba(0, 243, 255, 0.25);
+  border-color: #00f3ff;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.5);
+  transform: translateY(-1px);
+}
+
+.pad-binding-chip:hover {
+  background: rgba(255, 230, 0, 0.25);
+  border-color: #ffe600;
+  box-shadow: 0 0 12px rgba(255, 230, 0, 0.5);
+  transform: translateY(-1px);
+}
+
+.controller-visual-guide {
+  background: rgba(5, 12, 28, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.guide-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--neon-cyan);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+
+.guide-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 12px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.guide-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-chip .chip-key {
+  color: #ffe600;
+  font-weight: 700;
+}
+
+.controller-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(10, 20, 38, 0.6);
+  border: 1px solid rgba(0, 243, 255, 0.15);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.setting-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.deadzone-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+
 
 
