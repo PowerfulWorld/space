@@ -187,6 +187,363 @@ const SHIPS_CONFIG = {
       }
       game.renderer.particles.spawnBurst(player.x, player.y, 22, trailCol, 280, 0.5);
     }
+  },
+  nova_valkyrie: {
+    id: 'nova_valkyrie',
+    name: 'Nova Valkyrie',
+    class: 'HEAVY ASSAULT',
+    color: '#ff1a53',
+    secondaryColor: '#ffffff',
+    accentColor: '#ffea00',
+    image: 'assets/ship_nova_valkyrie.jpg',
+    desc: 'High-firepower assault gunship equipped with twin rotating plasma coils and swept wings.',
+    startingWeapon: 'plasma_orbs',
+    padId: 'PAD 05',
+    radius: 20,
+    stats: {
+      speed: 305,
+      maxHp: 120,
+      hpRegen: 1.0,
+      critChance: 0.16,
+      critMult: 1.8,
+      dashCharges: 2,
+      dashCooldown: 2.4,
+      pickupRadius: 140,
+      damageMult: 1.12,
+      cooldownMult: 0.95
+    },
+    traitName: 'Supernova Flare Swarm',
+    traitDesc: 'Dash releases 8 thermal plasma seeker flares that track nearby hostiles and detonate in burning AOE bursts.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff1a53';
+      game.renderer.camera.addTrauma(0.2);
+      game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 300, 0.5);
+      
+      // Launch 8 seeking flares radiating in 360 degrees
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI * 2) / 8;
+        const fx = player.x + Math.cos(angle) * 20;
+        const fy = player.y + Math.sin(angle) * 20;
+        const fvx = Math.cos(angle) * 380;
+        const fvy = Math.sin(angle) * 380;
+        
+        game.shockwaves.push({
+          x: fx,
+          y: fy,
+          radius: 8,
+          maxRadius: 110,
+          speed: 340,
+          color: trailCol,
+          damage: 85,
+          isEnemy: false
+        });
+        
+        // Damage nearby enemies within blast
+        setTimeout(() => {
+          if (!game || !game.enemies) return;
+          for (let e of game.enemies) {
+            if (Math.hypot(e.x - (fx + fvx * 0.25), e.y - (fy + fvy * 0.25)) < 120 + e.radius) {
+              game.damageEnemy(e, 95, true, 'supernova');
+              game.renderer.particles.spawnBurst(e.x, e.y, 8, '#ffea00', 180, 0.35);
+            }
+          }
+        }, 120);
+      }
+      if (window.soundEngine && window.soundEngine.playOverdrive) {
+        window.soundEngine.playOverdrive();
+      }
+    }
+  },
+
+  aurora_spectre: {
+    id: 'aurora_spectre',
+    name: 'Aurora Spectre',
+    class: 'CRYO FRIGATE',
+    color: '#4df0ff',
+    secondaryColor: '#b388ff',
+    accentColor: '#ffffff',
+    image: 'assets/ship_aurora_spectre.jpg',
+    desc: 'Deep-space crystalline recon vessel equipped with sub-zero cryo radiators and glacial shielding.',
+    startingWeapon: 'cryo_mines',
+    padId: 'PAD 06',
+    radius: 18,
+    stats: {
+      speed: 310,
+      maxHp: 95,
+      hpRegen: 0.7,
+      critChance: 0.15,
+      critMult: 1.7,
+      dashCharges: 1,
+      dashCooldown: 2.0,
+      pickupRadius: 150,
+      damageMult: 1.08,
+      cooldownMult: 1.10
+    },
+    traitName: 'Absolute Glacial Frost Nova',
+    traitDesc: 'Dash emits an instant 260px Frost Nova freezing all hostiles solid for 3.5s and inflicting 120 shatter damage.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#4df0ff';
+      game.renderer.camera.addTrauma(0.22);
+      
+      game.shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 12,
+        maxRadius: 260,
+        speed: 460,
+        color: trailCol,
+        damage: 120,
+        isEnemy: false
+      });
+      game.renderer.particles.spawnBurst(player.x, player.y, 35, '#ffffff', 320, 0.6);
+      
+      // Freeze all enemies in 260px radius
+      for (let e of game.enemies) {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < 260 + e.radius) {
+          game.damageEnemy(e, 120, false, 'frost_nova');
+          e.speed = 0;
+          e.isFrozen = true;
+          setTimeout(() => {
+            if (e && e.hp > 0) {
+              e.speed = e.baseSpeed;
+              e.isFrozen = false;
+            }
+          }, 3500);
+        }
+      }
+      if (window.soundEngine && window.soundEngine.playCryoFreeze) {
+        window.soundEngine.playCryoFreeze();
+      }
+    }
+  },
+
+  hyperion_behemoth: {
+    id: 'hyperion_behemoth',
+    name: 'Hyperion Behemoth',
+    class: 'SIEGE CARRIER',
+    color: '#ff6b00',
+    secondaryColor: '#1c1f2b',
+    accentColor: '#ffaa00',
+    image: 'assets/ship_hyperion_behemoth.jpg',
+    desc: 'Colossal armored fortress-carrier with catamaran hulls and automated kinetic hunter-drone bays.',
+    startingWeapon: 'void_missiles',
+    padId: 'PAD 07',
+    radius: 28,
+    stats: {
+      speed: 245,
+      maxHp: 220,
+      hpRegen: 2.2,
+      critChance: 0.08,
+      critMult: 1.5,
+      dashCharges: 1,
+      dashCooldown: 3.4,
+      pickupRadius: 160,
+      damageMult: 1.25,
+      cooldownMult: 0.90
+    },
+    traitName: 'Hyperion Drone Swarm',
+    traitDesc: '+120% Max HP. Dash deploys 6 autonomous hunter-drones that seek out and shred nearest enemies for 160 damage.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff6b00';
+      game.renderer.camera.addTrauma(0.35);
+      game.renderer.particles.spawnBurst(player.x, player.y, 40, trailCol, 360, 0.65);
+      
+      // Deploy 6 hunter drone shock pulses seeking closest enemies
+      const sortedEnemies = [...game.enemies].sort((a, b) => 
+        Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)
+      ).slice(0, 6);
+      
+      sortedEnemies.forEach((target, idx) => {
+        setTimeout(() => {
+          if (!target || target.hp <= 0) return;
+          game.shockwaves.push({
+            x: target.x,
+            y: target.y,
+            radius: 8,
+            maxRadius: 90,
+            speed: 380,
+            color: '#ff9900',
+            damage: 160,
+            isEnemy: false
+          });
+          game.damageEnemy(target, 160, true, 'drone_swarm');
+          game.renderer.particles.spawnBurst(target.x, target.y, 16, '#ffaa00', 250, 0.4);
+          if (window.soundEngine && window.soundEngine.playMissileLaunch) {
+            window.soundEngine.playMissileLaunch();
+          }
+        }, idx * 110);
+      });
+    }
+  },
+
+  shadow_reaper: {
+    id: 'shadow_reaper',
+    name: 'Shadow Reaper',
+    class: 'VOID ASSASSIN',
+    color: '#9d00ff',
+    secondaryColor: '#0d021f',
+    accentColor: '#ff007f',
+    image: 'assets/ship_shadow_reaper.jpg',
+    desc: 'Supersonic needle stealth craft with dual forward monomolecular scythe blades.',
+    startingWeapon: 'neon_blade',
+    padId: 'PAD 08',
+    radius: 15,
+    stats: {
+      speed: 345,
+      maxHp: 85,
+      hpRegen: 0.4,
+      critChance: 0.28,
+      critMult: 2.6,
+      dashCharges: 2,
+      dashCooldown: 1.8,
+      pickupRadius: 125,
+      damageMult: 1.20,
+      cooldownMult: 1.15
+    },
+    traitName: 'Shadow Decapitation',
+    traitDesc: 'Supersonic speed & 2.6x Crits. Dash slices through enemies, executing non-bosses under 25% HP and dealing 220 damage.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#9d00ff';
+      game.renderer.camera.addTrauma(0.24);
+      game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 380, 0.5);
+      
+      // Calculate dash trajectory line
+      const dashAngle = player.angle || 0;
+      const reach = 220;
+      const endX = player.x + Math.cos(dashAngle) * reach;
+      const endY = player.y + Math.sin(dashAngle) * reach;
+      
+      for (let e of game.enemies) {
+        // Distance to dash segment
+        const d = Math.hypot(e.x - (player.x + endX)/2, e.y - (player.y + endY)/2);
+        if (d < 110 + e.radius) {
+          const isExec = !e.isBoss && (e.hp / e.maxHp <= 0.28);
+          const dmg = isExec ? e.hp + 500 : 220;
+          game.damageEnemy(e, dmg, true, 'void_slice');
+          game.renderer.particles.spawnBurst(e.x, e.y, isExec ? 28 : 12, '#ff007f', 320, 0.45);
+        }
+      }
+      if (window.soundEngine && window.soundEngine.playBladeSlice) {
+        window.soundEngine.playBladeSlice();
+      }
+    }
+  },
+
+  tempest_stormbringer: {
+    id: 'tempest_stormbringer',
+    name: 'Tempest Stormbringer',
+    class: 'ION CORVETTE',
+    color: '#ffe600',
+    secondaryColor: '#0077ff',
+    accentColor: '#ffffff',
+    image: 'assets/ship_tempest_stormbringer.jpg',
+    desc: 'High-voltage strike corvette featuring twin magnetic rail nacelles storing kinetic static charge.',
+    startingWeapon: 'tesla_arc',
+    padId: 'PAD 09',
+    radius: 19,
+    stats: {
+      speed: 320,
+      maxHp: 110,
+      hpRegen: 0.9,
+      critChance: 0.18,
+      critMult: 1.9,
+      dashCharges: 2,
+      dashCooldown: 2.2,
+      pickupRadius: 145,
+      damageMult: 1.15,
+      cooldownMult: 1.05
+    },
+    traitName: 'Tesla Overload Discharge',
+    traitDesc: 'Dash discharges stored static electricity, chaining lightning bolts across up to 10 targets within 450px for 130 damage.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffe600';
+      game.renderer.camera.addTrauma(0.2);
+      game.renderer.particles.spawnBurst(player.x, player.y, 30, trailCol, 340, 0.5);
+      
+      // Chain up to 10 targets in range
+      const targets = game.enemies.filter(e => Math.hypot(e.x - player.x, e.y - player.y) < 450).slice(0, 10);
+      targets.forEach((t, i) => {
+        game.damageEnemy(t, 130, true, 'static_discharge');
+        game.renderer.particles.spawnBurst(t.x, t.y, 10, '#00e1ff', 220, 0.35);
+        if (i < targets.length - 1) {
+          const next = targets[i + 1];
+          // Arc line flash effect
+          if (game.renderer && game.renderer.particles) {
+            game.renderer.particles.spawnBurst((t.x + next.x)/2, (t.y + next.y)/2, 6, '#ffe600', 160, 0.25);
+          }
+        }
+      });
+      if (window.soundEngine && window.soundEngine.playTeslaArc) {
+        window.soundEngine.playTeslaArc();
+      }
+    }
+  },
+
+  ouroboros_genesis: {
+    id: 'ouroboros_genesis',
+    name: 'Ouroboros Genesis',
+    class: 'GOD-ENGINE',
+    color: '#00ffaa',
+    secondaryColor: '#ffffff',
+    accentColor: '#ffd700',
+    image: 'assets/ship_ouroboros_genesis.jpg',
+    desc: 'Mythic alien archetype vessel with chronite halo rings and self-repairing chronite nanobots.',
+    startingWeapon: 'pulse_blaster',
+    padId: 'PAD 10',
+    radius: 22,
+    stats: {
+      speed: 325,
+      maxHp: 135,
+      hpRegen: 2.5,
+      critChance: 0.20,
+      critMult: 2.0,
+      dashCharges: 2,
+      dashCooldown: 2.0,
+      pickupRadius: 200,
+      damageMult: 1.20,
+      cooldownMult: 1.10
+    },
+    traitName: 'Singularity Nanite Vacuum',
+    traitDesc: 'Passive +2.5 HP/sec nanite repair. Dash creates an emerald gravity well pulling all XP crystals and enemies inward while dealing 150 crush damage.',
+    onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
+      game.renderer.camera.addTrauma(0.3);
+      game.renderer.particles.spawnBurst(player.x, player.y, 40, '#ffd700', 360, 0.6);
+      
+      // Heal player 15 HP
+      player.hp = Math.min(player.maxHp, player.hp + 15);
+      
+      // Vacuum all pickups & crystals towards player
+      if (game.crystals) {
+        for (let c of game.crystals) {
+          if (Math.hypot(c.x - player.x, c.y - player.y) < 550) {
+            c.vx = (player.x - c.x) * 6;
+            c.vy = (player.y - c.y) * 6;
+          }
+        }
+      }
+      
+      // Gravitational crush shockwave
+      game.shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 15,
+        maxRadius: 280,
+        speed: 420,
+        color: trailCol,
+        damage: 150,
+        isEnemy: false
+      });
+      
+      for (let e of game.enemies) {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < 280 + e.radius) {
+          game.damageEnemy(e, 150, true, 'singularity_crush');
+        }
+      }
+      if (window.soundEngine && window.soundEngine.playOverdrive) {
+        window.soundEngine.playOverdrive();
+      }
+    }
   }
 };
 
@@ -405,6 +762,48 @@ const SHIP_SKINS = {
       trailColor: '#fbbf24',
       swatch: '#fbbf24'
     }
+  ],
+  nova_valkyrie: [
+    { id: 'default', name: 'Crimson Valkyrie', nameRu: 'Багровая Валькирия', color: '#ff1a53', secondaryColor: '#ffffff', accentColor: '#ffea00', trailColor: '#ff1a53', swatch: '#ff1a53' },
+    { id: 'solar_flare', name: 'Solar Prominence', nameRu: 'Солнечная Вспышка', color: '#ffaa00', secondaryColor: '#2b0c00', accentColor: '#ffe600', trailColor: '#ffaa00', swatch: '#ffaa00' },
+    { id: 'cyber_neon', name: 'Cyberpunk Violet', nameRu: 'Кибернетический Фиолет', color: '#bd00ff', secondaryColor: '#0a0024', accentColor: '#00f3ff', trailColor: '#bd00ff', swatch: '#bd00ff' },
+    { id: 'pure_apex', name: 'Titanium Angel', nameRu: 'Титановый Ангел', color: '#ffffff', secondaryColor: '#ff1a53', accentColor: '#00f3ff', trailColor: '#ffffff', swatch: '#ffffff' },
+    { id: 'gold_glory', name: 'Valkyrie Sovereign', nameRu: 'Златая Валькирия', color: '#ffd700', secondaryColor: '#422800', accentColor: '#ffffff', trailColor: '#ffd700', swatch: '#ffd700' }
+  ],
+  aurora_spectre: [
+    { id: 'default', name: 'Glacial Aurora', nameRu: 'Ледяная Аврора', color: '#4df0ff', secondaryColor: '#b388ff', accentColor: '#ffffff', trailColor: '#4df0ff', swatch: '#4df0ff' },
+    { id: 'frozen_abyss', name: 'Deep Frost Abyss', nameRu: 'Морозная Бездна', color: '#0077ff', secondaryColor: '#031633', accentColor: '#00ffff', trailColor: '#0077ff', swatch: '#0077ff' },
+    { id: 'plasma_pink', name: 'Neon Rose', nameRu: 'Неоновая Роза', color: '#ff007f', secondaryColor: '#2e0018', accentColor: '#ffffff', trailColor: '#ff007f', swatch: '#ff007f' },
+    { id: 'ghost_matrix', name: 'Phantom Ghost', nameRu: 'Призрачный Фантом', color: '#e2e8f0', secondaryColor: '#1e293b', accentColor: '#38bdf8', trailColor: '#e2e8f0', swatch: '#e2e8f0' },
+    { id: 'arctic_emerald', name: 'Boreal Emerald', nameRu: 'Бореальный Изумруд', color: '#10b981', secondaryColor: '#022c22', accentColor: '#6ee7b7', trailColor: '#10b981', swatch: '#10b981' }
+  ],
+  hyperion_behemoth: [
+    { id: 'default', name: 'Molten Hazard', nameRu: 'Огненный Рубеж', color: '#ff6b00', secondaryColor: '#1c1f2b', accentColor: '#ffaa00', trailColor: '#ff6b00', swatch: '#ff6b00' },
+    { id: 'dread_obsidian', name: 'Obsidian Dread', nameRu: 'Обсидиановый Дред', color: '#64748b', secondaryColor: '#020617', accentColor: '#f97316', trailColor: '#f97316', swatch: '#64748b' },
+    { id: 'toxic_warforge', name: 'Acid Warforge', nameRu: 'Кислотный Ковчег', color: '#22c55e', secondaryColor: '#052e16', accentColor: '#84cc16', trailColor: '#22c55e', swatch: '#22c55e' },
+    { id: 'nuclear_cyan', name: 'Cobalt Fortress', nameRu: 'Кобальтовая Крепость', color: '#0284c7', secondaryColor: '#082f49', accentColor: '#38bdf8', trailColor: '#0284c7', swatch: '#0284c7' },
+    { id: 'gold_behemoth', name: 'Golden Leviathan', nameRu: 'Золотой Левиафан', color: '#eab308', secondaryColor: '#422006', accentColor: '#fef08a', trailColor: '#eab308', swatch: '#eab308' }
+  ],
+  shadow_reaper: [
+    { id: 'default', name: 'Void Scythe', nameRu: 'Жнец Бездны', color: '#9d00ff', secondaryColor: '#0d021f', accentColor: '#ff007f', trailColor: '#9d00ff', swatch: '#9d00ff' },
+    { id: 'blood_reaper', name: 'Crimson Assassin', nameRu: 'Багровый Ассасин', color: '#dc2626', secondaryColor: '#450a0a', accentColor: '#f87171', trailColor: '#dc2626', swatch: '#dc2626' },
+    { id: 'cyber_cyan', name: 'Ghost Cyberblade', nameRu: 'Киберклинок Тени', color: '#06b6d4', secondaryColor: '#083344', accentColor: '#67e8f9', trailColor: '#06b6d4', swatch: '#06b6d4' },
+    { id: 'monochrome', name: 'Stealth Carbon', nameRu: 'Карбоновый Стелс', color: '#f1f5f9', secondaryColor: '#0f172a', accentColor: '#a855f7', trailColor: '#f1f5f9', swatch: '#f1f5f9' },
+    { id: 'royal_phantom', name: 'Crown Shadow', nameRu: 'Королевская Тень', color: '#facc15', secondaryColor: '#1e1b4b', accentColor: '#c084fc', trailColor: '#facc15', swatch: '#facc15' }
+  ],
+  tempest_stormbringer: [
+    { id: 'default', name: 'Static Tempest', nameRu: 'Грозовой Шторм', color: '#ffe600', secondaryColor: '#0077ff', accentColor: '#ffffff', trailColor: '#ffe600', swatch: '#ffe600' },
+    { id: 'thunder_cyan', name: 'Ion Surge', nameRu: 'Ионный Всплеск', color: '#00f3ff', secondaryColor: '#031f47', accentColor: '#fef08a', trailColor: '#00f3ff', swatch: '#00f3ff' },
+    { id: 'overload_red', name: 'Plasma Overload', nameRu: 'Плазменный Разряд', color: '#ef4444', secondaryColor: '#1e1b4b', accentColor: '#facc15', trailColor: '#ef4444', swatch: '#ef4444' },
+    { id: 'volt_violet', name: 'Superconductor', nameRu: 'Сверхпроводник', color: '#c084fc', secondaryColor: '#170529', accentColor: '#67e8f9', trailColor: '#c084fc', swatch: '#c084fc' },
+    { id: 'lightning_white', name: 'Pure Ball Lightning', nameRu: 'Шаровая Молния', color: '#ffffff', secondaryColor: '#0284c7', accentColor: '#fde047', trailColor: '#ffffff', swatch: '#ffffff' }
+  ],
+  ouroboros_genesis: [
+    { id: 'default', name: 'Eternal Chronite', nameRu: 'Вечный Хронит', color: '#00ffaa', secondaryColor: '#ffffff', accentColor: '#ffd700', trailColor: '#00ffaa', swatch: '#00ffaa' },
+    { id: 'solar_genesis', name: 'Solar Genesis', nameRu: 'Солнечный Генезис', color: '#f59e0b', secondaryColor: '#451a03', accentColor: '#fde047', trailColor: '#f59e0b', swatch: '#f59e0b' },
+    { id: 'celestial_white', name: 'Transcendent Light', nameRu: 'Трансцендентный Свет', color: '#f8fafc', secondaryColor: '#00ffaa', accentColor: '#38bdf8', trailColor: '#f8fafc', swatch: '#f8fafc' },
+    { id: 'void_ouroboros', name: 'Singularity Zero', nameRu: 'Сингулярный Ноль', color: '#a855f7', secondaryColor: '#0f051d', accentColor: '#00ffaa', trailColor: '#a855f7', swatch: '#a855f7' },
+    { id: 'emperor_gold', name: 'God-Emperor Core', nameRu: 'Божественный Император', color: '#ffd700', secondaryColor: '#ffffff', accentColor: '#00ffaa', trailColor: '#ffd700', swatch: '#ffd700' }
   ]
 };
 
@@ -493,6 +892,18 @@ class ShipRenderer {
       this.drawPhantomEclipse(ctx, mainColor, secColor, player);
     } else if (shipId === 'chrono_mirage') {
       this.drawChronoMirage(ctx, mainColor, secColor, player);
+    } else if (shipId === 'nova_valkyrie') {
+      this.drawNovaValkyrie(ctx, mainColor, secColor, player);
+    } else if (shipId === 'aurora_spectre') {
+      this.drawAuroraSpectre(ctx, mainColor, secColor, player);
+    } else if (shipId === 'hyperion_behemoth') {
+      this.drawHyperionBehemoth(ctx, mainColor, secColor, player);
+    } else if (shipId === 'shadow_reaper') {
+      this.drawShadowReaper(ctx, mainColor, secColor, player);
+    } else if (shipId === 'tempest_stormbringer') {
+      this.drawTempestStormbringer(ctx, mainColor, secColor, player);
+    } else if (shipId === 'ouroboros_genesis') {
+      this.drawOuroborosGenesis(ctx, mainColor, secColor, player);
     } else {
       this.drawVortexApex(ctx, mainColor, secColor, player);
     }
@@ -964,6 +1375,448 @@ class ShipRenderer {
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  // ==========================================================================
+  // 5. NOVA VALKYRIE (HEAVY ASSAULT)
+  // Forward-swept assault wings, dual plasma cannon pods, crimson strakes
+  // ==========================================================================
+  static drawNovaValkyrie(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 58 : 30) + Math.random() * 8;
+    const t = performance.now() * 0.003;
+
+    // Dual Plasma Thruster Flames
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-18, 0, -18 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.3, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    [-8, 8].forEach(oy => {
+      ctx.beginPath();
+      ctx.moveTo(-18, oy - 4);
+      ctx.lineTo(-18 - flameLen, oy);
+      ctx.lineTo(-18, oy + 4);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Titanium Base Under-Plates
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(32, 0);       // Main prow
+    ctx.lineTo(8, -14);
+    ctx.lineTo(-12, -26);    // Swept forward wingtips
+    ctx.lineTo(-20, -12);
+    ctx.lineTo(-18, 12);
+    ctx.lineTo(-12, 26);
+    ctx.lineTo(8, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // White Primary Swept Wings
+    ctx.fillStyle = secColor;
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(6, -16);
+    ctx.lineTo(-10, -24);
+    ctx.lineTo(-6, -10);
+    ctx.lineTo(-6, 10);
+    ctx.lineTo(-10, 24);
+    ctx.lineTo(6, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crimson Central Fuselage
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.moveTo(34, 0);
+    ctx.lineTo(12, -8);
+    ctx.lineTo(-12, -7);
+    ctx.lineTo(-16, 0);
+    ctx.lineTo(-12, 7);
+    ctx.lineTo(12, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dual Plasma Cannon Pods
+    ctx.fillStyle = '#ffea00';
+    ctx.fillRect(8, -18, 14, 3);
+    ctx.fillRect(8, 15, 14, 3);
+
+    // Cyan Cockpit Visor
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(6, -4);
+    ctx.lineTo(6, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ==========================================================================
+  // 6. AURORA SPECTRE (CRYO FRIGATE)
+  // Geometric diamond crystalline delta hull, frost radiators, sub-zero core
+  // ==========================================================================
+  static drawAuroraSpectre(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 50 : 25) + Math.random() * 6;
+    const t = performance.now() * 0.003;
+
+    // Crystalline Cyan Exhaust
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-16, 0, -16 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.35, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(-16, -6);
+    ctx.lineTo(-16 - flameLen, 0);
+    ctx.lineTo(-16, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Diamond Outer Shell (Lavender & Deep Blue)
+    ctx.fillStyle = '#071626';
+    ctx.beginPath();
+    ctx.moveTo(30, 0);       // Crystal tip
+    ctx.lineTo(2, -22);      // Outer diamond corner
+    ctx.lineTo(-16, -14);
+    ctx.lineTo(-20, 0);
+    ctx.lineTo(-16, 14);
+    ctx.lineTo(2, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Glacial Wing Facets
+    ctx.fillStyle = secColor;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(0, -16);
+    ctx.lineTo(-10, -8);
+    ctx.lineTo(-10, 8);
+    ctx.lineTo(0, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pulsing Sub-Zero Core (Center)
+    ctx.save();
+    const corePulse = 1 + Math.sin(t * 3) * 0.2;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = mainColor;
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ==========================================================================
+  // 7. HYPERION BEHEMOTH (SIEGE CARRIER)
+  // Dual catamaran hulls, hazard stripes, missile launch bays, quad nuclear flames
+  // ==========================================================================
+  static drawHyperionBehemoth(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 60 : 32) + Math.random() * 8;
+
+    // Quad Nuclear Exhausts
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-18, 0, -18 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.3, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    [-14, -6, 6, 14].forEach(oy => {
+      ctx.beginPath();
+      ctx.moveTo(-18, oy - 3);
+      ctx.lineTo(-18 - flameLen * 0.9, oy);
+      ctx.lineTo(-18, oy + 3);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Catamaran Twin Outriggers
+    ctx.fillStyle = secColor; // Dark Titanium
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.5;
+
+    // Left Outrigger
+    ctx.fillRect(-18, -22, 38, 9);
+    ctx.strokeRect(-18, -22, 38, 9);
+
+    // Right Outrigger
+    ctx.fillRect(-18, 13, 38, 9);
+    ctx.strokeRect(-18, 13, 38, 9);
+
+    // Heavy Central Citadel
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(26, 0);
+    ctx.lineTo(14, -13);
+    ctx.lineTo(-18, -13);
+    ctx.lineTo(-18, 13);
+    ctx.lineTo(14, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hazard Stripes on Central Deck
+    ctx.fillStyle = mainColor;
+    ctx.fillRect(-4, -10, 16, 20);
+
+    // Missile Array Tubes
+    ctx.fillStyle = '#ffea00';
+    [-18, 17].forEach(oy => {
+      ctx.fillRect(8, oy + 2, 4, 5);
+      ctx.fillRect(14, oy + 2, 4, 5);
+    });
+
+    // Bridge Canopy Visor
+    ctx.fillStyle = '#00f3ff';
+    ctx.fillRect(18, -4, 5, 8);
+  }
+
+  // ==========================================================================
+  // 8. SHADOW REAPER (VOID ASSASSIN)
+  // Needle-thin razor prow, dual forward monomolecular scythe blades, purple glow
+  // ==========================================================================
+  static drawShadowReaper(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 65 : 30) + Math.random() * 8;
+
+    // Dark-Matter Violet Flame
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-16, 0, -16 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.3, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(-16, -4);
+    ctx.lineTo(-16 - flameLen, 0);
+    ctx.lineTo(-16, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Forward Scythe Wings (Deadly Razor Blades)
+    ctx.fillStyle = secColor; // Deep Obsidian
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.6;
+
+    // Left Scythe
+    ctx.beginPath();
+    ctx.moveTo(-6, -6);
+    ctx.lineTo(8, -18);
+    ctx.lineTo(34, -26); // Razor Tip Forward!
+    ctx.lineTo(12, -14);
+    ctx.lineTo(-14, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right Scythe
+    ctx.beginPath();
+    ctx.moveTo(-6, 6);
+    ctx.lineTo(8, 18);
+    ctx.lineTo(34, 26); // Razor Tip Forward!
+    ctx.lineTo(12, 14);
+    ctx.lineTo(-14, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Razor Edge Lines (Magenta Glow)
+    ctx.strokeStyle = '#ff007f';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(8, -18);
+    ctx.lineTo(34, -26);
+    ctx.moveTo(8, 18);
+    ctx.lineTo(34, 26);
+    ctx.stroke();
+
+    // Needle-thin Central Fuselage
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.moveTo(38, 0); // Ultra sharp needle nose
+    ctx.lineTo(10, -5);
+    ctx.lineTo(-18, -4);
+    ctx.lineTo(-18, 4);
+    ctx.lineTo(10, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cyber Ninja Visor (Horizontal Slit)
+    ctx.fillStyle = '#ff007f';
+    ctx.fillRect(14, -2, 8, 4);
+  }
+
+  // ==========================================================================
+  // 9. TEMPEST STORMBRINGER (ION CORVETTE)
+  // Arrowhead hull, dual high-voltage rail nacelles, electric sparks, gold & blue
+  // ==========================================================================
+  static drawTempestStormbringer(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 56 : 28) + Math.random() * 8;
+    const t = performance.now() * 0.005;
+
+    // Twin High-Voltage Ion Flames
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-16, 0, -16 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.3, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    [-8, 8].forEach(oy => {
+      ctx.beginPath();
+      ctx.moveTo(-16, oy - 3);
+      ctx.lineTo(-16 - flameLen, oy);
+      ctx.lineTo(-16, oy + 3);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Outer Magnetic Rail Nacelles (Gold)
+    ctx.fillStyle = mainColor;
+    ctx.fillRect(0, -22, 22, 6);
+    ctx.fillRect(0, 16, 22, 6);
+
+    // Central Blue Arrowhead Hull
+    ctx.fillStyle = secColor; // Cerulean Blue
+    ctx.beginPath();
+    ctx.moveTo(32, 0);
+    ctx.lineTo(8, -14);
+    ctx.lineTo(-16, -12);
+    ctx.lineTo(-18, 0);
+    ctx.lineTo(-16, 12);
+    ctx.lineTo(8, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Tesla Arc Between Nacelles (Animated Electric Spark)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(10, -16);
+    ctx.lineTo(14 + Math.sin(t * 10) * 3, 0);
+    ctx.lineTo(10, 16);
+    ctx.stroke();
+
+    // Yellow Cockpit
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(10, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ==========================================================================
+  // 10. OUROBOROS GENESIS (GOD-ENGINE)
+  // Transcendent alien chassis, revolving chronite halo rings, singularity core
+  // ==========================================================================
+  static drawOuroborosGenesis(ctx, mainColor, secColor, player) {
+    const isDashing = player.isDashing;
+    const flameLen = (isDashing ? 60 : 30) + Math.random() * 8;
+    const t = performance.now() * 0.003;
+
+    // Emerald Plasma Exhaust
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flameGrad = ctx.createLinearGradient(-16, 0, -16 - flameLen, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.3, mainColor);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(-16, -5);
+    ctx.lineTo(-16 - flameLen, 0);
+    ctx.lineTo(-16, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Revolving Chronite Halo Ring (Outer)
+    ctx.save();
+    ctx.strokeStyle = '#ffd700'; // Gold
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, t, t + Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Bio-Mechanical Curved Wings (Emerald & White)
+    ctx.fillStyle = '#062419';
+    ctx.beginPath();
+    ctx.moveTo(28, 0);
+    ctx.lineTo(10, -18);
+    ctx.lineTo(-8, -24);
+    ctx.lineTo(-18, -12);
+    ctx.lineTo(-18, 12);
+    ctx.lineTo(-8, 24);
+    ctx.lineTo(10, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Inner Pearlescent White Plates
+    ctx.fillStyle = secColor;
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(6, -10);
+    ctx.lineTo(-10, -6);
+    ctx.lineTo(-10, 6);
+    ctx.lineTo(6, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pulsating Gravitational Singularity Core (Black hole with emerald corona)
+    ctx.save();
+    const corePulse = 1 + Math.sin(t * 4) * 0.2;
+    ctx.fillStyle = '#021008';
+    ctx.shadowColor = mainColor;
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White Singularity Singlet Pinpoint
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

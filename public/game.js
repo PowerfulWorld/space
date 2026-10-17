@@ -24,7 +24,7 @@ class NeonOverdrive {
     this.overdriveActivations = 0;
 
     // Selected Starfighter Chassis
-    this.selectedShipId = 'vortex_apex';
+    this.selectedShipId = (typeof localStorage !== 'undefined' && localStorage.getItem('neon_selected_ship')) || 'vortex_apex';
 
     // Active Galactic Sector & Hazards
     this.activeSector = 'sector_nexus';
