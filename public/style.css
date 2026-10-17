@@ -2512,6 +2512,13 @@ body, html {
   pointer-events: auto;
 }
 
+.aria-bot-widget.hidden,
+#ariaBotWidget.hidden {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .aria-avatar-circle {
   width: 58px;
   height: 58px;

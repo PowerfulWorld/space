@@ -195,10 +195,10 @@ class ParticlePool {
 
 class Camera {
   constructor() {
-    this.x = 0;
-    this.y = 0;
-    this.targetX = 0;
-    this.targetY = 0;
+    this.x = 1700;
+    this.y = 1700;
+    this.targetX = 1700;
+    this.targetY = 1700;
     this.zoom = 1.0;
     this.targetZoom = 1.0;
 
@@ -1610,6 +1610,8 @@ class CanvasRenderer {
       ctx.fillText(`${this.fps} FPS`, this.width - 24, 28);
       ctx.restore();
     }
+  }
+
   initHyperspaceStreaks() {
     this.warpStreaks = [];
     for (let i = 0; i < 160; i++) {

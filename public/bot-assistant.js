@@ -329,20 +329,29 @@ class BotAssistant {
   }
 
   startTour() {
+    this.inTour = true;
     this.currentStep = 0;
     const box = document.getElementById('ariaDialogBox');
     if (box) box.classList.remove('hidden');
+    const widget = document.getElementById('ariaBotWidget');
+    if (widget) widget.classList.remove('hidden');
 
     this.showStep(0);
   }
 
   stopTour() {
+    this.inTour = false;
     this.stopSpeech();
     this.clearSpotlight();
     const box = document.getElementById('ariaDialogBox');
     if (box) box.classList.add('hidden');
     const widget = document.getElementById('ariaBotWidget');
-    if (widget) widget.classList.remove('speaking');
+    if (widget) {
+      widget.classList.remove('speaking');
+      if (window.gameInstance && window.gameInstance.state === 'playing') {
+        widget.classList.add('hidden');
+      }
+    }
   }
 
   toggleTour() {
@@ -355,6 +364,7 @@ class BotAssistant {
   }
 
   nextStep() {
+    if (!this.inTour) return;
     const scripts = this.getScripts();
     if (this.currentStep < scripts.length - 1) {
       this.currentStep++;
@@ -365,6 +375,7 @@ class BotAssistant {
   }
 
   showStep(idx) {
+    if (!this.inTour) return;
     const scripts = this.getScripts();
     const step = scripts[idx];
     if (!step) return;
@@ -453,7 +464,17 @@ class BotAssistant {
   }
 
   speak(text) {
-    if (this.muted) return;
+    if (this.muted || !this.inTour) return;
+
+    const startMenu = document.getElementById('startMenu');
+    if (startMenu && startMenu.classList.contains('hidden')) return;
+    if (window.gameInstance && window.gameInstance.state === 'playing') return;
+
+    // Clear any prior pending speech schedule
+    if (this.pendingSpeakTimeout) {
+      clearTimeout(this.pendingSpeakTimeout);
+      this.pendingSpeakTimeout = null;
+    }
 
     // 1. Always play the futuristic communicator activation sound
     this.playCommunicatorSound();
@@ -477,7 +498,14 @@ class BotAssistant {
     } catch (e) {}
 
     // Small delay to allow Chrome speech engine to cleanly reset
-    setTimeout(() => {
+    this.pendingSpeakTimeout = setTimeout(() => {
+      this.pendingSpeakTimeout = null;
+      // Double check state before speaking: must still be in tour and in startMenu
+      if (!this.inTour) return;
+      const curStartMenu = document.getElementById('startMenu');
+      if (curStartMenu && curStartMenu.classList.contains('hidden')) return;
+      if (window.gameInstance && window.gameInstance.state === 'playing') return;
+
       try {
         const locale = this.getCurrentLocale();
         const langCode = locale === 'ru' ? 'ru-RU' : (locale === 'es' ? 'es-ES' : (locale === 'zh' ? 'zh-CN' : 'en-US'));
@@ -526,6 +554,10 @@ class BotAssistant {
   }
 
   stopSpeech() {
+    if (this.pendingSpeakTimeout) {
+      clearTimeout(this.pendingSpeakTimeout);
+      this.pendingSpeakTimeout = null;
+    }
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();

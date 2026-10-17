@@ -44,6 +44,12 @@ class NeonOverdrive {
 
     // Entities
     this.player = this.createPlayer();
+    if (this.renderer && this.renderer.camera) {
+      this.renderer.camera.x = this.player.x;
+      this.renderer.camera.y = this.player.y;
+      this.renderer.camera.targetX = this.player.x;
+      this.renderer.camera.targetY = this.player.y;
+    }
     this.enemies = [];
     this.playerBullets = [];
     this.enemyBullets = [];
@@ -461,6 +467,12 @@ class NeonOverdrive {
     }
 
     this.player = this.createPlayer();
+    if (this.renderer && this.renderer.camera) {
+      this.renderer.camera.x = this.player.x;
+      this.renderer.camera.y = this.player.y;
+      this.renderer.camera.targetX = this.player.x;
+      this.renderer.camera.targetY = this.player.y;
+    }
 
     // Apply permanent Pilot Tech Tree RPG enhancements
     if (window.techTreeManager) {
@@ -510,9 +522,13 @@ class NeonOverdrive {
 
     if (window.botAssistant) {
       window.botAssistant.stopTour();
+      window.botAssistant.stopSpeech();
     }
     const ariaWidget = document.getElementById('ariaBotWidget');
-    if (ariaWidget) ariaWidget.classList.add('hidden');
+    if (ariaWidget) {
+      ariaWidget.classList.add('hidden');
+      ariaWidget.style.display = 'none';
+    }
 
     this.isWarpSurge = false;
     this.warpSurgeTimer = 0;
@@ -2379,7 +2395,7 @@ class NeonOverdrive {
 
   renderRadar() {
     const radar = document.getElementById('radarCanvas');
-    if (!radar) return;
+    if (!radar || !radar.getContext) return;
     const rctx = radar.getContext('2d');
     rctx.clearRect(0, 0, radar.width, radar.height);
 
@@ -2449,13 +2465,13 @@ class NeonOverdrive {
       h.odBar.style.width = `${odPct}%`;
       if (p.isOverdrive) {
         h.odBar.classList.add('overdrive-active');
-        h.odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
+        if (h.odLabel) h.odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
       } else if (p.overdrive >= p.maxOverdrive) {
         h.odBar.classList.add('overdrive-ready');
-        h.odLabel.textContent = 'READY! PRESS [E]';
+        if (h.odLabel) h.odLabel.textContent = 'READY! PRESS [E]';
       } else {
         h.odBar.classList.remove('overdrive-active', 'overdrive-ready');
-        h.odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
+        if (h.odLabel) h.odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
       }
     }
 
