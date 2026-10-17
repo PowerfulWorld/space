@@ -35,7 +35,17 @@ class SettingsManager {
     try {
       const raw = localStorage.getItem(this.storageKey);
       if (raw) {
-        return Object.assign({}, this.defaults, JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.masterVolume !== 'number' || isNaN(parsed.masterVolume)) {
+          parsed.masterVolume = this.defaults.masterVolume;
+        }
+        if (typeof parsed.musicVolume !== 'number' || isNaN(parsed.musicVolume)) {
+          parsed.musicVolume = this.defaults.musicVolume;
+        }
+        if (typeof parsed.sfxVolume !== 'number' || isNaN(parsed.sfxVolume)) {
+          parsed.sfxVolume = this.defaults.sfxVolume;
+        }
+        return Object.assign({}, this.defaults, parsed);
       }
     } catch (e) {
       console.warn('Could not load settings from localStorage', e);
@@ -64,8 +74,16 @@ class SettingsManager {
   applyAll() {
     // Apply to SoundEngine if available
     if (window.soundEngine) {
-      const master = this.settings.masterVolume;
-      window.soundEngine.setVolume(this.settings.musicVolume * master, this.settings.sfxVolume * master);
+      const master = (typeof this.settings.masterVolume === 'number' && !isNaN(this.settings.masterVolume)) 
+        ? Math.max(0, Math.min(1, this.settings.masterVolume)) 
+        : 0.8;
+      const music = (typeof this.settings.musicVolume === 'number' && !isNaN(this.settings.musicVolume)) 
+        ? Math.max(0, Math.min(1, this.settings.musicVolume)) 
+        : 0.55;
+      const sfx = (typeof this.settings.sfxVolume === 'number' && !isNaN(this.settings.sfxVolume)) 
+        ? Math.max(0, Math.min(1, this.settings.sfxVolume)) 
+        : 0.75;
+      window.soundEngine.setVolume(music * master, sfx * master);
     }
 
     // Apply to CanvasRenderer if available

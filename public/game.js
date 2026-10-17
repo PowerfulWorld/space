@@ -438,8 +438,11 @@ class NeonOverdrive {
         }
         if (window.soundEngine) window.soundEngine.stopMusic();
       } else {
-        if (window.soundEngine && this.state === 'playing') {
-          window.soundEngine.startMusic();
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          if (this.state === 'playing' && !window.soundEngine.isPlayingMusic) {
+            window.soundEngine.startMusic();
+          }
         }
       }
     });
@@ -621,6 +624,12 @@ class NeonOverdrive {
       this.showTouchControls();
       document.getElementById('pauseMenu').classList.add('hidden');
       this.lastTime = performance.now();
+      if (window.soundEngine) {
+        window.soundEngine.ensureContext();
+        if (!window.soundEngine.isPlayingMusic) {
+          window.soundEngine.startMusic();
+        }
+      }
     }
   }
 

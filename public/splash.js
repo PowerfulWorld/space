@@ -169,18 +169,14 @@
     const launchBtn = document.getElementById('splashLaunchBtn');
     const btnFullscreen = document.getElementById('btnToggleFullscreen');
 
-    // Tap/Click on splash screen to launch once loaded
+    // Tap/Click on splash screen to launch (responsive immediately)
     if (splash) {
       splash.addEventListener('click', () => {
-        if (isLoaded) {
-          launchGame();
-        }
+        launchGame();
       });
       splash.addEventListener('touchend', (e) => {
-        if (isLoaded) {
-          e.preventDefault();
-          launchGame();
-        }
+        e.preventDefault();
+        launchGame();
       }, { passive: false });
     }
 

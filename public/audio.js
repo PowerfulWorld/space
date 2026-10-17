@@ -80,39 +80,56 @@ class SoundEngine {
       untouchable: 'kinetic_zero',
       perfect: 'pristine'
     };
+
+    // Safely load initial volumes if settingsManager is available
+    if (typeof window !== 'undefined' && window.settingsManager) {
+      try {
+        const s = window.settingsManager.settings || {};
+        const master = (typeof s.masterVolume === 'number' && !isNaN(s.masterVolume)) ? s.masterVolume : 0.8;
+        const music = (typeof s.musicVolume === 'number' && !isNaN(s.musicVolume)) ? s.musicVolume : 0.55;
+        const sfx = (typeof s.sfxVolume === 'number' && !isNaN(s.sfxVolume)) ? s.sfxVolume : 0.75;
+        this.musicVolume = Math.max(0, Math.min(1, music * master));
+        this.sfxVolume = Math.max(0, Math.min(1, sfx * master));
+      } catch (e) {}
+    }
   }
 
   init() {
     if (this.ctx) return;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioContextClass();
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      this.ctx = new AudioContextClass();
 
-    this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
 
-    this.filterNode = this.ctx.createBiquadFilter();
-    this.filterNode.type = 'lowpass';
-    this.filterNode.frequency.setValueAtTime(18000, this.ctx.currentTime);
-    this.filterNode.Q.setValueAtTime(1.5, this.ctx.currentTime);
+      this.filterNode = this.ctx.createBiquadFilter();
+      this.filterNode.type = 'lowpass';
+      this.filterNode.frequency.setValueAtTime(18000, this.ctx.currentTime);
+      this.filterNode.Q.setValueAtTime(1.5, this.ctx.currentTime);
 
-    this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.setValueAtTime(this.musicVolume, this.ctx.currentTime);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume, this.ctx.currentTime);
 
-    this.sfxGain = this.ctx.createGain();
-    this.sfxGain.gain.setValueAtTime(this.sfxVolume, this.ctx.currentTime);
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume, this.ctx.currentTime);
 
-    this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = 64;
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 64;
 
-    // Routing
-    this.musicGain.connect(this.filterNode);
-    this.filterNode.connect(this.masterGain);
-    this.sfxGain.connect(this.masterGain);
-    this.masterGain.connect(this.analyser);
-    this.analyser.connect(this.ctx.destination);
+      // Routing
+      this.musicGain.connect(this.filterNode);
+      this.filterNode.connect(this.masterGain);
+      this.sfxGain.connect(this.masterGain);
+      this.masterGain.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
 
-    this.initNoiseBuffers();
-    this.initAnnouncerAudio();
+      this.initNoiseBuffers();
+      this.initAnnouncerAudio();
+    } catch (err) {
+      console.warn('AudioContext init error:', err);
+    }
   }
 
   initAnnouncerAudio() {
@@ -156,12 +173,27 @@ class SoundEngine {
     for (let i = 0; i < sliceLen; i++) {
       slData[i] = (Math.random() * 2 - 1) * Math.sin((i / sliceLen) * Math.PI);
     }
+
+    // Pre-allocated player explosion shockwave noise buffer (1.0s)
+    const shockLen = Math.floor(sr * 1.0);
+    this.playerExplosionBuffer = this.ctx.createBuffer(1, shockLen, sr);
+    const peData = this.playerExplosionBuffer.getChannelData(0);
+    for (let i = 0; i < shockLen; i++) {
+      peData[i] = Math.random() * 2 - 1;
+    }
   }
 
   ensureContext() {
-    if (!this.ctx) this.init();
+    if (!this.ctx) {
+      this.init();
+    }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      try {
+        const promise = this.ctx.resume();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {});
+        }
+      } catch (e) {}
     }
   }
 
@@ -171,7 +203,8 @@ class SoundEngine {
 
   startMusic() {
     this.ensureContext();
-    if (this.isPlayingMusic) return;
+    if (!this.ctx) return;
+    if (this.isPlayingMusic && this.timerId) return;
     this.isPlayingMusic = true;
     this.step = 0;
     this.bar = 0;
@@ -193,8 +226,8 @@ class SoundEngine {
     this.combatState = state;
     if (state === 'boss') {
       this.tempo = 136;
-      if (this.filterNode) {
-        this.filterNode.frequency.setTargetAtTime(19000, this.ctx.currentTime, 0.1);
+      if (this.filterNode && this.ctx) {
+        try { this.filterNode.frequency.setTargetAtTime(19000, this.ctx.currentTime, 0.1); } catch (e) {}
       }
     } else if (state === 'overdrive') {
       this.tempo = 142;
@@ -205,6 +238,11 @@ class SoundEngine {
 
   scheduler() {
     if (!this.isPlayingMusic || !this.ctx) return;
+
+    // Resync nextNoteTime if thread was throttled, tab hidden, or lag spike occurred
+    if (this.nextNoteTime < this.ctx.currentTime) {
+      this.nextNoteTime = this.ctx.currentTime + 0.05;
+    }
 
     while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
       this.playStep(this.step, this.nextNoteTime);
@@ -436,11 +474,11 @@ class SoundEngine {
   // ==========================================
 
   playLaser(isHighRate = false) {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
     const now = performance.now();
     if (now - this.lastLaserTime < (isHighRate ? 25 : 45)) return;
     this.lastLaserTime = now;
-    this.ensureContext();
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -465,11 +503,11 @@ class SoundEngine {
   }
 
   playMissileLaunch() {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
     const now = performance.now();
     if (now - this.lastMissileTime < 60) return;
     this.lastMissileTime = now;
-    this.ensureContext();
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -490,11 +528,11 @@ class SoundEngine {
   }
 
   playExplosion(isLarge = false) {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
     const now = performance.now();
     if (!isLarge && now - this.lastExplosionTime < 45) return;
     this.lastExplosionTime = now;
-    this.ensureContext();
 
     const t = this.ctx.currentTime;
     const dur = isLarge ? 0.45 : 0.22;
@@ -538,11 +576,11 @@ class SoundEngine {
   }
 
   playTeslaArc() {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
     const now = performance.now();
     if (now - this.lastTeslaTime < 45) return;
     this.lastTeslaTime = now;
-    this.ensureContext();
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -565,11 +603,11 @@ class SoundEngine {
   }
 
   playBladeSlice() {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
     const now = performance.now();
     if (now - this.lastBladeTime < 50) return;
     this.lastBladeTime = now;
-    this.ensureContext();
 
     const t = this.ctx.currentTime;
     const buffer = this.bladeSliceBuffer;
@@ -597,8 +635,8 @@ class SoundEngine {
   }
 
   playCryoFreeze() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     [1400, 1800, 2200, 2900].forEach((freq, idx) => {
@@ -620,8 +658,8 @@ class SoundEngine {
   }
 
   playDash() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -642,6 +680,7 @@ class SoundEngine {
   }
 
   playGemPickup() {
+    this.ensureContext();
     if (!this.ctx || this.isMuted) return;
 
     const now = performance.now();
@@ -655,7 +694,6 @@ class SoundEngine {
     // Throttle audio node creation to max 28 per second to prevent audio scheduler overload
     if (now - this.lastPickupAudioTime < 35) return;
     this.lastPickupAudioTime = now;
-    this.ensureContext();
 
     // Pentatonic scale chime: D5, E5, G5, A5, C6, D6, E6, G6
     const freqs = [587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98];
@@ -679,8 +717,8 @@ class SoundEngine {
   }
 
   playLevelUp() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     // Ascending glorious 8-note Synth fanfare (D major chord with 9th & 13th)
@@ -704,8 +742,8 @@ class SoundEngine {
   }
 
   playOverdrive() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     // Massive Power Horn + Riser
@@ -727,8 +765,8 @@ class SoundEngine {
   }
 
   playBossAlarm() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     // 2-tone klaxon alarm
@@ -752,8 +790,8 @@ class SoundEngine {
   }
 
   playHurt() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -774,8 +812,8 @@ class SoundEngine {
   }
 
   playUIClick() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -796,8 +834,8 @@ class SoundEngine {
   }
 
   playUIHover() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -817,8 +855,8 @@ class SoundEngine {
   }
 
   playPlayerExplosion() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
     const t = this.ctx.currentTime;
 
     // 1. Deep Sub-Bass Impact Boom (65Hz -> 16Hz)
@@ -834,31 +872,27 @@ class SoundEngine {
     sub.start(t);
     sub.stop(t + 1.35);
 
-    // 2. White Noise Shockwave Blast
+    // 2. White Noise Shockwave Blast using precomputed buffer
     try {
-      const bufferSize = Math.floor(this.ctx.sampleRate * 1.0);
-      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
+      const buffer = this.playerExplosionBuffer || this.largeExplosionBuffer;
+      if (buffer) {
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(800, t);
+        filter.frequency.exponentialRampToValueAtTime(60, t + 0.9);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.7, t);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+
+        whiteNoise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.sfxGain);
+        whiteNoise.start(t);
       }
-
-      const whiteNoise = this.ctx.createBufferSource();
-      whiteNoise.buffer = noiseBuffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(800, t);
-      filter.frequency.exponentialRampToValueAtTime(60, t + 0.9);
-
-      const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.7, t);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-
-      whiteNoise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(this.sfxGain);
-      whiteNoise.start(t);
     } catch(e) {}
 
     // 3. High Shatter Crack
@@ -875,30 +909,9 @@ class SoundEngine {
     crack.stop(t + 0.3);
   }
 
-  playExplosion(isLarge = false) {
-    if (!this.ctx || this.isMuted) return;
-    this.ensureContext();
-    const t = this.ctx.currentTime;
-    const dur = isLarge ? 0.75 : 0.35;
-
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(isLarge ? 90 : 150, t);
-    osc.frequency.exponentialRampToValueAtTime(20, t + dur);
-
-    gain.gain.setValueAtTime(isLarge ? 0.6 : 0.35, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-    osc.connect(gain);
-    gain.connect(this.sfxGain);
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
-  }
-
   playHazardWarning() {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
     const t = this.ctx.currentTime;
 
     // Tactical two-tone proximity alert: 587.33 (D5) -> 880 (A5)
@@ -925,18 +938,32 @@ class SoundEngine {
   }
 
   setVolume(musicVol, sfxVol) {
-    this.musicVolume = musicVol;
-    this.sfxVolume = sfxVol;
+    if (typeof musicVol === 'number' && !isNaN(musicVol)) {
+      this.musicVolume = Math.max(0, Math.min(1, musicVol));
+    }
+    if (typeof sfxVol === 'number' && !isNaN(sfxVol)) {
+      this.sfxVolume = Math.max(0, Math.min(1, sfxVol));
+    }
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setTargetAtTime(this.isMuted ? 0 : this.musicVolume, this.ctx.currentTime, 0.05);
+      const targetMusic = this.isMuted ? 0 : this.musicVolume;
+      try {
+        this.musicGain.gain.setValueAtTime(targetMusic, this.ctx.currentTime);
+      } catch (e) {
+        this.musicGain.gain.value = targetMusic;
+      }
     }
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setTargetAtTime(this.isMuted ? 0 : this.sfxVolume, this.ctx.currentTime, 0.05);
+      const targetSfx = this.isMuted ? 0 : this.sfxVolume;
+      try {
+        this.sfxGain.gain.setValueAtTime(targetSfx, this.ctx.currentTime);
+      } catch (e) {
+        this.sfxGain.gain.value = targetSfx;
+      }
     }
   }
 
-  toggleMute() {
-    this.isMuted = !this.isMuted;
+  toggleMute(forceState = null) {
+    this.isMuted = (forceState !== null) ? !!forceState : !this.isMuted;
     this.setVolume(this.musicVolume, this.sfxVolume);
     return this.isMuted;
   }
@@ -973,8 +1000,8 @@ class SoundEngine {
   }
 
   playBossAnnouncer(name, subtitle = '') {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
 
@@ -1086,8 +1113,8 @@ class SoundEngine {
   }
 
   playStreakAnnouncer(type) {
-    if (!this.ctx || this.isMuted) return;
     this.ensureContext();
+    if (!this.ctx || this.isMuted) return;
 
     const t = this.ctx.currentTime;
 
@@ -1161,3 +1188,24 @@ class SoundEngine {
 
 // Global instance
 window.soundEngine = new SoundEngine();
+
+// Universal User Interaction Unlock Listener for Web Audio Autoplay Policy
+(function setupUniversalAudioUnlock() {
+  const unlockAudioContext = () => {
+    if (window.soundEngine) {
+      window.soundEngine.ensureContext();
+    }
+  };
+
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach((evtType) => {
+    window.addEventListener(evtType, unlockAudioContext, { passive: true });
+  });
+
+  // Re-verify on window focus or visibility change
+  window.addEventListener('focus', unlockAudioContext, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      unlockAudioContext();
+    }
+  }, { passive: true });
+})();

@@ -158,6 +158,9 @@ class ControlsManager {
       this.gamepadIndex = e.gamepad.index;
       console.log(`[Controls] Gamepad connected: ${e.gamepad.id} (Index: ${e.gamepad.index})`);
       this.updateStatusBadge();
+      if (window.soundEngine) {
+        window.soundEngine.ensureContext();
+      }
     });
 
     window.addEventListener('gamepaddisconnected', (e) => {
