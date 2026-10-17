@@ -820,6 +820,185 @@ body, html {
 }
 
 /* ============================================================================
+   SHIP HANGAR MODEL VIEWPORT & COSMETIC SKINS SELECTOR
+   ============================================================================ */
+.ship-card-top-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ship-viewport-box {
+  width: 100%;
+  height: clamp(80px, 12.5vh, 115px);
+  min-height: 75px;
+  background: radial-gradient(circle at 50% 65%, rgba(0, 243, 255, 0.08) 0%, rgba(6, 8, 18, 0.95) 75%);
+  border: 1px solid rgba(0, 243, 255, 0.22);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0 8px 0;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.8);
+}
+
+.ship-card[data-ship="solar_titan"] .ship-viewport-box {
+  background: radial-gradient(circle at 50% 65%, rgba(255, 170, 0, 0.08) 0%, rgba(18, 10, 5, 0.95) 75%);
+  border-color: rgba(255, 170, 0, 0.25);
+}
+
+.ship-card[data-ship="phantom_eclipse"] .ship-viewport-box {
+  background: radial-gradient(circle at 50% 65%, rgba(255, 0, 170, 0.08) 0%, rgba(18, 5, 18, 0.95) 75%);
+  border-color: rgba(255, 0, 170, 0.25);
+}
+
+.ship-card[data-ship="chrono_mirage"] .ship-viewport-box {
+  background: radial-gradient(circle at 50% 65%, rgba(0, 255, 102, 0.08) 0%, rgba(5, 18, 12, 0.95) 75%);
+  border-color: rgba(0, 255, 102, 0.25);
+}
+
+.ship-viewport-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.viewport-reticle {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.viewport-reticle::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px; width: 6px; height: 6px;
+  border-top: 2px solid var(--neon-cyan);
+  border-left: 2px solid var(--neon-cyan);
+}
+
+.viewport-reticle::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; right: -1px; width: 6px; height: 6px;
+  border-bottom: 2px solid var(--neon-cyan);
+  border-right: 2px solid var(--neon-cyan);
+}
+
+.viewport-scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.4), transparent);
+  animation: scanHangarCanvas 3s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes scanHangarCanvas {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { transform: translateY(115px); opacity: 0; }
+}
+
+/* Ship Skins Section */
+.ship-skins-section {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.skin-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+}
+
+.skin-meta-label {
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+.skin-active-name {
+  color: var(--neon-gold, #ffe600);
+  font-weight: 900;
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 125px;
+  text-align: right;
+}
+
+.skin-swatches-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.skin-swatch-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--swatch-color) 45%, var(--swatch-sec, #000) 100%);
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+  flex-shrink: 0;
+}
+
+.skin-swatch-btn:hover {
+  transform: scale(1.25);
+  border-color: #ffffff;
+  box-shadow: 0 0 10px var(--swatch-color);
+  z-index: 2;
+}
+
+.skin-swatch-btn.active {
+  transform: scale(1.22);
+  border-color: #ffffff;
+  box-shadow: 0 0 12px var(--swatch-color), inset 0 0 3px #ffffff;
+  z-index: 1;
+}
+
+.skin-swatch-btn.active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 4px #ffffff;
+}
+
+/* ============================================================================
    LEADERBOARD & HALL OF FAME
    ============================================================================ */
 .leaderboard-table {
@@ -3204,6 +3383,26 @@ body, html {
 #hangarModal .ship-class {
   font-size: clamp(7px, 1.5vh, 10px) !important;
   margin-bottom: clamp(2px, 0.5vh, 5px) !important;
+}
+
+#hangarModal .ship-viewport-box {
+  height: clamp(65px, 12vh, 105px) !important;
+  min-height: 60px !important;
+  margin: clamp(2px, 0.4vh, 6px) 0 !important;
+}
+
+#hangarModal .ship-skins-section {
+  margin-bottom: clamp(2px, 0.5vh, 6px) !important;
+  padding: clamp(2px, 0.3vh, 4px) clamp(3px, 0.5vw, 6px) !important;
+}
+
+#hangarModal .skin-swatch-btn {
+  width: clamp(16px, 2.2vh, 20px) !important;
+  height: clamp(16px, 2.2vh, 20px) !important;
+}
+
+#hangarModal .skin-swatches-strip {
+  gap: clamp(3px, 0.6vw, 6px) !important;
 }
 
 #hangarModal .ship-stats {

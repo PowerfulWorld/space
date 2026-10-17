@@ -31,17 +31,18 @@ const SHIPS_CONFIG = {
     traitName: 'Tachyon Phase Blink',
     traitDesc: '2 Dash charges. Dash leaves an electric shockwave at departure point.',
     onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00f3ff';
       game.shockwaves.push({
         x: player.x,
         y: player.y,
         radius: 10,
         maxRadius: 140,
         speed: 400,
-        color: '#00f3ff',
+        color: trailCol,
         damage: 60,
         isEnemy: false
       });
-      game.renderer.particles.spawnBurst(player.x, player.y, 18, '#00f3ff', 240, 0.4);
+      game.renderer.particles.spawnBurst(player.x, player.y, 18, trailCol, 240, 0.4);
     }
   },
 
@@ -73,8 +74,9 @@ const SHIPS_CONFIG = {
     traitDesc: '+80% Max HP. Dash deals 320 contact ram damage to enemies.',
     onDash: (game, player) => {
       player.isRamming = true;
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffaa00';
       game.renderer.camera.addTrauma(0.25);
-      game.renderer.particles.spawnBurst(player.x, player.y, 25, '#ffaa00', 320, 0.5);
+      game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 320, 0.5);
     }
   },
 
@@ -107,6 +109,7 @@ const SHIPS_CONFIG = {
     onDash: (game, player) => {
       const decoyX = player.x;
       const decoyY = player.y;
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff00aa';
       setTimeout(() => {
         game.shockwaves.push({
           x: decoyX,
@@ -114,11 +117,11 @@ const SHIPS_CONFIG = {
           radius: 10,
           maxRadius: 180,
           speed: 450,
-          color: '#ff00aa',
+          color: trailCol,
           damage: 140,
           isEnemy: false
         });
-        game.renderer.particles.spawnBurst(decoyX, decoyY, 24, '#ff00aa', 350, 0.4);
+        game.renderer.particles.spawnBurst(decoyX, decoyY, 24, trailCol, 350, 0.4);
         const enemies = game.enemies;
         const eLen = enemies.length;
         for (let i = 0; i < eLen; i++) {
@@ -163,13 +166,14 @@ const SHIPS_CONFIG = {
     traitName: 'Temporal Singularity',
     traitDesc: '+30% Pickup radius. Dash emits a chronal field slowing all enemies by 65%.',
     onDash: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
       game.shockwaves.push({
         x: player.x,
         y: player.y,
         radius: 15,
         maxRadius: 260,
         speed: 350,
-        color: '#00ffaa',
+        color: trailCol,
         damage: 40,
         isEnemy: false
       });
@@ -181,9 +185,227 @@ const SHIPS_CONFIG = {
           }, 3000);
         }
       }
-      game.renderer.particles.spawnBurst(player.x, player.y, 22, '#00ff66', 280, 0.5);
+      game.renderer.particles.spawnBurst(player.x, player.y, 22, trailCol, 280, 0.5);
     }
   }
+};
+
+// ============================================================================
+// COSMETIC SHIP SKINS CATALOG (IDENTICAL STATS, UNIQUE LUXURY STYLES)
+// Custom hull colorways, energy conduits, engine flames, and particle glow
+// ============================================================================
+const SHIP_SKINS = {
+  vortex_apex: [
+    {
+      id: 'default',
+      name: 'Cyber Core',
+      nameRu: 'Кибер-Ядро',
+      color: '#00f3ff',
+      secondaryColor: '#ffffff',
+      accentColor: '#0066ff',
+      trailColor: '#00f3ff',
+      swatch: '#00f3ff'
+    },
+    {
+      id: 'crimson_void',
+      name: 'Crimson Strike',
+      nameRu: 'Багровый Удар',
+      color: '#ff0055',
+      secondaryColor: '#2b0010',
+      accentColor: '#ffea00',
+      trailColor: '#ff0055',
+      swatch: '#ff0055'
+    },
+    {
+      id: 'apex_gold',
+      name: 'Celestial Sovereign',
+      nameRu: 'Золотой Владыка',
+      color: '#ffd700',
+      secondaryColor: '#ffffff',
+      accentColor: '#ffe600',
+      trailColor: '#ffd700',
+      swatch: '#ffd700'
+    },
+    {
+      id: 'toxic_venom',
+      name: 'Acid Viper',
+      nameRu: 'Кислотный Змей',
+      color: '#39ff14',
+      secondaryColor: '#0a2e0a',
+      accentColor: '#00ffcc',
+      trailColor: '#39ff14',
+      swatch: '#39ff14'
+    },
+    {
+      id: 'phantom_stealth',
+      name: 'Ghost Shadow',
+      nameRu: 'Призрачная Тень',
+      color: '#a855f7',
+      secondaryColor: '#1e1b4b',
+      accentColor: '#e879f9',
+      trailColor: '#a855f7',
+      swatch: '#a855f7'
+    }
+  ],
+
+  solar_titan: [
+    {
+      id: 'default',
+      name: 'Solar Prominence',
+      nameRu: 'Солнечный Шторм',
+      color: '#ffaa00',
+      secondaryColor: '#ff5500',
+      accentColor: '#ffe600',
+      trailColor: '#ffaa00',
+      swatch: '#ffaa00'
+    },
+    {
+      id: 'glacial_fortress',
+      name: 'Glacial Aegis',
+      nameRu: 'Ледяной Оплот',
+      color: '#00f0ff',
+      secondaryColor: '#0f2942',
+      accentColor: '#ffffff',
+      trailColor: '#00f0ff',
+      swatch: '#00f0ff'
+    },
+    {
+      id: 'dark_matter',
+      name: 'Obsidian Dread',
+      nameRu: 'Обсидиановый Дредноут',
+      color: '#8b5cf6',
+      secondaryColor: '#09090b',
+      accentColor: '#38bdf8',
+      trailColor: '#8b5cf6',
+      swatch: '#8b5cf6'
+    },
+    {
+      id: 'blood_warforge',
+      name: 'Blood Titan',
+      nameRu: 'Кровавый Титан',
+      color: '#ef4444',
+      secondaryColor: '#450a0a',
+      accentColor: '#f97316',
+      trailColor: '#ef4444',
+      swatch: '#ef4444'
+    },
+    {
+      id: 'divine_radiance',
+      name: 'Aegis of Olympus',
+      nameRu: 'Эгида Олимпа',
+      color: '#fbbf24',
+      secondaryColor: '#ffffff',
+      accentColor: '#fef08a',
+      trailColor: '#fbbf24',
+      swatch: '#fbbf24'
+    }
+  ],
+
+  phantom_eclipse: [
+    {
+      id: 'default',
+      name: 'Neon Eclipse',
+      nameRu: 'Неоновое Затмение',
+      color: '#ff00aa',
+      secondaryColor: '#bd00ff',
+      accentColor: '#ffffff',
+      trailColor: '#ff00aa',
+      swatch: '#ff00aa'
+    },
+    {
+      id: 'cyber_spectre',
+      name: 'Cyber Spectre',
+      nameRu: 'Кибер-Спектр',
+      color: '#06b6d4',
+      secondaryColor: '#082f49',
+      accentColor: '#38bdf8',
+      trailColor: '#06b6d4',
+      swatch: '#06b6d4'
+    },
+    {
+      id: 'venomous_shade',
+      name: 'Toxic Shadow',
+      nameRu: 'Токсичная Тень',
+      color: '#22c55e',
+      secondaryColor: '#052e16',
+      accentColor: '#4ade80',
+      trailColor: '#22c55e',
+      swatch: '#22c55e'
+    },
+    {
+      id: 'crimson_assassin',
+      name: 'Red Lotus',
+      nameRu: 'Красный Лотос',
+      color: '#f43f5e',
+      secondaryColor: '#2a0815',
+      accentColor: '#fda4af',
+      trailColor: '#f43f5e',
+      swatch: '#f43f5e'
+    },
+    {
+      id: 'void_monarch',
+      name: 'Abyssal Sovereign',
+      nameRu: 'Владычица Бездны',
+      color: '#eab308',
+      secondaryColor: '#18181b',
+      accentColor: '#facc15',
+      trailColor: '#eab308',
+      swatch: '#eab308'
+    }
+  ],
+
+  chrono_mirage: [
+    {
+      id: 'default',
+      name: 'Chronite Prism',
+      nameRu: 'Хронитовая Призма',
+      color: '#00ffaa',
+      secondaryColor: '#ffe600',
+      accentColor: '#00f3ff',
+      trailColor: '#00ffaa',
+      swatch: '#00ffaa'
+    },
+    {
+      id: 'temporal_void',
+      name: 'Tachyon Singularity',
+      nameRu: 'Тахионная Сингулярность',
+      color: '#818cf8',
+      secondaryColor: '#1e1b4b',
+      accentColor: '#c084fc',
+      trailColor: '#818cf8',
+      swatch: '#818cf8'
+    },
+    {
+      id: 'solar_chronos',
+      name: 'Coronal Chronomancer',
+      nameRu: 'Солнечный Хрономант',
+      color: '#f97316',
+      secondaryColor: '#431407',
+      accentColor: '#facc15',
+      trailColor: '#f97316',
+      swatch: '#f97316'
+    },
+    {
+      id: 'quantum_emerald',
+      name: 'Quantum Emerald',
+      nameRu: 'Квантовый Изумруд',
+      color: '#10b981',
+      secondaryColor: '#022c22',
+      accentColor: '#6ee7b7',
+      trailColor: '#10b981',
+      swatch: '#10b981'
+    },
+    {
+      id: 'divine_eternity',
+      name: 'Infinite God-Engine',
+      nameRu: 'Вечный Бог-Двигатель',
+      color: '#fbbf24',
+      secondaryColor: '#ffffff',
+      accentColor: '#ffffff',
+      trailColor: '#fbbf24',
+      swatch: '#fbbf24'
+    }
+  ]
 };
 
 // ============================================================================
@@ -192,10 +414,66 @@ const SHIPS_CONFIG = {
 // ============================================================================
 
 class ShipRenderer {
+  // Render model directly onto preview viewport canvas in Hangar or Shop
+  static renderPreview(canvas, shipConfig, skin = null, customAngle = -Math.PI / 2, offsetY = 0) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    // Center ship in canvas with optional hovering floating offset
+    ctx.translate(w / 2, h / 2 + 5 + offsetY);
+
+    // Subtle sci-fi holographic docking ring
+    const effectiveSkin = skin || (SHIP_SKINS[shipConfig.id] ? SHIP_SKINS[shipConfig.id][0] : null);
+    const glowColor = effectiveSkin ? effectiveSkin.color : shipConfig.color;
+
+    ctx.save();
+    ctx.scale(1.0, 0.42);
+    ctx.strokeStyle = glowColor;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 36, 52, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(0, 36, 32, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Scale up for high-detail preview
+    const scale = shipConfig.id === 'solar_titan' ? 1.55 : 1.85;
+    ctx.scale(scale, scale);
+
+    // Dynamic vertical orientation (pointing forward-up)
+    ctx.rotate(customAngle);
+
+    // Dummy preview player
+    const previewPlayer = {
+      isDashing: false,
+      flashTimer: 0,
+      isOverdrive: false,
+      customSkin: effectiveSkin
+    };
+
+    this.render(ctx, shipConfig, previewPlayer);
+    ctx.restore();
+  }
+
   static render(ctx, shipConfig, player) {
     const isFlashing = player.flashTimer > 0;
     const isOverdrive = player.isOverdrive;
-    const skin = window.equippedSkin || player.customSkin;
+    const skin = player.customSkin || window.equippedSkin;
     const baseColor = skin ? skin.color : shipConfig.color;
     const baseSecColor = skin ? skin.secondaryColor : shipConfig.secondaryColor;
     const mainColor = isFlashing ? '#ffffff' : (isOverdrive ? '#ffe600' : baseColor);
@@ -361,11 +639,12 @@ class ShipRenderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const thrusterY = [-16, -7, 7, 16];
+    const flameColor = (player.customSkin && player.customSkin.trailColor) || '#ff5500';
     thrusterY.forEach((yPos) => {
       const grad = ctx.createLinearGradient(-24, 0, -24 - flameLen * flamePulse, 0);
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.3, '#ffe600');
-      grad.addColorStop(0.7, '#ff5500');
+      grad.addColorStop(0.7, flameColor);
       grad.addColorStop(1, 'transparent');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -581,8 +860,9 @@ class ShipRenderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const flameGrad = ctx.createLinearGradient(-18, 0, -18 - flameLen, 0);
+    const tachyonFlame = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
     flameGrad.addColorStop(0, '#ffffff');
-    flameGrad.addColorStop(0.3, '#00ffaa');
+    flameGrad.addColorStop(0.3, tachyonFlame);
     flameGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = flameGrad;
 
@@ -690,4 +970,17 @@ class ShipRenderer {
 
 // Expose on window
 window.SHIPS_CONFIG = SHIPS_CONFIG;
+window.SHIP_SKINS = SHIP_SKINS;
 window.ShipRenderer = ShipRenderer;
+
+// Helper to retrieve currently equipped skin for a ship (defaults to first skin)
+window.getEquippedShipSkin = function(shipKey) {
+  const skins = (window.SHIP_SKINS && window.SHIP_SKINS[shipKey]) ? window.SHIP_SKINS[shipKey] : [];
+  if (!skins || skins.length === 0) return null;
+  const savedId = localStorage.getItem('neon_ship_skin_' + shipKey);
+  if (savedId) {
+    const found = skins.find(s => s.id === savedId);
+    if (found) return found;
+  }
+  return skins[0];
+};

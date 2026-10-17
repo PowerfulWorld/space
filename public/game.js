@@ -148,6 +148,9 @@ class NeonOverdrive {
   createPlayer() {
     const shipCfg = SHIPS_CONFIG[this.selectedShipId] || SHIPS_CONFIG.vortex_apex;
     const stats = shipCfg.stats;
+    const equippedSkin = window.getEquippedShipSkin 
+      ? window.getEquippedShipSkin(this.selectedShipId) 
+      : (window.SHIP_SKINS && window.SHIP_SKINS[this.selectedShipId] ? window.SHIP_SKINS[this.selectedShipId][0] : null);
 
     return {
       x: this.arenaSize / 2,
@@ -157,6 +160,7 @@ class NeonOverdrive {
       radius: shipCfg.radius || 19,
       angle: 0,
       shipConfig: shipCfg,
+      customSkin: equippedSkin,
 
       baseSpeed: stats.speed,
       speed: stats.speed,
@@ -976,7 +980,8 @@ class NeonOverdrive {
     if (p.dashCooldownTimer > 0) p.dashCooldownTimer -= dt;
     if (p.isDashing) {
       p.dashTimer -= dt;
-      this.renderer.particles.spawn(p.x, p.y, 0, 0, p.radius, p.shipConfig.color, 0.25, true, 0.9);
+      const trailCol = (p.customSkin && p.customSkin.trailColor) || p.shipConfig.color;
+      this.renderer.particles.spawn(p.x, p.y, 0, 0, p.radius, trailCol, 0.25, true, 0.9);
 
       // Solar Titan Ramming Damage
       if (p.isRamming) {
