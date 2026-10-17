@@ -317,56 +317,68 @@ class CanvasRenderer {
 
   initCosmicEffects(arenaSize = 3400) {
     this.nebulaClouds = [];
-    // 12 large volumetric nebulae
-    for (let i = 0; i < 12; i++) {
+    // 14 large volumetric nebulae
+    for (let i = 0; i < 14; i++) {
       this.nebulaClouds.push({
         x: Math.random() * arenaSize,
         y: Math.random() * arenaSize,
-        radius: 380 + Math.random() * 350,
-        pulseSpeed: 0.3 + Math.random() * 0.5,
+        radius: 380 + Math.random() * 450,
+        pulseSpeed: 0.25 + Math.random() * 0.4,
         pulsePhase: Math.random() * Math.PI * 2,
-        driftVx: (Math.random() - 0.5) * 12,
-        driftVy: (Math.random() - 0.5) * 12
+        driftVx: (Math.random() - 0.5) * 10,
+        driftVy: (Math.random() - 0.5) * 10,
+        rotAngle: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.04
       });
     }
 
-    // 140 parallax cosmic dust particles
+    // 180 multi-layer celestial stars & relativistic cosmic dust motes
     this.cosmicDust = [];
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 180; i++) {
+      // z: 0.2-0.5 = deep distant stars, 0.6-1.2 = mid-stellar dust, 1.3-2.4 = foreground relativistic dust streaks
+      const z = i < 80 ? (0.2 + Math.random() * 0.35) : (i < 135 ? (0.6 + Math.random() * 0.6) : (1.3 + Math.random() * 1.1));
       this.cosmicDust.push({
         x: Math.random() * arenaSize,
         y: Math.random() * arenaSize,
-        radius: 1.0 + Math.random() * 2.2,
-        alpha: 0.2 + Math.random() * 0.6,
-        twinkleSpeed: 1 + Math.random() * 3,
+        z: z,
+        radius: z > 1.2 ? (1.2 + Math.random() * 1.6) : (0.7 + Math.random() * 0.9),
+        alpha: 0.25 + Math.random() * 0.65,
+        twinkleSpeed: 1.2 + Math.random() * 3.2,
         twinklePhase: Math.random() * Math.PI * 2,
-        vx: (Math.random() - 0.5) * 8,
-        vy: (Math.random() - 0.5) * 8
+        baseVx: (Math.random() - 0.5) * 6,
+        baseVy: (Math.random() - 0.5) * 6
       });
     }
   }
 
-  updateCosmicEffects(dt, arenaSize = 3400) {
-    // Update nebulae drift
+  updateCosmicEffects(dt, arenaSize = 3400, player = null) {
+    // Update nebulae drift & rotation
     this.nebulaClouds.forEach((c) => {
       c.x += c.driftVx * dt;
       c.y += c.driftVy * dt;
       c.pulsePhase += c.pulseSpeed * dt;
+      c.rotAngle += c.rotSpeed * dt;
       if (c.x < -c.radius) c.x = arenaSize + c.radius;
       if (c.x > arenaSize + c.radius) c.x = -c.radius;
       if (c.y < -c.radius) c.y = arenaSize + c.radius;
       if (c.y > arenaSize + c.radius) c.y = -c.radius;
     });
 
-    // Update dust
+    const pvx = player ? (player.vx || 0) : 0;
+    const pvy = player ? (player.vy || 0) : 0;
+
+    // Update dust with relativistic parallax motion opposite to ship velocity
     this.cosmicDust.forEach((d) => {
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
+      // Foreground particles stream past much faster than background stars
+      const streamFactor = d.z > 1.0 ? (d.z * 0.08) : (d.z * 0.015);
+      d.x += (d.baseVx - pvx * streamFactor) * dt;
+      d.y += (d.baseVy - pvy * streamFactor) * dt;
       d.twinklePhase += d.twinkleSpeed * dt;
-      if (d.x < 0) d.x = arenaSize;
-      if (d.x > arenaSize) d.x = 0;
-      if (d.y < 0) d.y = arenaSize;
-      if (d.y > arenaSize) d.y = 0;
+
+      if (d.x < 0) d.x += arenaSize;
+      if (d.x > arenaSize) d.x -= arenaSize;
+      if (d.y < 0) d.y += arenaSize;
+      if (d.y > arenaSize) d.y -= arenaSize;
     });
 
     // Space lightning discharges
@@ -405,7 +417,7 @@ class CanvasRenderer {
     };
   }
 
-  renderCosmicNebulae(arenaSize) {
+  renderCosmicNebulae(arenaSize, player = null) {
     const ctx = this.ctx;
     ctx.save();
 
@@ -419,32 +431,40 @@ class CanvasRenderer {
     const viewW = viewHalfW * 2;
     const viewH = viewHalfH * 2;
 
-    // 1. Deep space void canvas base (rich, non-distracting dark cosmic obsidian)
-    ctx.fillStyle = '#020308';
+    // 1. Deep space void canvas base (rich cosmic obsidian)
+    ctx.fillStyle = '#02030a';
     ctx.fillRect(minX, minY, viewW, viewH);
-
-    // 2. Draw Ultra-HD Galactic Space Panorama (subdued atmospheric backdrop, not blinding)
-    if (this.galaxyBgImage && this.galaxyBgImage.complete && this.galaxyBgImage.naturalWidth > 0) {
-      ctx.save();
-      ctx.globalAlpha = 0.26; // Subdued, elegant cosmic starfield
-      const px = this.camera.x * 0.08;
-      const py = this.camera.y * 0.08;
-      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px, this.camera.y - viewH / 2 + py, viewW, viewH);
-      ctx.restore();
-    }
 
     // Active Sector Palette
     const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSectorId])
       ? SECTORS_CONFIG[this.activeSectorId]
-      : { nebulaColors: ['rgba(0, 243, 255, 0.08)', 'rgba(189, 0, 255, 0.07)'], color: '#00f3ff' };
+      : { nebulaColors: ['rgba(0, 243, 255, 0.16)', 'rgba(189, 0, 255, 0.14)'], color: '#00f3ff' };
 
+    const primaryColor = secCfg.color || '#00f3ff';
     const colors = secCfg.nebulaColors;
 
-    // 3. Volumetric Radial Nebulae (soft ambient glow with gentle falloff, no blinding hotspots)
+    // 2. Ultra-HD Galactic Space Panorama with subtle celestial parallax and sector wash
+    if (this.galaxyBgImage && this.galaxyBgImage.complete && this.galaxyBgImage.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      // Parallax coordinate offset
+      const px = (this.camera.x * 0.04) % viewW;
+      const py = (this.camera.y * 0.04) % viewH;
+      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px, this.camera.y - viewH / 2 + py, viewW, viewH);
+
+      // Ambient sector color infusion
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = primaryColor;
+      ctx.globalAlpha = 0.06;
+      ctx.fillRect(minX, minY, viewW, viewH);
+      ctx.restore();
+    }
+
+    // 3. Volumetric Radial Nebulae (pulsing sector atmosphere)
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     this.nebulaClouds.forEach((c, idx) => {
-      const pulse = 1 + Math.sin(c.pulsePhase) * 0.12;
+      const pulse = 1 + Math.sin(c.pulsePhase) * 0.14;
       const r = c.radius * pulse;
 
       // Skip clouds outside camera view
@@ -453,7 +473,7 @@ class CanvasRenderer {
       const col = colors[idx % colors.length];
       const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
       grad.addColorStop(0, col);
-      grad.addColorStop(0.55, col.replace(/[\d\.]+\)$/, '0.02)'));
+      grad.addColorStop(0.55, col.replace(/[\d\.]+\)$/, '0.03)'));
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
       ctx.fillStyle = grad;
@@ -463,23 +483,51 @@ class CanvasRenderer {
     });
     ctx.restore();
 
-    // 4. Subtle Micro-Stellar Dust Motes (dim and tiny, so never confused with projectiles)
+    // 4. Dynamic Relativistic Starlight & Cosmic Dust Streaks
+    const pSpeed = player ? Math.hypot(player.vx || 0, player.vy || 0) : 0;
+    const pAngle = player ? Math.atan2(player.vy || 0, player.vx || 0) : 0;
+
+    ctx.save();
     this.cosmicDust.forEach((d) => {
       if (d.x < minX || d.x > maxX || d.y < minY || d.y > maxY) return;
       const twinkle = (Math.sin(d.twinklePhase) + 1) * 0.5;
-      ctx.fillStyle = `rgba(180, 220, 255, ${(d.alpha * 0.18 * twinkle).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, Math.min(d.radius, 1.2), 0, Math.PI * 2);
-      ctx.fill();
+
+      // When player accelerates, foreground motes stretch into velocity speed streaks!
+      if (pSpeed > 130 && d.z > 1.1) {
+        const streakLen = Math.min(38, (pSpeed / 25) * d.z);
+        const tailX = d.x - Math.cos(pAngle) * streakLen;
+        const tailY = d.y - Math.sin(pAngle) * streakLen;
+
+        const grad = ctx.createLinearGradient(d.x, d.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${(d.alpha * 0.9).toFixed(2)})`);
+        grad.addColorStop(0.35, primaryColor);
+        grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.min(2.2, d.radius * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+      } else {
+        // Celestial starry pinprick
+        const col = d.z > 1.2 ? primaryColor : '#e0f4ff';
+        ctx.fillStyle = col;
+        ctx.globalAlpha = d.alpha * (0.28 + twinkle * 0.55);
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, Math.min(d.radius, 1.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
+    ctx.restore();
 
     // 5. Ambient Space Lightning Arcs
     if (this.spaceLightning) {
       const l = this.spaceLightning;
       const alpha = Math.max(0, l.life / l.maxLife) * 0.65;
-      ctx.strokeStyle = secCfg.color || '#00f3ff';
+      ctx.strokeStyle = primaryColor;
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = secCfg.color || '#00f3ff';
+      ctx.shadowColor = primaryColor;
       ctx.shadowBlur = 15;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
@@ -497,54 +545,75 @@ class CanvasRenderer {
     this.hitStopTimer = Math.max(this.hitStopTimer, duration);
   }
 
-  // Draw 3D Perspective Synthwave Arena Grid
-  renderSynthwaveFloor(arenaSize) {
-    // Render Volumetric Cosmic Nebulae first
-    this.renderCosmicNebulae(arenaSize);
+  // Draw 3D Perspective Synthwave Arena Grid with Sector-specific Neon Matrix
+  renderSynthwaveFloor(arenaSize, player = null) {
+    // Render Volumetric Cosmic Nebulae & Starlight first
+    this.renderCosmicNebulae(arenaSize, player);
 
     const ctx = this.ctx;
     ctx.save();
 
+    const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSectorId])
+      ? SECTORS_CONFIG[this.activeSectorId]
+      : { color: '#00f3ff' };
+    const primaryColor = secCfg.color || '#00f3ff';
+
     // Arena glowing neon border fences
-    ctx.lineWidth = 6;
-    // Arena border
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#ff007f';
+    ctx.strokeStyle = primaryColor;
+    ctx.shadowColor = primaryColor;
+    ctx.shadowBlur = 12;
     ctx.strokeRect(0, 0, arenaSize, arenaSize);
+    ctx.shadowBlur = 0;
+
+    // Inner security wireframe
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.strokeRect(16, 16, arenaSize - 32, arenaSize - 32);
 
     // Grid lines (culled to visible camera viewport)
     const cellSize = 80;
     const zoom = this.camera.zoom || 1;
-    const viewHalfW = (this.width / zoom) * 0.6;
-    const viewHalfH = (this.height / zoom) * 0.6;
+    const viewHalfW = (this.width / zoom) * 0.65;
+    const viewHalfH = (this.height / zoom) * 0.65;
     const minX = Math.max(0, Math.floor((this.camera.x - viewHalfW) / cellSize) * cellSize);
     const maxX = Math.min(arenaSize, Math.ceil((this.camera.x + viewHalfW) / cellSize) * cellSize);
     const minY = Math.max(0, Math.floor((this.camera.y - viewHalfH) / cellSize) * cellSize);
     const maxY = Math.min(arenaSize, Math.ceil((this.camera.y + viewHalfH) / cellSize) * cellSize);
 
+    const now = performance.now();
+
+    // 1. Base grid lines with living traveling energy ripples
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
     for (let x = minX; x <= maxX; x += cellSize) {
+      const wave = Math.sin(x * 0.005 - now * 0.002);
+      ctx.strokeStyle = primaryColor;
+      ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
+      ctx.beginPath();
       ctx.moveTo(x, minY);
       ctx.lineTo(x, maxY);
+      ctx.stroke();
     }
     for (let y = minY; y <= maxY; y += cellSize) {
+      const wave = Math.sin(y * 0.005 - now * 0.002);
+      ctx.strokeStyle = primaryColor;
+      ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
+      ctx.beginPath();
       ctx.moveTo(minX, y);
       ctx.lineTo(maxX, y);
+      ctx.stroke();
     }
-    ctx.stroke();
 
-    // Major grid pulse lines (every 400px)
-    const majorCell = cellSize * 5;
+    // 2. Major grid pulse lines & Interactive Tech Nodes (every 320px)
+    const majorCell = cellSize * 4;
     const majorMinX = Math.max(0, Math.floor((this.camera.x - viewHalfW) / majorCell) * majorCell);
     const majorMaxX = Math.min(arenaSize, Math.ceil((this.camera.x + viewHalfW) / majorCell) * majorCell);
     const majorMinY = Math.max(0, Math.floor((this.camera.y - viewHalfH) / majorCell) * majorCell);
     const majorMaxY = Math.min(arenaSize, Math.ceil((this.camera.y + viewHalfH) / majorCell) * majorCell);
 
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(189, 0, 255, 0.25)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = primaryColor;
+    ctx.globalAlpha = 0.24;
     ctx.beginPath();
     for (let x = majorMinX; x <= majorMaxX; x += majorCell) {
       ctx.moveTo(x, majorMinY);
@@ -555,6 +624,38 @@ class CanvasRenderer {
       ctx.lineTo(majorMaxX, y);
     }
     ctx.stroke();
+
+    // 3. Tech Junction Crosshairs that illuminate when ship flies overhead
+    const pX = player ? player.x : -9999;
+    const pY = player ? player.y : -9999;
+    const crossArm = 8;
+
+    for (let x = majorMinX; x <= majorMaxX; x += majorCell) {
+      for (let y = majorMinY; y <= majorMaxY; y += majorCell) {
+        let nodeAlpha = 0.22;
+        const distToShip = Math.hypot(pX - x, pY - y);
+        if (distToShip < 350) {
+          nodeAlpha += (1 - distToShip / 350) * 0.65;
+        }
+
+        ctx.strokeStyle = primaryColor;
+        ctx.globalAlpha = nodeAlpha;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - crossArm, y);
+        ctx.lineTo(x + crossArm, y);
+        ctx.moveTo(x, y - crossArm);
+        ctx.lineTo(x, y + crossArm);
+        ctx.stroke();
+
+        // High-energy center micro-diamond
+        if (nodeAlpha > 0.4) {
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = nodeAlpha * 0.85;
+          ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+        }
+      }
+    }
 
     ctx.restore();
   }
@@ -604,9 +705,47 @@ class CanvasRenderer {
   renderPlayer(player) {
     if (player.isDead) return;
     const ctx = this.ctx;
+
+    // 0. Render Dash Ghost Afterimages in world space
+    if (player.dashGhosts && player.dashGhosts.length > 0) {
+      for (let i = 0; i < player.dashGhosts.length; i++) {
+        const g = player.dashGhosts[i];
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.angle);
+        ctx.globalAlpha = Math.max(0, Math.min(1, g.alpha * 0.45));
+        ctx.strokeStyle = g.color || '#00f3ff';
+        ctx.lineWidth = 1.6;
+        if (window.ShipRenderer && player.shipConfig) {
+          window.ShipRenderer.render(ctx, player.shipConfig, player);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
+
+    // Forward Supersonic Mach Cone when dashing
+    if (player.isDashing) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      const noseX = player.radius + 12;
+      ctx.moveTo(noseX - 32, -26);
+      ctx.lineTo(noseX, 0);
+      ctx.lineTo(noseX - 32, 26);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Overdrive Aura
     if (player.isOverdrive) {
@@ -1895,63 +2034,191 @@ class CanvasRenderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    this._drawSingleBullet(ctx, b);
+    if (b.isEnemy) this._drawEnemyBullet(ctx, b);
+    else this._drawPlayerBullet(ctx, b);
     ctx.restore();
   }
 
-  // High-performance batched bullet rendering: 1 save/restore, 1 blend mode switch
+  // High-performance batched PLAYER bullet rendering (Friendly Hero Lasers)
+  renderPlayerBullets(bullets) {
+    if (!bullets || bullets.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bullets.length; i++) {
+      this._drawPlayerBullet(ctx, bullets[i]);
+    }
+    ctx.restore();
+  }
+
+  // High-performance batched ENEMY bullet rendering (High-threat warning & hostile red hazard halo)
+  renderEnemyBullets(bullets) {
+    if (!bullets || bullets.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bullets.length; i++) {
+      this._drawEnemyBullet(ctx, bullets[i]);
+    }
+    ctx.restore();
+  }
+
+  // Backward-compatible fallback dispatcher
   renderBullets(bullets) {
     if (!bullets || bullets.length === 0) return;
     const ctx = this.ctx;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < bullets.length; i++) {
-      this._drawSingleBullet(ctx, bullets[i]);
+      const b = bullets[i];
+      if (b.isEnemy) this._drawEnemyBullet(ctx, b);
+      else this._drawPlayerBullet(ctx, b);
     }
     ctx.restore();
   }
 
-  _drawSingleBullet(ctx, b) {
-    if (b.isAcidSpore) {
-      // Bubbling Corrosive Acid Spore Globe (no slow shadowBlur)
-      ctx.fillStyle = '#39ff14';
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-      ctx.fill();
+  _drawPlayerBullet(ctx, b) {
+    const ang = Math.atan2(b.vy || 0, b.vx || 0);
+    const r = b.radius || 4;
+    const col = b.color || '#00f3ff';
 
-      // Inner glowing core
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
 
-      // Outer bio-mist ring
-      ctx.strokeStyle = 'rgba(57, 255, 20, 0.6)';
-      ctx.lineWidth = 1.8;
+    if (b.isBeam) {
+      const len = b.length || 36;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = r * 2.2;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 1.4, 0, Math.PI * 2);
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(0, 0);
       ctx.stroke();
-    } else if (b.isBeam) {
-      ctx.strokeStyle = b.color;
-      ctx.lineWidth = b.radius * 2;
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = r * 0.9;
       ctx.beginPath();
-      const len = b.length || 32;
-      const angle = Math.atan2(b.vy, b.vx);
-      ctx.moveTo(b.x - Math.cos(angle) * len, b.y - Math.sin(angle) * len);
-      ctx.lineTo(b.x, b.y);
+      ctx.moveTo(-len * 0.8, 0);
+      ctx.lineTo(0, 0);
       ctx.stroke();
     } else {
-      ctx.fillStyle = b.color;
+      // Sleek Cyber Laser Dart
+      const len = Math.max(12, r * 3.0);
+      const grad = ctx.createLinearGradient(r * 1.2, 0, -len, 0);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.3, col);
+      grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.moveTo(r * 1.2, 0);
+      ctx.lineTo(0, r * 0.7);
+      ctx.lineTo(-len, 0);
+      ctx.lineTo(0, -r * 0.7);
+      ctx.closePath();
       ctx.fill();
 
-      // Sharp glowing white core
+      // Sharp white photon core
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.45), 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(1, r * 0.4), 0, Math.PI * 2);
       ctx.fill();
     }
+
+    ctx.restore();
+  }
+
+  _drawEnemyBullet(ctx, b) {
+    const ang = Math.atan2(b.vy || 0, b.vx || 0);
+    const r = b.radius || 8;
+    const now = performance.now();
+    const pulse = 0.75 + Math.sin(now * 0.016 + b.x * 0.1) * 0.25;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+
+    // 1. Hostile Red Hazard Warning Halo (Unmistakable threat indicator in peripheral vision)
+    ctx.strokeStyle = `rgba(255, 0, 60, ${(0.6 * pulse).toFixed(2)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.75 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 2. Barbed Hazard Brackets around threat perimeter
+    ctx.strokeStyle = 'rgba(255, 70, 0, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.35, ang - 0.75, ang + 0.75);
+    ctx.stroke();
+
+    // 3. Directional Lethal Plasma Body aligned with velocity
+    ctx.rotate(ang);
+
+    if (b.isAcidSpore) {
+      // Toxic corrosive spiked spore
+      ctx.fillStyle = '#39ff14';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(57, 255, 20, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.8);
+      ctx.lineTo(-r * 2.2, 0);
+      ctx.lineTo(0, r * 0.8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (b.isFreezeBullet) {
+      // Jagged Cryo frost shard
+      ctx.fillStyle = '#70d6ff';
+      ctx.beginPath();
+      ctx.moveTo(r * 1.5, 0);
+      ctx.lineTo(-r * 0.8, -r * 0.9);
+      ctx.lineTo(-r * 1.6, 0);
+      ctx.lineTo(-r * 0.8, r * 0.9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // High-Velocity Red/Orange Plasma Comet Dart (Pointed needle nose + fiery plasma wake)
+      const tailLen = Math.max(16, r * 2.8);
+      const grad = ctx.createLinearGradient(r * 1.4, 0, -tailLen, 0);
+      grad.addColorStop(0, '#ffffff'); // Incandescent white-hot tip
+      grad.addColorStop(0.25, '#ffdd00'); // Searing flare
+      grad.addColorStop(0.55, '#ff2200'); // Danger crimson
+      grad.addColorStop(1, 'rgba(255, 0, 60, 0)'); // Dissipating wake
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(r * 1.4, 0); // Sharp forward nose
+      ctx.lineTo(0, r * 0.95);
+      ctx.lineTo(-tailLen, 0); // Trailing fiery tail
+      ctx.lineTo(0, -r * 0.95);
+      ctx.closePath();
+      ctx.fill();
+
+      // Searing core spark
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1.5, r * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawSingleBullet(ctx, b) {
+    if (b.isEnemy) this._drawEnemyBullet(ctx, b);
+    else this._drawPlayerBullet(ctx, b);
   }
 
   // Draw Shockwaves
@@ -2015,51 +2282,172 @@ class CanvasRenderer {
     ctx.restore();
   }
 
-  // Draw Collectible XP Gems & Items
-  renderPickup(p) {
+  // Draw Collectible XP Gems & Power-ups (3D Faceted Crystal Prisms, completely distinct from bullets)
+  renderPickup(p, player = null) {
     const ctx = this.ctx;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(p.x, p.y);
 
-    const bob = Math.sin(performance.now() * 0.008 + p.x) * 3;
+    // 1. Tractor Beam Suction Line: when magnetized, render radiant filament connecting gem to player ship
+    if (player && (p.isMagnetized || p.magnetized || Math.hypot(player.x - p.x, player.y - p.y) < (player.pickupRadius || 180))) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = p.val >= 100 ? 'rgba(255, 215, 0, 0.45)' : (p.val >= 30 ? 'rgba(0, 210, 255, 0.45)' : 'rgba(0, 255, 170, 0.45)');
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = -performance.now() * 0.02;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(player.x, player.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.translate(p.x, p.y);
+    const bob = Math.sin(performance.now() * 0.006 + (p.x * 0.1 + p.y * 0.1)) * 3.5;
     ctx.translate(0, bob);
 
     if (p.type === 'heal') {
-      ctx.fillStyle = '#00ff66';
-      ctx.font = '700 16px sans-serif';
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#00ff88';
+      ctx.shadowColor = '#00ff88';
+      ctx.shadowBlur = 12;
+      ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('➕', 0, 0);
+      ctx.restore();
     } else if (p.type === 'bomb') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#ff0055';
-      ctx.font = '700 16px sans-serif';
+      ctx.shadowColor = '#ff0055';
+      ctx.shadowBlur = 12;
+      ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('💣', 0, 0);
+      ctx.restore();
     } else if (p.type === 'magnet') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#00f3ff';
-      ctx.font = '700 16px sans-serif';
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 12;
+      ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🧲', 0, 0);
+      ctx.restore();
     } else {
-      const r = p.val >= 100 ? 9 : (p.val >= 30 ? 7 : 5);
-      const color = p.val >= 100 ? '#ffe600' : (p.val >= 30 ? '#bd00ff' : '#00f3ff');
+      // 3D FACETED CRYSTAL PRISM (Octahedral Gemstone)
+      const r = p.val >= 100 ? 11 : (p.val >= 30 ? 8.5 : 6.5);
+      const rot = performance.now() * 0.0028 + (p.x * 0.04 + p.y * 0.04);
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
 
-      ctx.fillStyle = color;
+      // Soft ambient floor shadow underneath crystal
+      ctx.save();
+      ctx.scale(1, 0.38);
+      const shadowCol = p.val >= 100 ? 'rgba(255, 215, 0, 0.22)' : (p.val >= 30 ? 'rgba(0, 180, 255, 0.20)' : 'rgba(0, 255, 170, 0.20)');
+      ctx.fillStyle = shadowCol;
       ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r, 0);
-      ctx.lineTo(0, r);
-      ctx.lineTo(-r, 0);
+      ctx.arc(0, (r * 2.8) / 0.38, r * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Gemstone Shaded Palette
+      let colors;
+      if (p.val >= 100) {
+        // Epic Sun Gold / Amber Citrine
+        colors = {
+          top: '#fff8cc', left: '#ffd700', right: '#ffaa00',
+          botLeft: '#cc7700', botRight: '#994400', edge: 'rgba(255, 240, 180, 0.85)'
+        };
+      } else if (p.val >= 30) {
+        // Rare Sapphire Azure
+        colors = {
+          top: '#d8f6ff', left: '#00d2ff', right: '#0099e6',
+          botLeft: '#0066cc', botRight: '#003e8a', edge: 'rgba(180, 235, 255, 0.85)'
+        };
+      } else {
+        // Common Emerald Jade
+        colors = {
+          top: '#e0ffe8', left: '#00ffaa', right: '#00d68f',
+          botLeft: '#009966', botRight: '#005f3e', edge: 'rgba(180, 255, 220, 0.85)'
+        };
+      }
+
+      // 3D Facet Vertex Coordinates
+      const topY = -r * 1.4;
+      const botY = r * 1.4;
+      const midY = sinR * 1.6;
+      const leftX = -r * 0.95 * Math.abs(cosR);
+      const rightX = r * 0.95 * Math.abs(cosR);
+
+      // Top-Left Facet
+      ctx.fillStyle = cosR >= 0 ? colors.left : colors.right;
+      ctx.beginPath();
+      ctx.moveTo(0, topY);
+      ctx.lineTo(leftX, midY);
+      ctx.lineTo(0, midY * 0.5);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      // Top-Right Facet
+      ctx.fillStyle = cosR >= 0 ? colors.right : colors.left;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.moveTo(0, topY);
+      ctx.lineTo(rightX, midY);
+      ctx.lineTo(0, midY * 0.5);
+      ctx.closePath();
       ctx.fill();
+
+      // Bottom-Left Facet
+      ctx.fillStyle = cosR >= 0 ? colors.botLeft : colors.botRight;
+      ctx.beginPath();
+      ctx.moveTo(leftX, midY);
+      ctx.lineTo(0, botY);
+      ctx.lineTo(0, midY * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom-Right Facet
+      ctx.fillStyle = cosR >= 0 ? colors.botRight : colors.botLeft;
+      ctx.beginPath();
+      ctx.moveTo(rightX, midY);
+      ctx.lineTo(0, botY);
+      ctx.lineTo(0, midY * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp Crystal Edge Lines
+      ctx.strokeStyle = colors.edge;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(0, topY);
+      ctx.lineTo(leftX, midY);
+      ctx.lineTo(0, botY);
+      ctx.lineTo(rightX, midY);
+      ctx.closePath();
+      ctx.moveTo(0, topY);
+      ctx.lineTo(0, botY);
+      ctx.stroke();
+
+      // Vertex Sparkle Glint on apex (star cross flare)
+      const glintPhase = (performance.now() * 0.0035 + (p.x * 0.08)) % (Math.PI * 2);
+      if (glintPhase < 0.75) {
+        const flareSize = (1 - glintPhase / 0.75) * (r * 0.85);
+        ctx.save();
+        ctx.translate(0, topY);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-flareSize, 0); ctx.lineTo(flareSize, 0);
+        ctx.moveTo(0, -flareSize); ctx.lineTo(0, flareSize);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     ctx.restore();

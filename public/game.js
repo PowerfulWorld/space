@@ -925,7 +925,7 @@ class NeonOverdrive {
 
     // Update Cosmic Nebulae and Space Environmental Effects
     if (this.renderer && this.renderer.updateCosmicEffects) {
-      this.renderer.updateCosmicEffects(dt, this.arenaSize);
+      this.renderer.updateCosmicEffects(dt, this.arenaSize, this.player);
     }
 
     // Update Hazard Zones (Acid Pools & Graviton Vortexes)
@@ -972,29 +972,62 @@ class NeonOverdrive {
     const p = this.player;
     if (!p || p.isDead) return;
 
-    // In-game Hyperspace Warp Surge Flight (Superluminal Forward Speed!)
+    // In-game Hyperspace Warp Surge Flight (Smooth 3-Stage Superluminal Transit)
     if (this.isWarpSurge) {
       this.warpSurgeTimer = Math.max(0, this.warpSurgeTimer - dt);
-      const warpSpeed = 1500;
-      p.vx = Math.cos(p.angle) * warpSpeed;
-      p.vy = Math.sin(p.angle) * warpSpeed;
+      const totalDur = this.warpSurgeDuration || 3.6;
+      const progress = 1 - (this.warpSurgeTimer / totalDur); // 0 -> 1
+
+      // 3-Stage Velocity Profile:
+      // 1. Spool-up acceleration (0 -> 0.25)
+      // 2. Stable superluminal cruise (0.25 -> 0.75)
+      // 3. Quantum retro-thruster deceleration (0.75 -> 1.0)
+      let currentWarpSpeed;
+      if (progress < 0.25) {
+        currentWarpSpeed = 450 + (progress / 0.25) * 1050;
+      } else if (progress < 0.75) {
+        currentWarpSpeed = 1500;
+      } else {
+        const decelT = (progress - 0.75) / 0.25;
+        currentWarpSpeed = 1500 * (1 - decelT * 0.82);
+      }
+
+      // Smooth celestial trajectory steering towards sector center (avoids edge collisions)
+      const centerX = this.arenaSize * 0.5;
+      const centerY = this.arenaSize * 0.5;
+      const targetAngle = Math.atan2(centerY - p.y, centerX - p.x);
+      const angleDiff = Math.atan2(Math.sin(targetAngle - p.angle), Math.cos(targetAngle - p.angle));
+      p.angle += angleDiff * Math.min(1.0, dt * 2.2);
+
+      p.vx = Math.cos(p.angle) * currentWarpSpeed;
+      p.vy = Math.sin(p.angle) * currentWarpSpeed;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.invulnerableTimer = 0.5;
 
-      // Wrap around arena boundaries smoothly
-      if (p.x < 150) p.x = this.arenaSize - 200;
-      if (p.x > this.arenaSize - 150) p.x = 200;
-      if (p.y < 150) p.y = this.arenaSize - 200;
-      if (p.y > this.arenaSize - 150) p.y = 200;
+      // Soft perimeter confinement: smoothly keep ship within safe flight corridor (NO jarring teleports!)
+      const margin = 350;
+      p.x = Math.max(margin, Math.min(this.arenaSize - margin, p.x));
+      p.y = Math.max(margin, Math.min(this.arenaSize - margin, p.y));
 
-      // Rapid thruster flare sparks
+      // Dynamic Camera Zoom modulation
+      if (this.renderer && this.renderer.camera) {
+        const cam = this.renderer.camera;
+        if (progress < 0.25) {
+          cam.targetZoom = 1.0 - (progress / 0.25) * 0.22; // pulls back to 0.78
+        } else if (progress > 0.75) {
+          const zt = (progress - 0.75) / 0.25;
+          cam.targetZoom = 0.78 + zt * 0.22; // restores to 1.0
+        }
+      }
+
+      // Rapid thruster ionization flare
       this.renderer.particles.spawn(
-        p.x - Math.cos(p.angle) * 22 + (Math.random() - 0.5) * 8,
-        p.y - Math.sin(p.angle) * 22 + (Math.random() - 0.5) * 8,
-        -Math.cos(p.angle) * 450 + (Math.random() - 0.5) * 100,
-        -Math.sin(p.angle) * 450 + (Math.random() - 0.5) * 100,
-        3.5, '#00f3ff', 0.28, true
+        p.x - Math.cos(p.angle) * 26 + (Math.random() - 0.5) * 10,
+        p.y - Math.sin(p.angle) * 26 + (Math.random() - 0.5) * 10,
+        -Math.cos(p.angle) * 500 + (Math.random() - 0.5) * 120,
+        -Math.sin(p.angle) * 500 + (Math.random() - 0.5) * 120,
+        3.8, '#00f3ff', 0.32, true
       );
       return;
     }
@@ -1007,6 +1040,20 @@ class NeonOverdrive {
       p.dashTimer -= dt;
       const trailCol = (p.customSkin && p.customSkin.trailColor) || p.shipConfig.color;
       this.renderer.particles.spawn(p.x, p.y, 0, 0, p.radius, trailCol, 0.25, true, 0.9);
+
+      // Maintain dash ghost afterimages
+      p.dashGhosts = p.dashGhosts || [];
+      p.dashGhostTimer = (p.dashGhostTimer || 0) - dt;
+      if (p.dashGhostTimer <= 0) {
+        p.dashGhostTimer = 0.035;
+        p.dashGhosts.push({
+          x: p.x,
+          y: p.y,
+          angle: p.angle,
+          alpha: 0.65,
+          color: trailCol
+        });
+      }
 
       // Solar Titan Ramming Damage
       if (p.isRamming) {
@@ -1022,6 +1069,16 @@ class NeonOverdrive {
       if (p.dashTimer <= 0) {
         p.isDashing = false;
         p.isRamming = false;
+      }
+    }
+
+    // Fade and prune dash afterimages
+    if (p.dashGhosts && p.dashGhosts.length > 0) {
+      for (let i = p.dashGhosts.length - 1; i >= 0; i--) {
+        p.dashGhosts[i].alpha -= dt * 3.2;
+        if (p.dashGhosts[i].alpha <= 0) {
+          p.dashGhosts.splice(i, 1);
+        }
       }
     }
 
@@ -2085,6 +2142,7 @@ class NeonOverdrive {
 
       const distSq = dx * dx + dy * dy;
       if (distSq < prSq) {
+        item.isMagnetized = true;
         const dist = Math.sqrt(distSq);
         const pullSpeed = (1 - dist / pr) * 580 + 200;
         item.x += (dx / dist) * pullSpeed * dt;
@@ -2750,8 +2808,8 @@ class NeonOverdrive {
     ctx.save();
     this.renderer.camera.apply(ctx, this.renderer.width, this.renderer.height);
 
-    // 1. Synthwave Floor Grid
-    this.renderer.renderSynthwaveFloor(this.arenaSize);
+    // 1. Synthwave Floor Grid (with dynamic sector matrix & interactive tech nodes)
+    this.renderer.renderSynthwaveFloor(this.arenaSize, this.player);
 
     // 2. Dynamic Lighting from player, missiles, shockwaves, and bosses (capped allocations)
     const lights = [];
@@ -2803,11 +2861,11 @@ class NeonOverdrive {
       this.renderer.renderTeslaLightningArcs(this.teslaArcs);
     }
 
-    // 5. Pickups & Gems (Frustum Culled)
+    // 5. Pickups & Gems (3D Faceted Crystal Prisms with Tractor Beam Tethers)
     for (let i = 0; i < this.pickups.length; i++) {
       const p = this.pickups[i];
       if (this.isInsideViewport(p.x, p.y, 60)) {
-        this.renderer.renderPickup(p);
+        this.renderer.renderPickup(p, this.player);
       }
     }
 
@@ -2824,9 +2882,9 @@ class NeonOverdrive {
       }
     }
 
-    // 7. Projectiles (High-performance Batched Canvas Render)
-    this.renderer.renderBullets(this.playerBullets);
-    this.renderer.renderBullets(this.enemyBullets);
+    // 7. Projectiles (Distinct Hero Lasers vs Hostile Red Threat Plasma)
+    this.renderer.renderPlayerBullets(this.playerBullets);
+    this.renderer.renderEnemyBullets(this.enemyBullets);
 
     // 8. Player
     if (this.isWarpSurge) {
