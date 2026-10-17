@@ -158,7 +158,6 @@ class ControlsManager {
       this.gamepadIndex = e.gamepad.index;
       console.log(`[Controls] Gamepad connected: ${e.gamepad.id} (Index: ${e.gamepad.index})`);
       this.updateStatusBadge();
-      this.triggerHapticRumble(150, 0.4, 0.4);
     });
 
     window.addEventListener('gamepaddisconnected', (e) => {
@@ -325,13 +324,11 @@ class ControlsManager {
       // Dash
       if (this.isButtonPressedEdge(pad, this.bindings.dash.padButtons)) {
         game.triggerPlayerDash();
-        this.triggerHapticRumble(120, 0.5, 0.7);
       }
 
       // Overdrive
       if (this.isButtonPressedEdge(pad, this.bindings.overdrive.padButtons)) {
         game.triggerOverdrive();
-        this.triggerHapticRumble(250, 0.8, 1.0);
       }
 
       // Pause / Menu
@@ -438,7 +435,6 @@ class ControlsManager {
       if (pad && pad.buttons) {
         for (let i = 0; i < pad.buttons.length; i++) {
           if (pad.buttons[i].pressed) {
-            this.triggerHapticRumble(120, 0.4, 0.6);
             this.assignBinding(actionKey, 'gamepad', i);
             clearInterval(padInterval);
             cleanup();
@@ -619,9 +615,6 @@ class ControlsManager {
       vibCheckbox.addEventListener('change', (e) => {
         this.vibrationEnabled = e.target.checked;
         this.savePreferences();
-        if (this.vibrationEnabled) {
-          this.triggerHapticRumble(250, 0.5, 0.7);
-        }
       });
     }
 
@@ -851,7 +844,6 @@ class ControlsManager {
 
     if (isEdge(0)) {
       this.gamepadModeActive = true;
-      this.triggerHapticRumble(70, 0.4, 0.5);
       if (this.focusedElement) {
         if (!this.focusedElement.classList.contains('gamepad-focused')) {
           this.focusedElement.classList.add('gamepad-focused');
@@ -868,18 +860,15 @@ class ControlsManager {
 
     if (isEdge(1)) {
       this.gamepadModeActive = true;
-      this.triggerHapticRumble(50, 0.3, 0.3);
       this.handleMenuBack(container);
     }
 
     if (isEdge(4)) {
       this.gamepadModeActive = true;
-      this.triggerHapticRumble(60, 0.3, 0.4);
       this.handleTabSwitch(container, -1);
     }
     if (isEdge(5)) {
       this.gamepadModeActive = true;
-      this.triggerHapticRumble(60, 0.3, 0.4);
       this.handleTabSwitch(container, 1);
     }
 
