@@ -184,14 +184,22 @@ class LeaderboardManager {
   }
 
   unlockAchievement(id) {
-    if (this.unlockedAchievements.includes(id)) return;
-    this.unlockedAchievements.push(id);
-    this.saveAchievements();
+    if (!this.unlockedAchievements.includes(id)) {
+      this.unlockedAchievements.push(id);
+      this.saveAchievements();
+    }
+
+    // Sync with global AchievementsManager
+    if (window.achievementsManager && typeof window.achievementsManager.unlock === 'function') {
+      window.achievementsManager.unlock(id);
+    }
 
     const ach = ACHIEVEMENTS_CONFIG.find((a) => a.id === id);
     if (ach) {
       this.showAchievementToast(ach);
-      if (window.soundEngine) window.soundEngine.playLevelUp();
+      if (window.soundEngine && typeof window.soundEngine.playLevelUp === 'function') {
+        window.soundEngine.playLevelUp();
+      }
     }
   }
 

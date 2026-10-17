@@ -90,6 +90,16 @@ class AuthManager {
     this.updateUI();
   }
 
+  addCredits(amount) {
+    if (!amount || amount <= 0) return;
+    if (!this.profile) this.profile = this.loadCachedProfile();
+    this.profile.plasmaCredits = (this.profile.plasmaCredits || 0) + amount;
+    try {
+      localStorage.setItem(this.profileKey, JSON.stringify(this.profile));
+    } catch (e) {}
+    this.updateUI();
+  }
+
   async fetchCloudProfile() {
     if (!this.token) return;
     try {

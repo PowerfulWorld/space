@@ -406,27 +406,80 @@ class AchievementsManager {
   }
 
   loadState() {
+    let loaded = null;
     try {
       const raw = localStorage.getItem(this.storageKey);
       if (raw) {
-        return JSON.parse(raw);
+        loaded = JSON.parse(raw);
       }
     } catch (e) {
       console.warn('Failed to load achievements state', e);
     }
 
-    // Default initialization
-    const initial = {};
+    if (!loaded || typeof loaded !== 'object') {
+      loaded = {};
+    }
+
+    // Default initialization & schema self-healing
     ACHIEVEMENTS_COLLECTION.forEach((ach) => {
-      initial[ach.id] = {
-        current: 0,
-        unlocked: false,
-        seen: true, // initial state is seen so it only glows when genuinely earned!
-        claimed: false,
-        unlockedAt: null
-      };
+      if (!loaded[ach.id]) {
+        loaded[ach.id] = {
+          current: 0,
+          unlocked: false,
+          seen: true, // initial state is seen so it only glows when genuinely earned!
+          claimed: false,
+          unlockedAt: null
+        };
+      } else {
+        if (typeof loaded[ach.id].current !== 'number') loaded[ach.id].current = 0;
+        if (typeof loaded[ach.id].unlocked !== 'boolean') loaded[ach.id].unlocked = false;
+        if (typeof loaded[ach.id].claimed !== 'boolean') loaded[ach.id].claimed = false;
+        if (typeof loaded[ach.id].seen !== 'boolean') loaded[ach.id].seen = true;
+      }
+
+      // Self-heal: If progress reached or exceeded target, mark unlocked
+      if (loaded[ach.id].current >= ach.target) {
+        loaded[ach.id].unlocked = true;
+      }
     });
-    return initial;
+
+    // Auto-migrate from legacy leaderboard achievements ('neon_overdrive_achievements')
+    try {
+      const legacyRaw = localStorage.getItem('neon_overdrive_achievements');
+      if (legacyRaw) {
+        const legacyList = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyList)) {
+          legacyList.forEach((id) => {
+            if (loaded[id]) {
+              const ach = ACHIEVEMENTS_COLLECTION.find(a => a.id === id);
+              loaded[id].unlocked = true;
+              if (ach) loaded[id].current = Math.max(loaded[id].current, ach.target);
+            }
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Failed legacy migration from neon_overdrive_achievements', e);
+    }
+
+    // Auto-migrate from earlier versions if present ('neon_achievements')
+    try {
+      const v1Raw = localStorage.getItem('neon_achievements');
+      if (v1Raw) {
+        const v1List = JSON.parse(v1Raw);
+        if (Array.isArray(v1List)) {
+          v1List.forEach((id) => {
+            if (loaded[id]) {
+              const ach = ACHIEVEMENTS_COLLECTION.find(a => a.id === id);
+              loaded[id].unlocked = true;
+              if (ach) loaded[id].current = Math.max(loaded[id].current, ach.target);
+            }
+          });
+        }
+      }
+    } catch (_) {}
+
+    return loaded;
   }
 
   saveState() {
@@ -454,12 +507,18 @@ class AchievementsManager {
 
   // Count of completed/unlocked achievements
   getUnlockedCount() {
-    return Object.values(this.state).filter(item => item.unlocked).length;
+    return ACHIEVEMENTS_COLLECTION.filter(ach => {
+      const item = this.state[ach.id];
+      return item && (item.unlocked || item.current >= ach.target);
+    }).length;
   }
 
   // Count of in-progress achievements
   getInProgressCount() {
-    return Object.values(this.state).filter(item => !item.unlocked && item.current > 0).length;
+    return ACHIEVEMENTS_COLLECTION.filter(ach => {
+      const item = this.state[ach.id];
+      return item && !item.unlocked && item.current > 0 && item.current < ach.target;
+    }).length;
   }
 
   // Mark all currently unlocked achievements as seen (clears glowing pulse)
@@ -567,30 +626,45 @@ class AchievementsManager {
     if (!ach) return;
 
     const item = this.state[achId];
-    if (!item || !item.unlocked || item.claimed) return;
+    const isCompleted = item && (item.unlocked || item.current >= ach.target);
+    if (!isCompleted || item.claimed) return;
 
+    item.unlocked = true;
     item.claimed = true;
     item.seen = true;
     this.saveState();
 
-    // Credit reward to pilot balance & tech lab
-    if (window.techTreeManager) {
-      window.techTreeManager.addCredits(ach.reward);
+    // Credit reward to pilot balance & tech lab safely
+    if (window.techTreeManager && typeof window.techTreeManager.addCredits === 'function') {
+      try { window.techTreeManager.addCredits(ach.reward); } catch (e) { console.warn(e); }
     }
-    if (window.authManager) {
-      window.authManager.addCredits(ach.reward);
+    if (window.authManager && typeof window.authManager.addCredits === 'function') {
+      try { window.authManager.addCredits(ach.reward); } catch (e) { console.warn(e); }
     }
-    const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
-    localStorage.setItem('neon_pilot_credits', cur + ach.reward);
+    try {
+      const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
+      const next = cur + ach.reward;
+      localStorage.setItem('neon_pilot_credits', next.toString());
+      const hudEl = document.getElementById('hudPilotCredits');
+      if (hudEl) hudEl.textContent = `💎 ${next.toLocaleString()}`;
+    } catch (e) {}
 
     // Sound effect
-    if (window.soundEngine) {
-      window.soundEngine.playLevelUp();
+    if (window.soundEngine && typeof window.soundEngine.playLevelUp === 'function') {
+      try { window.soundEngine.playLevelUp(); } catch (e) {}
     }
 
     // Spawn floating diamond burst
-    const x = event && event.clientX ? event.clientX : window.innerWidth / 2;
-    const y = event && event.clientY ? event.clientY : window.innerHeight / 2;
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    if (event && typeof event.clientX === 'number' && event.clientX > 0) {
+      x = event.clientX;
+      y = event.clientY;
+    } else if (event && event.target && typeof event.target.getBoundingClientRect === 'function') {
+      const rect = event.target.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
     this.spawnDiamondBurst(x, y, ach.reward);
 
     // Refresh modal and menu badges
@@ -605,7 +679,9 @@ class AchievementsManager {
 
     ACHIEVEMENTS_COLLECTION.forEach((ach) => {
       const item = this.state[ach.id];
-      if (item && item.unlocked && !item.claimed) {
+      const isCompleted = item && (item.unlocked || item.current >= ach.target);
+      if (isCompleted && !item.claimed) {
+        item.unlocked = true;
         item.claimed = true;
         item.seen = true;
         totalClaimed += (ach.reward || 0);
@@ -617,21 +693,34 @@ class AchievementsManager {
 
     this.saveState();
 
-    if (window.techTreeManager) {
-      window.techTreeManager.addCredits(totalClaimed);
+    if (window.techTreeManager && typeof window.techTreeManager.addCredits === 'function') {
+      try { window.techTreeManager.addCredits(totalClaimed); } catch (e) { console.warn(e); }
     }
-    if (window.authManager) {
-      window.authManager.addCredits(totalClaimed);
+    if (window.authManager && typeof window.authManager.addCredits === 'function') {
+      try { window.authManager.addCredits(totalClaimed); } catch (e) { console.warn(e); }
     }
-    const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
-    localStorage.setItem('neon_pilot_credits', cur + totalClaimed);
+    try {
+      const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
+      const next = cur + totalClaimed;
+      localStorage.setItem('neon_pilot_credits', next.toString());
+      const hudEl = document.getElementById('hudPilotCredits');
+      if (hudEl) hudEl.textContent = `💎 ${next.toLocaleString()}`;
+    } catch (e) {}
 
-    if (window.soundEngine) {
-      window.soundEngine.playLevelUp();
+    if (window.soundEngine && typeof window.soundEngine.playLevelUp === 'function') {
+      try { window.soundEngine.playLevelUp(); } catch (e) {}
     }
 
-    const x = event && event.clientX ? event.clientX : window.innerWidth / 2;
-    const y = event && event.clientY ? event.clientY : window.innerHeight / 2;
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    if (event && typeof event.clientX === 'number' && event.clientX > 0) {
+      x = event.clientX;
+      y = event.clientY;
+    } else if (event && event.target && typeof event.target.getBoundingClientRect === 'function') {
+      const rect = event.target.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
     this.spawnDiamondBurst(x, y, totalClaimed);
 
     this.updateNotificationBadge();
@@ -715,6 +804,20 @@ class AchievementsManager {
     const locale = this.getLocale();
     grid.innerHTML = '';
 
+    // Event delegation on grid to guarantee clicks on claim buttons always execute
+    if (!grid._hasClaimListener) {
+      grid._hasClaimListener = true;
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.ach-claim-btn');
+        if (!btn) return;
+        e.stopPropagation();
+        const achId = btn.getAttribute('data-ach');
+        if (achId) {
+          this.claimReward(achId, e);
+        }
+      });
+    }
+
     // Update header stats matching screenshot
     const startedEl = document.getElementById('achStatStarted');
     const collectedEl = document.getElementById('achStatCollected');
@@ -729,7 +832,8 @@ class AchievementsManager {
     let claimableCount = 0;
     ACHIEVEMENTS_COLLECTION.forEach((ach) => {
       const item = this.state[ach.id];
-      if (item && item.unlocked && !item.claimed) {
+      const isCompleted = item && (item.unlocked || item.current >= ach.target);
+      if (isCompleted && !item.claimed) {
         totalClaimableDiamonds += (ach.reward || 0);
         claimableCount++;
       }
@@ -754,6 +858,7 @@ class AchievementsManager {
 
     ACHIEVEMENTS_COLLECTION.forEach((ach) => {
       const item = this.state[ach.id] || { current: 0, unlocked: false, seen: true, claimed: false };
+      const isCompleted = item && (item.unlocked || item.current >= ach.target);
       const pct = Math.min(100, Math.floor((item.current / ach.target) * 100));
 
       const title = ach.title[locale] || ach.title.en;
@@ -761,10 +866,10 @@ class AchievementsManager {
       const desc = ach.desc[locale] || ach.desc.en;
 
       // Is it unseen (freshly unlocked and uninspected)?
-      const isUnseenGlow = item.unlocked && !item.seen;
+      const isUnseenGlow = isCompleted && !item.seen;
 
       const card = document.createElement('div');
-      card.className = `ach-card ${item.unlocked ? 'unlocked' : ''} ${isUnseenGlow ? 'ach-card-unseen-glow' : ''}`;
+      card.className = `ach-card ${isCompleted ? 'unlocked' : ''} ${isUnseenGlow ? 'ach-card-unseen-glow' : ''}`;
       card.style.setProperty('--card-accent', ach.accentColor);
 
       // Card Inner Markup matching reference image
@@ -797,7 +902,7 @@ class AchievementsManager {
           <!-- Action Button: Claim / In-progress / Claimed -->
           <div class="ach-card-footer">
             ${
-              !item.unlocked
+              !isCompleted
                 ? `<div class="ach-btn-status locked">🔒 В ПРОЦЕССЕ</div>`
                 : (!item.claimed
                     ? `<button class="ach-claim-btn" data-ach="${ach.id}">💎 ЗАБРАТЬ +${ach.reward}</button>`
@@ -808,7 +913,7 @@ class AchievementsManager {
         </div>
       `;
 
-      // Claim button handler
+      // Direct claim button handler
       const claimBtn = card.querySelector('.ach-claim-btn');
       if (claimBtn) {
         claimBtn.addEventListener('click', (e) => {

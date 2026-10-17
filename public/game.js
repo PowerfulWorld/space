@@ -542,6 +542,7 @@ class NeonOverdrive {
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('ships_deployed', 1);
+      window.achievementsManager.recordMetric('sorties_launched', 1);
     }
 
     document.getElementById('startMenu').classList.add('hidden');
@@ -676,6 +677,7 @@ class NeonOverdrive {
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('overdrive_triggers', 1);
+      window.achievementsManager.recordMetric('overdrives_activated', 1);
     }
     if (this.missionManager) {
       this.missionManager.recordProgress('overdrives', 1);
@@ -885,6 +887,9 @@ class NeonOverdrive {
     if (this.state === 'playing') {
       // Damage-free flawless evasion tracking (Original Cyber Announcer Callouts)
       this.damageFreeTimer = (this.damageFreeTimer || 0) + dt;
+      if (window.achievementsManager) {
+        window.achievementsManager.recordMetric('flawless_survival_sec', Math.floor(this.damageFreeTimer), true);
+      }
       if (this.damageFreeTimer >= 20 && !this.damageFreeMilestones[20]) {
         this.damageFreeMilestones[20] = true;
         this.showStreakCallout('phantom', '🛡️ PHANTOM SHIELD x20s!', '+30 💎 FLAWLESS 20 SEC', 30);
@@ -2180,6 +2185,9 @@ class NeonOverdrive {
     p.xp += amount;
     if (this.missionManager) {
       this.missionManager.recordProgress('crystals', 1);
+    }
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('crystals_collected', 1);
     }
     const bonusMult = this.crystalMultiplier || 1;
     if (window.techTreeManager) {

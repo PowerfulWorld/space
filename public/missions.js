@@ -304,6 +304,10 @@ class GalaxyMissionManager {
       }
     }
 
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('warp_jumps', 1);
+    }
+
     // Display sleek in-game HUD banner
     const hudWarp = document.getElementById('hyperspaceHudBanner');
     if (hudWarp) {
