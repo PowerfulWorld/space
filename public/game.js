@@ -255,6 +255,17 @@ class NeonOverdrive {
 
         this.togglePause();
       }
+
+      if (this.state === 'levelup') {
+        const cards = document.querySelectorAll('#upgradeCards .upgrade-card');
+        if (e.code === 'Digit1' && cards[0]) { cards[0].click(); return; }
+        if (e.code === 'Digit2' && cards[1]) { cards[1].click(); return; }
+        if (e.code === 'Digit3' && cards[2]) { cards[2].click(); return; }
+        if (e.code === 'Enter') {
+          if (cards[0]) { cards[0].click(); return; }
+        }
+      }
+
       if (e.code === 'Space') {
         this.triggerPlayerDash();
       }
@@ -1978,6 +1989,20 @@ class NeonOverdrive {
   // ==========================================
 
   triggerLevelUp() {
+    const choices = this.generateUpgradeChoices();
+
+    // Emergency safety guard: if choices are empty, immediately award surplus bonus and resume without getting stuck!
+    if (!choices || choices.length === 0) {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.35);
+      if (window.techTreeManager) window.techTreeManager.addCredits(1500);
+      const modal = document.getElementById('levelUpModal');
+      if (modal) modal.classList.add('hidden');
+      this.state = 'playing';
+      this.showTouchControls();
+      this.lastTime = performance.now();
+      return;
+    }
+
     if (window.soundEngine) window.soundEngine.playLevelUp();
 
     this.state = 'levelup';
@@ -1988,21 +2013,19 @@ class NeonOverdrive {
     const cardsContainer = document.getElementById('upgradeCards');
     cardsContainer.innerHTML = '';
 
-    const choices = this.generateUpgradeChoices();
-
-    choices.forEach((choice) => {
+    choices.forEach((choice, index) => {
       const card = document.createElement('div');
-      card.className = `upgrade-card ${choice.tier}`;
+      card.className = `upgrade-card ${choice.tier || 'epic'}`;
       card.innerHTML = `
         <div class="card-glow"></div>
         <div class="card-header">
           <span class="card-icon">${choice.icon}</span>
-          <span class="card-tier">${choice.tier.toUpperCase()}</span>
+          <span class="card-tier">${(choice.tier || 'SURPLUS').toUpperCase()}</span>
         </div>
         <div class="card-title">${choice.name}</div>
-        <div class="card-level">${choice.isEvolution ? 'EVOLUTION AVAILABLE' : (choice.isNew ? 'NEW ITEM' : `LEVEL ${choice.level}`)}</div>
+        <div class="card-level">${choice.isEvolution ? 'EVOLUTION AVAILABLE' : (choice.isNew ? 'NEW ITEM' : (choice.level ? (typeof choice.level === 'number' ? `LEVEL ${choice.level}` : choice.level) : 'SURPLUS MATRIX'))}</div>
         <div class="card-desc">${choice.desc}</div>
-        <button class="select-btn">SELECT UPGRADE</button>
+        <button class="select-btn">SELECT UPGRADE [${index + 1}]</button>
       `;
 
       card.addEventListener('mouseenter', () => {
@@ -2116,6 +2139,50 @@ class NeonOverdrive {
       });
     }
 
+    // 6. Late-Game Emergency Surplus Rewards (when all 4 weapons & passives are maxed/evolved)
+    // Guarantees choices is NEVER empty in late waves or after beating high-tier bosses!
+    if (choices.length === 0) {
+      const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+      choices.push(
+        {
+          type: 'surplus_heal',
+          name: isRu ? 'НАНО-РЕМОНТ КОРПУСА' : 'NANITE HULL REPAIR',
+          icon: '💚',
+          tier: 'legendary',
+          level: 'SURPLUS MATRIX',
+          desc: isRu ? 'Восстанавливает +45% HP и генерирует дополнительный энергощит.' : 'Restores +45% Hull Integrity and generates an extra energy shield.',
+          isNew: false
+        },
+        {
+          type: 'surplus_credits',
+          name: isRu ? 'ПЛАЗМЕННЫЙ КУШ' : 'PLASMA CREDIT BOUNTY',
+          icon: '💎',
+          tier: 'epic',
+          level: 'SURPLUS MATRIX',
+          desc: isRu ? '+2,500 плазма-кредитов сразу на баланс для магазина и ангара.' : '+2,500 Plasma Credits for Cyber Shop and Tech Lab.',
+          isNew: false
+        },
+        {
+          type: 'surplus_overdrive',
+          name: isRu ? 'ЗАРЯД ПЕРЕГРУЗКИ' : 'OVERDRIVE RECHARGE',
+          icon: '🔥',
+          tier: 'epic',
+          level: 'SURPLUS MATRIX',
+          desc: isRu ? 'Мгновенно заполняет шкалу ультимейта на 100% + дает 2.5с неуязвимости.' : 'Instantly charges Overdrive to 100% + grants 2.5s tactical invulnerability.',
+          isNew: false
+        },
+        {
+          type: 'surplus_emp',
+          name: isRu ? 'ОРБИТАЛЬНЫЙ EMP-УДАР' : 'ORBITAL EMP BLAST',
+          icon: '💥',
+          tier: 'rare',
+          level: 'SURPLUS MATRIX',
+          desc: isRu ? 'Вызывает мощный импульс по всей арене, уничтожая врагов и снимая пули.' : 'Screen-wide EMP detonation: vaporizes hostile swarms & clears enemy fire.',
+          isNew: false
+        }
+      );
+    }
+
     choices.sort(() => Math.random() - 0.5);
     return choices.slice(0, 3);
   }
@@ -2158,7 +2225,27 @@ class NeonOverdrive {
         config: PASSIVES_CONFIG[choice.passiveId]
       });
       this.recalculatePassiveStats();
+    } else if (choice.type === 'surplus_heal') {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.45);
+      if (this.player.shieldCount !== undefined) {
+        this.player.shieldCount = Math.min((this.player.maxShield || 2), (this.player.shieldCount || 0) + 1);
+      }
+      this.renderer.particles.spawnBurst(this.player.x, this.player.y, 28, '#00ff66', 280, 0.5);
+      if (window.soundEngine) window.soundEngine.playLevelUp();
+    } else if (choice.type === 'surplus_credits') {
+      if (window.techTreeManager) window.techTreeManager.addCredits(2500);
+      this.score += 2500;
+      this.renderer.particles.spawnBurst(this.player.x, this.player.y, 28, '#00f3ff', 280, 0.5);
+      if (window.soundEngine) window.soundEngine.playGemPickup();
+    } else if (choice.type === 'surplus_overdrive') {
+      this.player.overdrive = this.player.maxOverdrive;
+      this.player.invulnerableTimer = 2.5;
+      this.renderer.particles.spawnBurst(this.player.x, this.player.y, 30, '#ffe600', 320, 0.5);
+      if (window.soundEngine) window.soundEngine.playOverdrive();
+    } else if (choice.type === 'surplus_emp') {
+      this.detonateScreenEMP();
     }
+
     this.renderInventoryHUD();
   }
 
