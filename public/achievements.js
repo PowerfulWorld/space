@@ -538,6 +538,29 @@ class AchievementsManager {
     }
   }
 
+  // Direct programmatic unlock for milestones (e.g. from Tech Lab or story triggers)
+  unlock(achId) {
+    const ach = ACHIEVEMENTS_COLLECTION.find(a => a.id === achId);
+    if (!ach) return;
+
+    if (!this.state[ach.id]) {
+      this.state[ach.id] = { current: 0, unlocked: false, seen: true, claimed: false, unlockedAt: null };
+    }
+    const item = this.state[ach.id];
+    if (item.unlocked) return;
+
+    item.current = ach.target;
+    item.unlocked = true;
+    item.seen = false;
+    item.claimed = false;
+    item.unlockedAt = Date.now();
+
+    this.showToast(ach);
+    this.saveState();
+    this.updateNotificationBadge();
+    this.renderUI();
+  }
+
   // Claim plasma credit reward
   claimReward(achId, event) {
     const ach = ACHIEVEMENTS_COLLECTION.find(a => a.id === achId);

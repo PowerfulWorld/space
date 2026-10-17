@@ -2294,6 +2294,11 @@ class NeonOverdrive {
     p.critMult = baseStats.critMult;
     p.maxShield = 0;
 
+    // Preserve permanent Pilot Tech Tree RPG enhancements
+    if (window.techTreeManager) {
+      window.techTreeManager.applyToPlayer(p);
+    }
+
     this.equippedPassives.forEach((ep) => {
       const stats = ep.config.levels[ep.level - 1];
       if (ep.id === 'overclock') {

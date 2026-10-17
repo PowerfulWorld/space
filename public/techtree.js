@@ -205,10 +205,10 @@ class TechTreeManager {
       // Check achievement trigger
       if (window.achievementsManager) {
         window.achievementsManager.recordMetric('tech_upgrades_purchased', 1);
-        if (this.getTotalUpgradesCount() >= 1) {
+        if (this.getTotalUpgradesCount() >= 1 && typeof window.achievementsManager.unlock === 'function') {
           window.achievementsManager.unlock('tech_initiate');
         }
-        if (this.getTotalUpgradesCount() >= 15) {
+        if (this.getTotalUpgradesCount() >= 15 && typeof window.achievementsManager.unlock === 'function') {
           window.achievementsManager.unlock('fleet_admiral');
         }
       }
@@ -278,6 +278,14 @@ class TechTreeManager {
     if (inGameCredits) {
       inGameCredits.innerHTML = `💎 ${this.getCredits().toLocaleString()}`;
     }
+    const labCredits = document.getElementById('labCreditsDisplay');
+    if (labCredits) {
+      labCredits.textContent = `💎 ${this.getCredits().toLocaleString()} CREDITS`;
+    }
+    const labWarp = document.getElementById('labWarpDisplay');
+    if (labWarp) {
+      labWarp.textContent = `🔮 ${this.getWarpCores().toLocaleString()} WARP CORES`;
+    }
   }
 
   // Render the Tech Lab grid into container
@@ -287,6 +295,7 @@ class TechTreeManager {
 
     container.innerHTML = '';
     const currentCredits = this.getCredits();
+    this.updateHUDDisplay();
 
     for (let id in this.configs) {
       const cfg = this.configs[id];
@@ -320,14 +329,30 @@ class TechTreeManager {
         </div>
       `;
 
-      const buyBtn = card.querySelector('.tech-buy-btn:not([disabled])');
-      if (buyBtn) {
-        buyBtn.addEventListener('click', () => {
-          const res = this.upgrade(id);
-          if (res.success) {
-            this.renderLab(containerId);
+      const buyBtn = card.querySelector('.tech-buy-btn');
+      if (buyBtn && !isMax) {
+        const handleUpgradeClick = (e) => {
+          if (e) e.stopPropagation();
+          if (!canAfford) {
+            alert(`❌ Недостаточно кредитов! Требуется 💎 ${cost.toLocaleString()}, у вас 💎 ${currentCredits.toLocaleString()}`);
+            return;
           }
-        });
+          const res = this.upgrade(id);
+          if (res && res.success) {
+            this.updateHUDDisplay();
+            this.renderLab(containerId);
+            if (window.achievementsManager && window.achievementsManager.spawnDiamondBurst) {
+              const rect = buyBtn.getBoundingClientRect();
+              window.achievementsManager.spawnDiamondBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, res.cost);
+            }
+          }
+        };
+
+        buyBtn.addEventListener('click', handleUpgradeClick);
+        if (canAfford) {
+          card.style.cursor = 'pointer';
+          card.addEventListener('click', handleUpgradeClick);
+        }
       }
 
       container.appendChild(card);
