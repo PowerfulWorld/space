@@ -392,11 +392,23 @@ const SECTORS_CONFIG = {
 };
 
 class Enemy {
-  constructor(typeConfig, x, y, waveMultiplier = 1.0) {
+  constructor(arg1, arg2, arg3, waveMultiplier = 1.0) {
+    let typeConfig, x, y;
+    if (typeof arg1 === 'object' && arg1 !== null) {
+      typeConfig = arg1;
+      x = arg2;
+      y = arg3;
+    } else {
+      x = arg1;
+      y = arg2;
+      typeConfig = arg3 || ENEMY_TYPES.neon_bit;
+    }
+    if (!typeConfig) typeConfig = ENEMY_TYPES.neon_bit;
+
     this.type = typeConfig.type;
     this.name = typeConfig.name;
-    this.x = x;
-    this.y = y;
+    this.x = x || 0;
+    this.y = y || 0;
     this.vx = 0;
     this.vy = 0;
     this.angle = 0;

@@ -106,6 +106,11 @@ class PilotAcademy {
   }
 
   createUI() {
+    const existingModal = document.getElementById('academyTutorialModal');
+    if (existingModal) existingModal.remove();
+    const existingBanner = document.getElementById('academyHudBanner');
+    if (existingBanner) existingBanner.remove();
+
     // Holographic Tutorial Modal Overlay
     const modal = document.createElement('div');
     modal.id = 'academyTutorialModal';
@@ -129,7 +134,7 @@ class PilotAcademy {
         </div>
 
         <div class="menu-options" style="margin-top: 0;">
-          <button id="academyActionBtn" class="start-btn" style="padding: 10px 32px; font-size: 14px;">ENGAGE MISSION</button>
+          <button id="academyActionBtn" class="start-btn" style="padding: 10px 32px; font-size: 14px;">CONTINUE</button>
         </div>
       </div>
     `;
@@ -150,6 +155,14 @@ class PilotAcademy {
     document.getElementById('academyActionBtn').addEventListener('click', () => {
       if (window.soundEngine) window.soundEngine.playUIClick();
       this.closeModalAndProceed();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.code === 'Enter' || e.code === 'Space') && !modal.classList.contains('hidden')) {
+        e.preventDefault();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        this.closeModalAndProceed();
+      }
     });
   }
 
@@ -315,7 +328,7 @@ class PilotAcademy {
       const x = center + Math.cos(rad) * dist;
       const y = center + Math.sin(rad) * dist;
       
-      const bot = new Enemy(x, y, ENEMY_TYPES.neon_bit);
+      const bot = new Enemy(ENEMY_TYPES.neon_bit, x, y);
       bot.isTrainingDummy = true;
       bot.hp = 25;
       bot.speed = 40; // very slow
@@ -328,7 +341,9 @@ class PilotAcademy {
 
   // Stage 4: Upgrade & Synergies
   triggerUpgradeTutorial() {
-    this.showStepModal(4);
+    // Stage 4 briefing completed -> Proceed directly to Stage 5: Overdrive Protocol
+    this.currentStep = 5;
+    this.showStepModal(5);
   }
 
   // Stage 5: Titan dummy & Overdrive
@@ -339,7 +354,7 @@ class PilotAcademy {
     this.game.player.overdrive = this.game.player.maxOverdrive; // Full Overdrive!
     this.game.updateHUD();
 
-    this.dummyTitan = new Enemy(center, center - 100, ENEMY_TYPES.heavy_cruiser);
+    this.dummyTitan = new Enemy(ENEMY_TYPES.heavy_cruiser, center, center - 100);
     this.dummyTitan.name = 'MK-IV DREAD DUMMY';
     this.dummyTitan.hp = 850;
     this.dummyTitan.maxHp = 850;

@@ -409,39 +409,42 @@ class CanvasRenderer {
     const ctx = this.ctx;
     ctx.save();
 
-    // Draw Ultra-HD Galactic Space Panorama (Deep Space Starfield & Nebulae)
+    const zoom = this.camera.zoom || 1;
+    const viewHalfW = (this.width / zoom) * 0.75;
+    const viewHalfH = (this.height / zoom) * 0.75;
+    const minX = this.camera.x - viewHalfW;
+    const maxX = this.camera.x + viewHalfW;
+    const minY = this.camera.y - viewHalfH;
+    const maxY = this.camera.y + viewHalfH;
+    const viewW = viewHalfW * 2;
+    const viewH = viewHalfH * 2;
+
+    // 1. Deep space void canvas base (rich, non-distracting dark cosmic obsidian)
+    ctx.fillStyle = '#020308';
+    ctx.fillRect(minX, minY, viewW, viewH);
+
+    // 2. Draw Ultra-HD Galactic Space Panorama (subdued atmospheric backdrop, not blinding)
     if (this.galaxyBgImage && this.galaxyBgImage.complete && this.galaxyBgImage.naturalWidth > 0) {
-      const zoom = this.camera.zoom || 1;
-      const viewW = (this.width / zoom) * 1.5;
-      const viewH = (this.height / zoom) * 1.5;
-      // Gentle parallax relative to arena center
-      const px = this.camera.x * 0.15;
-      const py = this.camera.y * 0.15;
-      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px * 0.1, this.camera.y - viewH / 2 + py * 0.1, viewW, viewH);
-    } else {
-      ctx.fillStyle = '#040510';
-      ctx.fillRect(0, 0, arenaSize, arenaSize);
+      ctx.save();
+      ctx.globalAlpha = 0.26; // Subdued, elegant cosmic starfield
+      const px = this.camera.x * 0.08;
+      const py = this.camera.y * 0.08;
+      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px, this.camera.y - viewH / 2 + py, viewW, viewH);
+      ctx.restore();
     }
 
     // Active Sector Palette
     const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSectorId])
       ? SECTORS_CONFIG[this.activeSectorId]
-      : { nebulaColors: ['rgba(0, 243, 255, 0.16)', 'rgba(189, 0, 255, 0.14)'], color: '#00f3ff' };
+      : { nebulaColors: ['rgba(0, 243, 255, 0.08)', 'rgba(189, 0, 255, 0.07)'], color: '#00f3ff' };
 
     const colors = secCfg.nebulaColors;
 
-    // Draw Volumetric Radial Nebulae (with Frustum Culling)
-    ctx.globalCompositeOperation = 'lighter';
-    const zoom = this.camera.zoom || 1;
-    const viewHalfW = (this.width / zoom) * 0.6;
-    const viewHalfH = (this.height / zoom) * 0.6;
-    const minX = this.camera.x - viewHalfW;
-    const maxX = this.camera.x + viewHalfW;
-    const minY = this.camera.y - viewHalfH;
-    const maxY = this.camera.y + viewHalfH;
-
+    // 3. Volumetric Radial Nebulae (soft ambient glow with gentle falloff, no blinding hotspots)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
     this.nebulaClouds.forEach((c, idx) => {
-      const pulse = 1 + Math.sin(c.pulsePhase) * 0.18;
+      const pulse = 1 + Math.sin(c.pulsePhase) * 0.12;
       const r = c.radius * pulse;
 
       // Skip clouds outside camera view
@@ -450,7 +453,7 @@ class CanvasRenderer {
       const col = colors[idx % colors.length];
       const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
       grad.addColorStop(0, col);
-      grad.addColorStop(0.5, col.replace(/[\d\.]+\)$/, '0.05)'));
+      grad.addColorStop(0.55, col.replace(/[\d\.]+\)$/, '0.02)'));
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
       ctx.fillStyle = grad;
@@ -458,24 +461,26 @@ class CanvasRenderer {
       ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
       ctx.fill();
     });
+    ctx.restore();
 
-    // Draw Cosmic Stellar Dust Motes
+    // 4. Subtle Micro-Stellar Dust Motes (dim and tiny, so never confused with projectiles)
     this.cosmicDust.forEach((d) => {
+      if (d.x < minX || d.x > maxX || d.y < minY || d.y > maxY) return;
       const twinkle = (Math.sin(d.twinklePhase) + 1) * 0.5;
-      ctx.fillStyle = `rgba(255, 255, 255, ${d.alpha * twinkle})`;
+      ctx.fillStyle = `rgba(180, 220, 255, ${(d.alpha * 0.18 * twinkle).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+      ctx.arc(d.x, d.y, Math.min(d.radius, 1.2), 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Draw Space Lightning Arcs
+    // 5. Ambient Space Lightning Arcs
     if (this.spaceLightning) {
       const l = this.spaceLightning;
-      const alpha = Math.max(0, l.life / l.maxLife);
+      const alpha = Math.max(0, l.life / l.maxLife) * 0.65;
       ctx.strokeStyle = secCfg.color || '#00f3ff';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 2.4;
       ctx.shadowColor = secCfg.color || '#00f3ff';
-      ctx.shadowBlur = 25;
+      ctx.shadowBlur = 15;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       l.segments.forEach((seg) => {
@@ -1483,6 +1488,47 @@ class CanvasRenderer {
     ctx.beginPath();
     ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw Dynamic High-Voltage Tesla Chain Lightning Arcs
+  renderTeslaLightningArcs(arcs) {
+    if (!arcs || arcs.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < arcs.length; i++) {
+      const arc = arcs[i];
+      const alpha = Math.max(0, arc.life / (arc.maxLife || 0.18));
+      const col = arc.color || '#00ff66';
+
+      // Outer plasma glow
+      ctx.strokeStyle = col;
+      ctx.lineWidth = (arc.width || 3.0) * (0.6 + alpha * 0.4);
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 18;
+      ctx.globalAlpha = alpha;
+
+      ctx.beginPath();
+      arc.segments.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      // Inner electric core (pure white-hot arc)
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, (arc.width || 3.0) * 0.4);
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      arc.segments.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 

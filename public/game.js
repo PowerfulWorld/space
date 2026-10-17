@@ -56,6 +56,7 @@ class NeonOverdrive {
     this.shockwaves = [];
     this.pickups = [];
     this.cryoMines = [];
+    this.teslaArcs = [];
 
     // Weapons & Passives Inventories
     this.equippedWeapons = [];
@@ -491,6 +492,7 @@ class NeonOverdrive {
     this.shockwaves = [];
     this.pickups = [];
     this.cryoMines = [];
+    this.teslaArcs = [];
     this.equippedWeapons = [];
     this.equippedPassives = [];
     this.damageStats = {};
@@ -774,6 +776,17 @@ class NeonOverdrive {
     this.updatePickups(dt);
     this.updateCryoMines(dt);
     this.updateShockwaves(dt);
+
+    // Update Tesla Lightning Arcs
+    if (this.teslaArcs && this.teslaArcs.length > 0) {
+      for (let i = this.teslaArcs.length - 1; i >= 0; i--) {
+        const arc = this.teslaArcs[i];
+        arc.life -= dt;
+        if (arc.life <= 0) {
+          this.teslaArcs.splice(i, 1);
+        }
+      }
+    }
 
     // Update Cosmic Nebulae and Space Environmental Effects
     if (this.renderer && this.renderer.updateCosmicEffects) {
@@ -1097,48 +1110,122 @@ class NeonOverdrive {
     if (window.soundEngine) window.soundEngine.playMissileLaunch();
   }
 
+  generateLightningPoints(x1, y1, x2, y2, displacement = 18, count = 5) {
+    const points = [{ x: x1, y: y1 }];
+    const dx = (x2 - x1) / count;
+    const dy = (y2 - y1) / count;
+    const perpX = -(y2 - y1);
+    const perpY = (x2 - x1);
+    const len = Math.hypot(perpX, perpY) || 1;
+    const nx = perpX / len;
+    const ny = perpY / len;
+
+    for (let i = 1; i < count; i++) {
+      const offset = (Math.random() - 0.5) * 2 * displacement;
+      points.push({
+        x: x1 + dx * i + nx * offset,
+        y: y1 + dy * i + ny * offset
+      });
+    }
+    points.push({ x: x2, y: y2 });
+    return points;
+  }
+
   fireTeslaArc(weapon, stats) {
     const p = this.player;
-    const candidates = this.getEnemiesInRange(p.x, p.y, stats.range);
-    if (candidates.length === 0) return;
+    const boltColor = weapon.isEvolved ? '#c084fc' : '#00ff66';
 
-    let chainsLeft = stats.chains;
-    let currentX = p.x;
-    let currentY = p.y;
-    const struckSet = new Set();
+    // 1. Forward High-Velocity Ion Bolts: Guarantees green ship ALWAYS shoots visible neon plasma continuously
+    const muzzleDist = 20;
+    const baseAngle = p.angle;
+    const boltSpeed = 780;
+    const boltCount = weapon.isEvolved ? 3 : 2;
+    const boltSpread = weapon.isEvolved ? 0.22 : 0.12;
 
-    while (chainsLeft > 0) {
-      let closest = null;
-      let closestDistSq = Infinity;
+    for (let i = 0; i < boltCount; i++) {
+      const angleOffset = boltCount > 1 ? (i / (boltCount - 1) - 0.5) * boltSpread : 0;
+      const fireAng = baseAngle + angleOffset;
+      const bx = p.x + Math.cos(baseAngle) * muzzleDist;
+      const by = p.y + Math.sin(baseAngle) * muzzleDist;
 
-      for (let i = 0; i < candidates.length; i++) {
-        const enemy = candidates[i];
-        if (struckSet.has(enemy)) continue;
-        const dx = enemy.x - currentX;
-        const dy = enemy.y - currentY;
-        const dSq = dx * dx + dy * dy;
-        if (dSq < closestDistSq) {
-          closestDistSq = dSq;
-          closest = enemy;
-        }
-      }
-
-      if (!closest) break;
-      struckSet.add(closest);
-
-      const isCrit = Math.random() < p.critChance;
-      const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
-      this.damageEnemy(closest, dmg, isCrit, weapon.id);
-      closest.stunTimer = 0.25;
-
-      this.renderer.particles.spawnBurst(closest.x, closest.y, 6, '#00e1ff', 180, 0.3);
-
-      currentX = closest.x;
-      currentY = closest.y;
-      chainsLeft--;
+      this.playerBullets.push({
+        weaponId: weapon.id,
+        x: bx,
+        y: by,
+        vx: Math.cos(fireAng) * boltSpeed,
+        vy: Math.sin(fireAng) * boltSpeed,
+        radius: weapon.isEvolved ? 5.5 : 4.0,
+        length: weapon.isEvolved ? 28 : 20,
+        color: boltColor,
+        damage: Math.round(stats.damage * p.damageMult),
+        pierce: weapon.isEvolved ? 4 : 2,
+        hitList: new Set(),
+        isBeam: true,
+        isTeslaBolt: true,
+        life: 1.2
+      });
     }
 
-    if (struckSet.size > 0 && window.soundEngine) {
+    // Small muzzle discharge flare
+    this.renderer.particles.spawn(
+      p.x + Math.cos(baseAngle) * muzzleDist,
+      p.y + Math.sin(baseAngle) * muzzleDist,
+      Math.cos(baseAngle) * 60 + (Math.random() - 0.5) * 40,
+      Math.sin(baseAngle) * 60 + (Math.random() - 0.5) * 40,
+      3.0, boltColor, 0.2, true
+    );
+
+    // 2. High-Voltage Chain Lightning Arcs to all nearby enemies in range
+    const candidates = this.getEnemiesInRange(p.x, p.y, stats.range);
+    if (candidates.length > 0) {
+      let chainsLeft = stats.chains;
+      let currentX = p.x;
+      let currentY = p.y;
+      const struckSet = new Set();
+
+      while (chainsLeft > 0) {
+        let closest = null;
+        let closestDistSq = Infinity;
+
+        for (let i = 0; i < candidates.length; i++) {
+          const enemy = candidates[i];
+          if (struckSet.has(enemy)) continue;
+          const dx = enemy.x - currentX;
+          const dy = enemy.y - currentY;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < closestDistSq) {
+            closestDistSq = dSq;
+            closest = enemy;
+          }
+        }
+
+        if (!closest) break;
+        struckSet.add(closest);
+
+        // Build jagged lightning visual segments
+        const segs = this.generateLightningPoints(currentX, currentY, closest.x, closest.y, 20, 6);
+        this.teslaArcs.push({
+          segments: segs,
+          color: boltColor,
+          width: weapon.isEvolved ? 4.5 : 3.0,
+          life: 0.16,
+          maxLife: 0.16
+        });
+
+        const isCrit = Math.random() < p.critChance;
+        const dmg = Math.round(stats.damage * p.damageMult * (isCrit ? p.critMult : 1));
+        this.damageEnemy(closest, dmg, isCrit, weapon.id);
+        closest.stunTimer = 0.28;
+
+        this.renderer.particles.spawnBurst(closest.x, closest.y, 7, boltColor, 200, 0.35);
+
+        currentX = closest.x;
+        currentY = closest.y;
+        chainsLeft--;
+      }
+    }
+
+    if (window.soundEngine) {
       window.soundEngine.playTeslaArc();
     }
   }
@@ -1339,6 +1426,9 @@ class NeonOverdrive {
                 const isCrit = Math.random() < p.critChance;
                 const finalDmg = Math.round(b.damage * (isCrit ? p.critMult : 1));
                 this.damageEnemy(enemy, finalDmg, isCrit, b.weaponId);
+                if (b.isTeslaBolt) {
+                  enemy.stunTimer = 0.22;
+                }
 
                 if (b.hitList) b.hitList.add(enemy);
                 b.pierce--;
@@ -2277,6 +2367,11 @@ class NeonOverdrive {
 
     // 4. Shockwaves
     this.shockwaves.forEach((sw) => this.renderer.renderShockwave(sw));
+
+    // 4.5 Tesla Chain Lightning Arcs
+    if (this.teslaArcs && this.teslaArcs.length > 0 && this.renderer.renderTeslaLightningArcs) {
+      this.renderer.renderTeslaLightningArcs(this.teslaArcs);
+    }
 
     // 5. Pickups & Gems (Frustum Culled)
     for (let i = 0; i < this.pickups.length; i++) {

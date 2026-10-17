@@ -98,23 +98,23 @@ const WEAPONS_CONFIG = {
     evoName: 'Storm God',
     evoId: 'storm_god',
     requiredPassive: 'magnetron',
-    icon: '🌩️',
-    color: '#00e1ff',
+    icon: '⚡',
+    color: '#00ff66',
     evoColor: '#9d00ff',
     desc: 'Instant chain lightning striking multiple nearby enemies.',
     levels: [
-      { level: 1, desc: 'Strikes 3 targets in chain', chains: 3, damage: 32, range: 240, cooldown: 1.1 },
-      { level: 2, desc: '+2 chains, +20% range', chains: 5, damage: 42, range: 280, cooldown: 1.0 },
-      { level: 3, desc: '+2 chains, +25% damage', chains: 7, damage: 55, range: 320, cooldown: 0.9 },
-      { level: 4, desc: '+2 chains, -15% cooldown', chains: 9, damage: 72, range: 360, cooldown: 0.78 },
-      { level: 5, desc: 'Chains to 12 targets with micro-stun', chains: 12, damage: 95, range: 400, cooldown: 0.65 }
+      { level: 1, desc: 'Strikes 4 targets in chain + forward ion bolts', chains: 4, damage: 38, range: 440, cooldown: 0.68 },
+      { level: 2, desc: '+2 chains, +20% range', chains: 6, damage: 50, range: 500, cooldown: 0.60 },
+      { level: 3, desc: '+2 chains, +25% damage', chains: 8, damage: 65, range: 560, cooldown: 0.52 },
+      { level: 4, desc: '+2 chains, -15% cooldown', chains: 10, damage: 85, range: 620, cooldown: 0.44 },
+      { level: 5, desc: 'Chains to 14 targets with micro-stun', chains: 14, damage: 110, range: 680, cooldown: 0.36 }
     ],
     evolution: {
       desc: 'EVOLUTION: Continuous thunderstorm cage that zaps all enemies in range.',
-      chains: 24,
-      damage: 160,
-      range: 480,
-      cooldown: 0.35,
+      chains: 28,
+      damage: 185,
+      range: 780,
+      cooldown: 0.22,
       aoeBurst: true
     }
   },
