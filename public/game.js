@@ -260,6 +260,7 @@ class NeonOverdrive {
             return;
           }
         }
+      }
 
       if (e.code === 'Escape') {
         e.preventDefault();
