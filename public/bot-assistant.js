@@ -24,219 +24,225 @@ class BotAssistant {
       en: [
         {
           elementId: 'startMenu',
-          title: 'GREETINGS, PILOT',
-          text: 'Welcome to NEON OVERDRIVE 2088. I am A.R.I.A., your neural combat assistant. Allow me to guide you through your tactical command nexus.',
+          title: 'TACTICAL COMMAND NEXUS',
+          text: 'Welcome to NEON OVERDRIVE 2088. I am A.R.I.A., your neural combat assistant. Allow me to guide you through your tactical command bridge.',
           spotlight: null
         },
         {
+          elementId: 'sectorSelector',
+          title: 'TARGET SECTOR & DIRECTIVES',
+          text: 'Choose your combat sortie destination. The galaxy features 5 distinct sectors with bespoke enemy swarms, hazards, and boss behemoths.',
+          spotlight: 'sectorSelector'
+        },
+        {
+          elementId: 'menuQuickChassisTabs',
+          title: 'STARFIGHTER CHASSIS SELECTOR',
+          text: 'Select your combat starfighter in 1-click right here: high-agility Vortex, armored Titan, stealth Phantom, or chrono-manipulating Valkyrie!',
+          spotlight: 'menuQuickChassisTabs'
+        },
+        {
+          elementId: 'menuShipSpecsGrid',
+          title: 'STARFIGHTER TELEMETRY & STATS',
+          text: 'Inspect your active chassis specifications: sub-light engine speed, reinforced hull HP, critical strike multiplier, and signature starting weapon.',
+          spotlight: 'menuShipSpecsGrid'
+        },
+        {
+          elementId: 'btnQuickLaunch',
+          title: 'ENGAGE SORTIE (LAUNCH)',
+          text: 'All systems calibrated and verified. Hit ENGAGE SORTIE to launch instantly into combat flight on the sector arena. Good hunting, Pilot!',
+          spotlight: 'btnQuickLaunch'
+        },
+        {
           elementId: 'btnOpenHangar',
-          title: 'COMBAT HANGAR & SHIPS',
-          text: 'Here you select your Starfighter chassis. Each vessel boasts unique speed, armor, hull regeneration, and signature starting weapons.',
+          title: 'HANGAR & PILOT TECH LAB',
+          text: 'Access the full starfighter bay and the Quantum Neural Lab for permanent account-wide RPG stat enhancements funded by Plasma Credits.',
           spotlight: 'btnOpenHangar'
         },
         {
-          elementId: 'sectorSelector',
-          title: 'GALACTIC SECTORS',
-          text: 'Choose your combat sortie destination. The galaxy features 5 distinct sectors: from Cyber Nexus to the Scylla Bio-Void and Event Horizon.',
-          spotlight: 'sectorSelector'
+          elementId: 'btnOpenAchievements',
+          title: 'OPERATIONAL MISSIONS & BADGES',
+          text: 'Track 22 tiered combat merits, defeat elite void overlords, and claim generous plasma credit rewards to fuel your fleet upgrades.',
+          spotlight: 'btnOpenAchievements'
         },
         {
           elementId: 'btnOpenAcademy',
           title: 'PILOT CADET ACADEMY',
-          text: 'Mandatory for all new pilots! Complete this interactive flight course to master thrusters, phase dashing, weapons and the Overdrive protocol.',
+          text: 'Interactive flight course to master tactical thrusters, phase dashing, kinetic rams, radar tracking, and the ultimate Overdrive protocol.',
           spotlight: 'btnOpenAcademy'
         },
         {
-          elementId: 'btnOpenShop',
-          title: 'CYBER ARSENAL & SHOP',
-          text: 'Visit the Cyber Shop to acquire aesthetic ship skins, radiant thruster engine trails, and seasonal passes. Strictly zero pay-to-win!',
-          spotlight: 'btnOpenShop'
-        },
-        {
-          elementId: 'btnOpenAchievements',
-          title: 'EVENTS & ACHIEVEMENTS',
-          text: 'Track your combat merits, complete challenging operational trials, and claim lucrative plasma credit rewards to fuel your hangar.',
-          spotlight: 'btnOpenAchievements'
-        },
-        {
-          elementId: 'btnOpenLeaderboard',
-          title: 'HALL OF FAME',
-          text: 'Inspect the galaxy-wide leaderboard. Compete against elite pilots across all sectors for the highest survival scores and kill records.',
-          spotlight: 'btnOpenLeaderboard'
-        },
-        {
-          elementId: 'btnHowToPlay',
-          title: 'WEAPON SYNERGIES',
-          text: 'Master the secret weapon evolution recipes! Combine max level 5 weapons with their passive modules to forge legendary weapons.',
-          spotlight: 'btnHowToPlay'
-        },
-        {
           elementId: 'btnOpenSettings',
-          title: 'SYSTEM SETTINGS',
-          text: 'Configure graphics quality, CRT scanlines, neon bloom glow, audio synthesizer volumes, and control schemes to your preference.',
+          title: 'SYSTEMS CONFIG & STORE',
+          text: 'Configure graphics quality, CRT scanlines, neon bloom glow, audio synthesizer volumes, weapon synergy guide, and the Cyber Shop.',
           spotlight: 'btnOpenSettings'
-        },
-        {
-          elementId: 'btnQuickLaunch',
-          title: 'READY FOR SORTIE',
-          text: 'All systems calibrated and verified. Hit Quick Launch or select your starfighter when ready. Good hunting among the stars, Pilot!',
-          spotlight: 'btnQuickLaunch'
         }
       ],
       ru: [
         {
           elementId: 'startMenu',
-          title: 'ПРИВЕТСТВУЮ, ПИЛОТ',
-          text: 'Добро пожаловать в NEON OVERDRIVE 2088. Я — A.R.I.A., ваш бортовой квантовый ассистент. Позвольте провести краткий инструктаж по командному меню.',
+          title: 'КОМАНДНЫЙ МОСТИК',
+          text: 'Добро пожаловать в NEON OVERDRIVE 2088. Я — A.R.I.A., ваш квантовый бортовой ассистент. Проведём краткий инструктаж по командному центру.',
           spotlight: null
         },
         {
-          elementId: 'btnOpenHangar',
-          title: 'АНГАР ЗВЕЗДОЛЕТОВ',
-          text: 'Здесь вы выбираете боевой корабль. Каждый корпус обладает уникальной скоростью, броней корпуса, пассивными бонусами и стартовым орудием.',
-          spotlight: 'btnOpenHangar'
-        },
-        {
           elementId: 'sectorSelector',
-          title: 'СЕКТОРА ГАЛАКТИКИ',
-          text: 'Здесь выбирается цель боевого вылета. Доступно 5 секторов: от Неонового Нексуса до Био-Бездны Сциллы и Горизонта Событий с сингулярностями.',
+          title: 'ЦЕЛЕВОЙ СЕКТОР И ДИРЕКТИВЫ',
+          text: 'Здесь выбирается сектор галактики для вылета. Доступно 5 уникальных секторов: от Неонового Нексуса до Био-Бездны Сциллы с боссами.',
           spotlight: 'sectorSelector'
         },
         {
-          elementId: 'btnOpenAcademy',
-          title: 'АКАДЕМИЯ ПИЛОТОВ',
-          text: 'Обязательный интерактивный курс перед вылетом в открытый космос. Обучает двигателям, фазовому рывку, радару и ультимейту Overdrive.',
-          spotlight: 'btnOpenAcademy'
+          elementId: 'menuQuickChassisTabs',
+          title: 'ВЫБОР БОЕВОГО САМОЛЁТА',
+          text: 'Переключайте боевой корпус в один клик прямо здесь: манёвренный Vortex, бронированный Titan, скрытный Phantom или хроно-Valkyrie!',
+          spotlight: 'menuQuickChassisTabs'
         },
         {
-          elementId: 'btnOpenShop',
-          title: 'КИБЕР-МАГАЗИН',
-          text: 'Здесь можно приобрести визуальные скины для кораблей, неоновые шлейфы двигателей и боевой пропуск. Строго без доната, влияющего на победу!',
-          spotlight: 'btnOpenShop'
-        },
-        {
-          elementId: 'btnOpenAchievements',
-          title: 'ДОСТИЖЕНИЯ И ИВЕНТЫ',
-          text: 'Здесь собрана богатая коллекция ваших боевых заслуг. Выполняйте испытания и забирайте награды в плазма-кристаллах!',
-          spotlight: 'btnOpenAchievements'
-        },
-        {
-          elementId: 'btnOpenLeaderboard',
-          title: 'ЗАЛ СЛАВЫ И РЕКОРДЫ',
-          text: 'Таблица лучших пилотов сектора. Сражайтесь за максимальный счет, уничтожайте тысячи врагов и впишите свой позывной в топ!',
-          spotlight: 'btnOpenLeaderboard'
-        },
-        {
-          elementId: 'btnHowToPlay',
-          title: 'СИНЕРГИИ ОРУЖИЯ',
-          text: 'Изучите секретные формулы легендарных эволюций оружия. Прокачайте пушку до 5 уровня и возьмите пассивку для создания супер-оружия.',
-          spotlight: 'btnHowToPlay'
-        },
-        {
-          elementId: 'btnOpenSettings',
-          title: 'СИСТЕМНЫЕ НАСТРОЙКИ',
-          text: 'Тонкая настройка графики, неонового свечения, CRT-сканлайнов, громкости музыки и звуков синтезатора, а также прицела.',
-          spotlight: 'btnOpenSettings'
+          elementId: 'menuShipSpecsGrid',
+          title: 'ХАРАКТЕРИСТИКИ КОРПУСА',
+          text: 'Здесь отображаются реальные параметры выбранного звездолёта: скорость полёта, прочность корпуса (HP), шанс крита и стартовое оружие.',
+          spotlight: 'menuShipSpecsGrid'
         },
         {
           elementId: 'btnQuickLaunch',
-          title: 'БОЕГОТОВНОСТЬ 100%',
-          text: 'Все системы в норме. Нажимайте Быстрый Старт или разверните ангар. Удачной охоты среди звезд, пилот!',
+          title: 'БОЕВОЙ ВЫЛЕТ (СТАРТ)',
+          text: 'Все системы в норме! Нажмите «ENGAGE SORTIE» для моментального вылета прямо на боевую арену сектора. Удачной охоты, пилот!',
           spotlight: 'btnQuickLaunch'
+        },
+        {
+          elementId: 'btnOpenHangar',
+          title: 'АНГАР И RPG-ЛАБОРАТОРИЯ',
+          text: 'Разверните детальный ангар флота и квантовую лабораторию постоянных RPG-улучшений пилота за заработанные плазма-кредиты.',
+          spotlight: 'btnOpenHangar'
+        },
+        {
+          elementId: 'btnOpenAchievements',
+          title: 'МИССИИ И ДОСТИЖЕНИЯ',
+          text: 'Коллекция из 22 боевых медалей и жетонов. Уничтожайте боссов, держите комбо и забирайте награды кристаллами для прокачки!',
+          spotlight: 'btnOpenAchievements'
+        },
+        {
+          elementId: 'btnOpenAcademy',
+          title: 'ЛЁТНАЯ АКАДЕМИЯ',
+          text: 'Интерактивный курс обучения манёврам, фазовому рывку, тарану и ультимативному квантовому режиму Overdrive.',
+          spotlight: 'btnOpenAcademy'
+        },
+        {
+          elementId: 'btnOpenSettings',
+          title: 'СИСТЕМЫ И МАГАЗИН',
+          text: 'Тонкая настройка графики, неонового свечения, аудио, управления, кибер-магазин скинов и глобальная таблица рекордов Зала Славы.',
+          spotlight: 'btnOpenSettings'
         }
       ],
       es: [
         {
           elementId: 'startMenu',
-          title: 'SALUDOS, PILOTO',
-          text: 'Bienvenido a NEON OVERDRIVE. Soy A.R.I.A., tu asistente táctica. Permíteme guiarte por el centro de mando.',
+          title: 'PUENTE DE MANDO',
+          text: 'Bienvenido a NEON OVERDRIVE 2088. Soy A.R.I.A., tu asistente táctica. Permíteme guiarte por el puente de mando.',
           spotlight: null
         },
         {
+          elementId: 'sectorSelector',
+          title: 'SECTOR Y DIRECTIVAS',
+          text: 'Elige tu destino de combate entre los 5 sectores galácticos con enjambres hostiles y jefes colosales.',
+          spotlight: 'sectorSelector'
+        },
+        {
+          elementId: 'menuQuickChassisTabs',
+          title: 'SELECTOR DE CAZA ESTELAR',
+          text: 'Cambia tu chasis de combate en 1 clic aquí mismo: Vortex ágil, Titan blindado, Phantom sigiloso o Valkyrie temporal.',
+          spotlight: 'menuQuickChassisTabs'
+        },
+        {
+          elementId: 'menuShipSpecsGrid',
+          title: 'TELEMETRÍA Y ESPECIFICACIONES',
+          text: 'Inspecciona las estadísticas activas: velocidad de vuelo, puntos de casco, multiplicador crítico y arma inicial.',
+          spotlight: 'menuShipSpecsGrid'
+        },
+        {
+          elementId: 'btnQuickLaunch',
+          title: 'DESPEGUE INMEDIATO (START)',
+          text: 'Sistemas calibrados. Pulsa ENGAGE SORTIE para iniciar el combate de inmediato en la arena galáctica.',
+          spotlight: 'btnQuickLaunch'
+        },
+        {
           elementId: 'btnOpenHangar',
-          title: 'HANGAR DE COMBATE',
-          text: 'Aquí seleccionas tu nave. Cada chasis cuenta con velocidad, blindaje y armas iniciales únicas.',
+          title: 'HANGAR Y LABORATORIO RPG',
+          text: 'Acceso a la flota y al laboratorio cuántico de mejoras RPG permanentes financiadas con créditos de plasma.',
           spotlight: 'btnOpenHangar'
         },
         {
-          elementId: 'sectorSelector',
-          title: 'SECTORES GALÁCTICOS',
-          text: 'Elige tu destino de combate entre los 5 sectores galácticos disponibles.',
-          spotlight: 'sectorSelector'
+          elementId: 'btnOpenAchievements',
+          title: 'MISIONES Y MEDALLAS',
+          text: 'Sigue 22 méritos de combate, derrota jefes supremos y reclama recompensas en créditos.',
+          spotlight: 'btnOpenAchievements'
         },
         {
           elementId: 'btnOpenAcademy',
           title: 'ACADEMIA DE VUELO',
-          text: 'Curso de entrenamiento obligatorio. Aprende maniobras, impulso de fase y el modo Overdrive.',
+          text: 'Curso de vuelo para dominar propulsores tácticos, impulso de fase y el modo Overdrive.',
           spotlight: 'btnOpenAcademy'
         },
         {
-          elementId: 'btnOpenShop',
-          title: 'TIENDA CIBER',
-          text: 'Adquiere skins personalizadas y estelas de motor. Cero pay-to-win garantizado.',
-          spotlight: 'btnOpenShop'
-        },
-        {
-          elementId: 'btnOpenAchievements',
-          title: 'LOGROS Y EVENTOS',
-          text: 'Completa desafíos de combate y reclama jugosas recompensas en créditos de plasma.',
-          spotlight: 'btnOpenAchievements'
-        },
-        {
-          elementId: 'btnOpenLeaderboard',
-          title: 'CLASIFICACIÓN',
-          text: 'Consulta el salón de la fama y compite contra los mejores pilotos de la galaxia.',
-          spotlight: 'btnOpenLeaderboard'
-        },
-        {
-          elementId: 'btnQuickLaunch',
-          title: 'LISTO PARA EL DESPEGUE',
-          text: 'Sistemas en línea. Pulsa Despegue Rápido cuando estés listo. ¡Buena suerte, piloto!',
-          spotlight: 'btnQuickLaunch'
+          elementId: 'btnOpenSettings',
+          title: 'SISTEMAS Y CONFIGURACIÓN',
+          text: 'Configura calidad visual, audio, controles, tienda cibernética y tabla global de récords.',
+          spotlight: 'btnOpenSettings'
         }
       ],
       zh: [
         {
           elementId: 'startMenu',
-          title: '飞行员，欢迎登舰',
+          title: '战术指挥舰桥',
           text: '欢迎来到 NEON OVERDRIVE 2088。我是 A.R.I.A.，您的智能战术助理。让我带您熟悉战术指挥中心。',
           spotlight: null
         },
         {
+          elementId: 'sectorSelector',
+          title: '作战星区与指令',
+          text: '选择出击作战星区。涵盖从霓虹核心到斯库拉生物深渊等五大星区及巨型首领。',
+          spotlight: 'sectorSelector'
+        },
+        {
+          elementId: 'menuQuickChassisTabs',
+          title: '战机机体快速切换',
+          text: '在此一键快速选择战机：高机动涡流号、装甲泰坦号、幻影隐形号或女武神战机！',
+          spotlight: 'menuQuickChassisTabs'
+        },
+        {
+          elementId: 'menuShipSpecsGrid',
+          title: '战机遥测与性能规格',
+          text: '实时查看战机性能：飞行航速、机体装甲生命值、暴击加成及初始标志性武器。',
+          spotlight: 'menuShipSpecsGrid'
+        },
+        {
+          elementId: 'btnQuickLaunch',
+          title: '出击战斗 (立即开始)',
+          text: '全系统已完成校准。点击「ENGAGE SORTIE」立即开始星际作战。祝您狩猎愉快！',
+          spotlight: 'btnQuickLaunch'
+        },
+        {
           elementId: 'btnOpenHangar',
-          title: '战机作战机库',
-          text: '在此选择您的星际战机。每艘机体具备专属速度、护甲与标志性初始武器。',
+          title: '机库与量子研发实验室',
+          text: '全面检阅机队，使用等离子晶体在量子实验室中永久解锁全局 RPG 属性加成。',
           spotlight: 'btnOpenHangar'
         },
         {
-          elementId: 'sectorSelector',
-          title: '银河星区导航',
-          text: '选择出击作战星区。涵盖从霓虹核心到斯库拉生物深渊等五大星区。',
-          spotlight: 'sectorSelector'
+          elementId: 'btnOpenAchievements',
+          title: '作战任务与成就勋章',
+          text: '追踪22项战斗勋章，击败虚空霸主，领取海量等离子晶体升级资金。',
+          spotlight: 'btnOpenAchievements'
         },
         {
           elementId: 'btnOpenAcademy',
           title: '飞行员学员学院',
-          text: '必修交互训练教程，助您熟练掌握推进、相位冲刺、雷达与超频大招。',
+          text: '交互式飞行教程，熟练掌握战术推进、相位冲刺、撞击与终极超频大招。',
           spotlight: 'btnOpenAcademy'
         },
         {
-          elementId: 'btnOpenShop',
-          title: '赛博军火商店',
-          text: '在此选购外观涂装与尾焰特效。纯粹竞技，严禁数值充值破坏平衡！',
-          spotlight: 'btnOpenShop'
-        },
-        {
-          elementId: 'btnOpenAchievements',
-          title: '作战成就与活动',
-          text: '查看您的辉煌战绩，达成挑战目标并领取丰厚的等离子晶体奖励！',
-          spotlight: 'btnOpenAchievements'
-        },
-        {
-          elementId: 'btnQuickLaunch',
-          title: '全系统就绪',
-          text: '战舰已完成校准。准备就绪即可点击快速出击。祝您狩猎愉快，飞行员！',
-          spotlight: 'btnQuickLaunch'
+          elementId: 'btnOpenSettings',
+          title: '系统设置与军火商城',
+          text: '调节画质光晕、音频合成器、操作按键、外观商城与星际名人堂排行榜。',
+          spotlight: 'btnOpenSettings'
         }
       ]
     };
