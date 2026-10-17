@@ -2994,29 +2994,60 @@ body, html {
 }
 
 .aria-avatar-circle {
-  width: 58px;
-  height: 58px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #00f3ff, #0a1128 80%);
+  background: radial-gradient(circle at 35% 35%, #0f1c38, #050a14 85%);
   border: 2px solid #00f3ff;
-  box-shadow: 0 0 20px rgba(0, 243, 255, 0.6), inset 0 0 12px rgba(0, 243, 255, 0.4);
+  box-shadow: 0 0 25px rgba(0, 243, 255, 0.65), 0 0 10px rgba(255, 230, 0, 0.4), inset 0 0 14px rgba(0, 243, 255, 0.4);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   position: relative;
-  transition: transform 0.25s, box-shadow 0.25s;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
 }
 
 .aria-avatar-circle:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 30px rgba(0, 243, 255, 0.9), inset 0 0 18px rgba(0, 243, 255, 0.6);
+  transform: scale(1.12);
+  border-color: #ffe600;
+  box-shadow: 0 0 35px rgba(255, 230, 0, 0.8), 0 0 20px rgba(0, 243, 255, 0.8), inset 0 0 18px rgba(255, 230, 0, 0.4);
 }
 
 .aria-face {
-  font-size: 24px;
-  filter: drop-shadow(0 0 6px rgba(0, 243, 255, 0.8));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aria-bot-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(0, 243, 255, 0.9));
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+}
+
+.aria-avatar-circle:hover .aria-bot-img {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 12px rgba(255, 230, 0, 1)) drop-shadow(0 0 6px rgba(0, 243, 255, 0.9));
+}
+
+.aria-bot-widget.speaking .aria-bot-img {
+  animation: ariaPulseSpeak 0.6s infinite alternate ease-in-out;
+}
+
+@keyframes ariaPulseSpeak {
+  0% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(0, 243, 255, 0.9)); }
+  100% { transform: scale(1.1); filter: drop-shadow(0 0 16px rgba(255, 230, 0, 1)) drop-shadow(0 0 10px rgba(0, 243, 255, 1)); }
+}
+
+.aria-header-bot-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px #00f3ff) drop-shadow(0 0 3px #ffe600);
 }
 
 .aria-wave-bars {

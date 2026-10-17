@@ -256,9 +256,11 @@ class BotAssistant {
     widget.id = 'ariaBotWidget';
     widget.className = 'aria-bot-widget';
     widget.innerHTML = `
-      <div class="aria-avatar-circle" id="ariaAvatarBtn" title="A.R.I.A. AI Guide / Нажмите для экскурсии">
+      <div class="aria-avatar-circle" id="ariaAvatarBtn" title="A.R.I.A. Nano AI Guide / Нажмите для экскурсии">
         <div class="aria-hologram-glow"></div>
-        <div class="aria-face">🤖</div>
+        <div class="aria-face">
+          <img src="assets/aria_bot_nano.svg" alt="A.R.I.A. Nano Cyber-Bot" class="aria-bot-img" />
+        </div>
         <div class="aria-wave-bars">
           <div class="aria-bar"></div>
           <div class="aria-bar"></div>
@@ -270,8 +272,8 @@ class BotAssistant {
       <div class="aria-dialog-box hidden" id="ariaDialogBox">
         <div class="aria-header">
           <div class="aria-name-tag">
-            <span class="aria-dot">●</span>
-            <span>A.R.I.A. • БОРТОВОЙ АССИСТЕНТ</span>
+            <img src="assets/aria_bot_nano.svg" alt="A.R.I.A." class="aria-header-bot-icon" />
+            <span>A.R.I.A. • NANO AI БОРТОВОЙ АССИСТЕНТ</span>
           </div>
           <div class="aria-controls">
             <button class="aria-btn-icon" id="ariaBtnMute" title="Mute/Unmute Voice">🔊</button>
