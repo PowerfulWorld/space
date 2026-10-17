@@ -227,33 +227,36 @@ class NeonOverdrive {
       this.keys[e.code] = true;
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
-        const settingsModal = document.getElementById('settingsModal');
-        const guideModal = document.getElementById('guideModal');
-        const leaderboardModal = document.getElementById('leaderboardModal');
-        const hangarModal = document.getElementById('hangarModal');
+        const modalsToDismiss = [
+          { id: 'achievementsModal', closeBtnId: 'btnCloseAchievements' },
+          { id: 'shopModal', closeBtnId: 'btnCloseShop' },
+          { id: 'accountModal', closeBtnId: 'btnCloseAccount' },
+          { id: 'settingsModal', closeBtnId: 'btnCloseSettings' },
+          { id: 'guideModal', closeBtnId: 'btnCloseGuide' },
+          { id: 'leaderboardModal', closeBtnId: 'btnCloseLeaderboard' },
+          { id: 'hangarModal', closeBtnId: 'btnCloseHangar' }
+        ];
 
-        if (settingsModal && !settingsModal.classList.contains('hidden')) {
-          const btnClose = document.getElementById('btnCloseSettings');
-          if (btnClose) btnClose.click();
-          else settingsModal.classList.add('hidden');
-          return;
-        }
-        if (guideModal && !guideModal.classList.contains('hidden')) {
-          guideModal.classList.add('hidden');
-          return;
-        }
-        if (leaderboardModal && !leaderboardModal.classList.contains('hidden')) {
-          leaderboardModal.classList.add('hidden');
-          return;
-        }
-        if (hangarModal && !hangarModal.classList.contains('hidden')) {
-          hangarModal.classList.add('hidden');
-          const startMenu = document.getElementById('startMenu');
-          if (startMenu) startMenu.classList.remove('hidden');
-          return;
+        for (const m of modalsToDismiss) {
+          const el = document.getElementById(m.id);
+          if (el && !el.classList.contains('hidden')) {
+            const btn = document.getElementById(m.closeBtnId);
+            if (btn) btn.click();
+            else el.classList.add('hidden');
+            if (m.id === 'hangarModal') {
+              const startMenu = document.getElementById('startMenu');
+              if (startMenu && this.state !== 'playing') startMenu.classList.remove('hidden');
+            }
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            return;
+          }
         }
 
-        this.togglePause();
+        // If in game and not game-over, toggle pause
+        if (this.state === 'playing' || this.state === 'paused') {
+          this.togglePause();
+        }
+        return;
       }
 
       if (this.state === 'levelup') {
@@ -524,6 +527,11 @@ class NeonOverdrive {
     this.gameTime = 0;
     this.overdriveActivations = 0;
 
+    // Streaks and Flawless Combat Trackers
+    this.damageFreeTimer = 0;
+    this.damageFreeMilestones = { 20: false, 40: false, 60: false, 90: false, 120: false };
+    this.comboMilestones = { 10: false, 25: false, 50: false, 75: false, 100: false, 150: false, 200: false };
+
     this.state = 'playing';
     this.updateHUD();
 
@@ -537,6 +545,10 @@ class NeonOverdrive {
     document.getElementById('pauseMenu').classList.add('hidden');
     document.getElementById('levelUpModal').classList.add('hidden');
     document.getElementById('highScoreInputModal').classList.add('hidden');
+    const achModal = document.getElementById('achievementsModal');
+    if (achModal) achModal.classList.add('hidden');
+    const shpModal = document.getElementById('shopModal');
+    if (shpModal) shpModal.classList.add('hidden');
 
     if (window.botAssistant) {
       window.botAssistant.stopTour();
@@ -710,13 +722,73 @@ class NeonOverdrive {
   showBossAlert(name, subtitle) {
     const alertBox = document.getElementById('bossAlert');
     if (!alertBox) return;
-    document.getElementById('bossAlertName').textContent = name;
-    document.getElementById('bossAlertSub').textContent = subtitle;
+    const nameEl = document.getElementById('bossAlertName');
+    const subEl = document.getElementById('bossAlertSub');
+    if (nameEl) nameEl.textContent = name;
+    if (subEl) subEl.textContent = subtitle;
+
     alertBox.classList.remove('hidden');
     alertBox.classList.add('flash-anim');
-    setTimeout(() => {
+
+    // Mortal Kombat-style screen trauma & ominous audio
+    if (this.renderer && this.renderer.camera) {
+      this.renderer.camera.addTrauma(0.85);
+    }
+
+    if (window.soundEngine) {
+      if (window.soundEngine.playBossAnnouncer) {
+        window.soundEngine.playBossAnnouncer(name, subtitle);
+      } else if (window.soundEngine.playBossAlarm) {
+        window.soundEngine.playBossAlarm();
+      }
+    }
+
+    clearTimeout(this._bossAlertTimeout);
+    this._bossAlertTimeout = setTimeout(() => {
       alertBox.classList.add('hidden');
-    }, 4500);
+      alertBox.classList.remove('flash-anim');
+    }, 5500);
+  }
+
+  showStreakCallout(tier, title, bonusText, rewardDiamonds = 0) {
+    const badge = document.getElementById('streakCalloutBadge');
+    if (!badge) return;
+
+    const titleEl = document.getElementById('streakCalloutTier');
+    const bonusEl = document.getElementById('streakCalloutBonus');
+    if (titleEl) titleEl.textContent = title;
+    if (bonusEl) bonusEl.textContent = bonusText;
+
+    // Reset tier classes
+    badge.className = 'streak-callout';
+    badge.classList.add(`tier-${tier}`);
+    badge.classList.remove('hidden');
+
+    if (rewardDiamonds > 0 && window.techTreeManager) {
+      window.techTreeManager.addCredits(rewardDiamonds);
+    }
+
+    if (window.soundEngine && window.soundEngine.playStreakAnnouncer) {
+      window.soundEngine.playStreakAnnouncer(tier);
+    }
+
+    // Floating text in world space above player
+    if (this.floatingTexts && this.player) {
+      this.floatingTexts.push({
+        x: this.player.x,
+        y: this.player.y - 45,
+        text: title,
+        color: tier === 'rage' ? '#fffb00' : (tier === 'godlike' ? '#ffd700' : (tier === 'untouchable' ? '#00ffcc' : '#00f3ff')),
+        size: 26,
+        alpha: 1.0,
+        vy: -75
+      });
+    }
+
+    clearTimeout(this._streakTimeout);
+    this._streakTimeout = setTimeout(() => {
+      badge.classList.add('hidden');
+    }, 2800);
   }
 
   // ==========================================
@@ -775,11 +847,30 @@ class NeonOverdrive {
       window.leaderboardManager.unlockAchievement('survivor_elite');
     }
 
+    // Damage-free flawless evasion tracking
+    if (this.state === 'playing') {
+      this.damageFreeTimer = (this.damageFreeTimer || 0) + dt;
+      if (this.damageFreeTimer >= 20 && !this.damageFreeMilestones[20]) {
+        this.damageFreeMilestones[20] = true;
+        this.showStreakCallout('ace', 'TACTICAL ACE!', '+30 💎 FLAWLESS 20 SEC', 30);
+      } else if (this.damageFreeTimer >= 40 && !this.damageFreeMilestones[40]) {
+        this.damageFreeMilestones[40] = true;
+        this.showStreakCallout('untouchable', 'UNTOUCHABLE!', '+75 💎 FLAWLESS 40 SEC', 75);
+      } else if (this.damageFreeTimer >= 60 && !this.damageFreeMilestones[60]) {
+        this.damageFreeMilestones[60] = true;
+        this.showStreakCallout('perfect', 'PERFECT! IMMORTAL!', '+150 💎 FLAWLESS 60 SEC', 150);
+      } else if (this.damageFreeTimer >= 90 && !this.damageFreeMilestones[90]) {
+        this.damageFreeMilestones[90] = true;
+        this.showStreakCallout('godlike', 'GOD OF EVASION!', '+300 💎 FLAWLESS 90 SEC', 300);
+      }
+    }
+
     // Combo timer decay
     if (this.comboTimer > 0) {
       this.comboTimer -= dt;
       if (this.comboTimer <= 0) {
         this.combo = 1;
+        this.comboMilestones = { 10: false, 25: false, 50: false, 75: false, 100: false, 150: false, 200: false };
         this.updateHUDCombo();
       }
     }
@@ -1737,6 +1828,27 @@ class NeonOverdrive {
     this.comboTimer = 3.5;
     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
+    // Kill combo streak callouts & rewards
+    if (this.combo >= 10 && !this.comboMilestones[10]) {
+      this.comboMilestones[10] = true;
+      this.showStreakCallout('spree', 'KILLING SPREE x10!', '+25 💎 STREAK BONUS', 25);
+    } else if (this.combo >= 25 && !this.comboMilestones[25]) {
+      this.comboMilestones[25] = true;
+      this.showStreakCallout('rampage', 'RAMPAGE x25!', '+50 💎 RAMPAGE BONUS', 50);
+    } else if (this.combo >= 50 && !this.comboMilestones[50]) {
+      this.comboMilestones[50] = true;
+      this.showStreakCallout('dominating', 'DOMINATING x50!', '+100 💎 DOMINATING BONUS', 100);
+    } else if (this.combo >= 75 && !this.comboMilestones[75]) {
+      this.comboMilestones[75] = true;
+      this.showStreakCallout('unstoppable', 'UNSTOPPABLE x75!', '+175 💎 UNSTOPPABLE BONUS', 175);
+    } else if (this.combo >= 100 && !this.comboMilestones[100]) {
+      this.comboMilestones[100] = true;
+      this.showStreakCallout('godlike', 'GODLIKE x100!', '+300 💎 GODLIKE BONUS', 300);
+    } else if (this.combo >= 150 && !this.comboMilestones[150]) {
+      this.comboMilestones[150] = true;
+      this.showStreakCallout('rage', '🔥 RAGE! MAXIMUM OVERDRIVE! 🔥', '+500 💎 RAGE BONUS', 500);
+    }
+
     const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);
     this.player.overdrive = Math.min(this.player.maxOverdrive, this.player.overdrive + chargeVal);
 
@@ -1905,6 +2017,10 @@ class NeonOverdrive {
     this.renderer.camera.addTrauma(0.35);
     this.renderer.triggerHitStop(0.05);
     this.renderer.particles.spawnBurst(p.x, p.y, 16, '#ff0055', 280, 0.4);
+
+    // Reset flawless evasion streak on damage
+    this.damageFreeTimer = 0;
+    this.damageFreeMilestones = { 20: false, 40: false, 60: false, 90: false, 120: false };
 
     // Haptic vibration on player hit
     if (navigator.vibrate) {

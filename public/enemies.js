@@ -374,6 +374,38 @@ const BOSS_CONFIGS = {
     color: '#00ffcc',
     score: 1000000,
     shape: 'boss_overmind'
+  },
+
+  // 🐉 NEW BOSS 9: Cosmic Chimera Ouroboros (Dimensional Chaos Dragon)
+  cosmic_ouroboros: {
+    type: 'boss',
+    id: 'cosmic_ouroboros',
+    name: 'COSMIC CHIMERA OUROBOROS',
+    subtitle: 'DIMENSIONAL CHAOS OUROBOROS',
+    hp: 2500000,
+    speed: 104,
+    radius: 128,
+    damage: 260,
+    xpVal: 280000,
+    color: '#ff00aa',
+    score: 2200000,
+    shape: 'boss_ouroboros'
+  },
+
+  // 👑 NEW BOSS 10: Chronos Deus Prime (The Primordial God-Engine)
+  chronos_deus: {
+    type: 'boss',
+    id: 'chronos_deus',
+    name: 'CHRONOS DEUS PRIME',
+    subtitle: 'THE PRIMORDIAL GOD-ENGINE',
+    hp: 4500000,
+    speed: 110,
+    radius: 142,
+    damage: 320,
+    xpVal: 500000,
+    color: '#ffe600',
+    score: 5000000,
+    shape: 'boss_chronos_deus'
   }
 };
 
@@ -465,6 +497,28 @@ const SECTORS_CONFIG = {
     nebulaColors: ['rgba(0, 255, 204, 0.20)', 'rgba(255, 230, 0, 0.16)', 'rgba(0, 80, 255, 0.18)'],
     spawnTypes: ['cryo_strider', 'emp_nullifier', 'matrix_weaver', 'sniper_drone', 'heavy_cruiser', 'aegis_sentinel'],
     bossId: 'apex_overmind'
+  },
+  sector_hyper_rift: {
+    id: 'sector_hyper_rift',
+    name: 'SECTOR IX: HYPER-DIMENSIONAL RIFT',
+    nameRu: 'СЕКТОР IX: ГИПЕРПРОСТРАНСТВЕННЫЙ РАЗЛОМ',
+    subtitle: 'NON-EUCLIDEAN VOID & CHAOS ENTITIES',
+    subtitleRu: 'НЕЕВКЛИДОВА БЕЗДНА И СУЩНОСТИ ХАОСА',
+    color: '#ff00aa',
+    nebulaColors: ['rgba(255, 0, 170, 0.24)', 'rgba(0, 240, 255, 0.18)', 'rgba(60, 0, 100, 0.25)'],
+    spawnTypes: ['phase_phantom', 'matrix_weaver', 'graviton_weaver', 'void_leech', 'meteor_hazard'],
+    bossId: 'cosmic_ouroboros'
+  },
+  sector_god_engine: {
+    id: 'sector_god_engine',
+    name: 'SECTOR X: THE PRIMORDIAL GOD-ENGINE',
+    nameRu: 'СЕКТОР X: ПЕРВОЗДАННЫЙ БОГ-ДВИГАТЕЛЬ',
+    subtitle: 'ORIGIN SINGULARITY & DEUS PRIME',
+    subtitleRu: 'СИНГУЛЯРНОСТЬ ТВОРЕНИЯ И ДЕУС ПРАЙМ',
+    color: '#ffe600',
+    nebulaColors: ['rgba(255, 230, 0, 0.26)', 'rgba(255, 80, 0, 0.22)', 'rgba(255, 255, 255, 0.16)'],
+    spawnTypes: ['aegis_sentinel', 'heavy_cruiser', 'cryo_strider', 'solar_ram', 'matrix_weaver'],
+    bossId: 'chronos_deus'
   }
 };
 
@@ -1192,6 +1246,10 @@ class Enemy {
         this.executeOblivionHarbingerPattern(player, bulletsArray, shockwavesArray);
       } else if (this.bossId === 'apex_overmind') {
         this.executeApexOvermindPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'cosmic_ouroboros') {
+        this.executeOuroborosPattern(player, bulletsArray, shockwavesArray);
+      } else if (this.bossId === 'chronos_deus') {
+        this.executeChronosDeusPattern(player, bulletsArray, shockwavesArray);
       }
     }
   }
@@ -1728,6 +1786,159 @@ class Enemy {
       if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
     }
   }
+
+  // ==========================================
+  // COSMIC CHIMERA OUROBOROS: Dimensional Chaos Dragon Pattern
+  // ==========================================
+  executeOuroborosPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Twin Dimensional Rift Lasers (dual stream 36-bullets)
+      const count = 36;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + Math.sin(this.aiTimer * 4.0) * 0.8;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 360,
+          vy: Math.sin(ang) * 360,
+          radius: 9,
+          color: i % 2 === 0 ? '#ff00aa' : '#00f3ff',
+          damage: 68,
+          life: 6.0,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Astral Wormhole Spore Ring (16 explosive homing spores)
+      for (let i = 0; i < 16; i++) {
+        const ang = (i * (Math.PI * 2 / 16)) + (this.aiTimer * 2.0);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 230,
+          vy: Math.sin(ang) * 230,
+          radius: 13,
+          color: '#ff0077',
+          damage: 74,
+          life: 8.0,
+          isHoming: true,
+          homingSpeed: 270,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Dimensional Spiral Warp (60 fractal plasma shards)
+      const count = 60;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 3.8);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 320,
+          vy: Math.sin(ang) * 320,
+          radius: 8,
+          color: '#e000ff',
+          damage: 64,
+          life: 6.5,
+          isEnemy: true
+        });
+      }
+    } else {
+      // Phase 3: Spatial Collapse Nova Shockwave
+      shockwavesArray.push({
+        x: this.x,
+        y: this.y,
+        radius: 30,
+        maxRadius: 850,
+        speed: 780,
+        color: '#ff00aa',
+        damage: 90,
+        isEnemy: true
+      });
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
+
+  // ==========================================
+  // CHRONOS DEUS PRIME: The Primordial God-Engine Pattern
+  // ==========================================
+  executeChronosDeusPattern(player, bulletsArray, shockwavesArray) {
+    if (this.attackPhase === 0) {
+      // Phase 0: Omni-Directional God-Rays (72 holy tachyon beams)
+      const count = 72;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 2.2);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 380,
+          vy: Math.sin(ang) * 380,
+          radius: 10,
+          color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#ffe600' : '#ff7700'),
+          damage: 80,
+          life: 6.5,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
+    } else if (this.attackPhase === 1) {
+      // Phase 1: Supernova Singularity Bombs (20 divine homing orbs)
+      for (let i = 0; i < 20; i++) {
+        const ang = (i * (Math.PI * 2 / 20)) + Math.random() * 0.15;
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 260,
+          vy: Math.sin(ang) * 260,
+          radius: 14,
+          color: '#fffb00',
+          damage: 88,
+          life: 9.0,
+          isHoming: true,
+          homingSpeed: 290,
+          isEnemy: true
+        });
+      }
+      if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
+    } else if (this.attackPhase === 2) {
+      // Phase 2: Chrono-Stasis Triple Helix Spiral (90 bullets)
+      const count = 90;
+      for (let i = 0; i < count; i++) {
+        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 4.2);
+        bulletsArray.push({
+          x: this.x,
+          y: this.y,
+          vx: Math.cos(ang) * 340,
+          vy: Math.sin(ang) * 340,
+          radius: 9,
+          color: '#ffe600',
+          damage: 72,
+          life: 7.0,
+          isEnemy: true
+        });
+      }
+    } else {
+      // Phase 3: Primordial Supernova Detonation (Triple expanding concentric shockwaves)
+      [0, 150, 300].forEach((delay, idx) => {
+        setTimeout(() => {
+          shockwavesArray.push({
+            x: this.x,
+            y: this.y,
+            radius: 35 + idx * 20,
+            maxRadius: 950,
+            speed: 820,
+            color: idx === 0 ? '#ffffff' : (idx === 1 ? '#ffe600' : '#ff3700'),
+            damage: 98,
+            isEnemy: true
+          });
+        }, delay);
+      });
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+      if (window.soundEngine && window.soundEngine.playExplosion) window.soundEngine.playExplosion(true);
+    }
+  }
 }
 
 // Wave Spawner Class
@@ -1747,6 +1958,8 @@ class WaveManager {
     this.bossColossusSpawned = false;
     this.bossHarbingerSpawned = false;
     this.bossOvermindSpawned = false;
+    this.bossOuroborosSpawned = false;
+    this.bossChronosDeusSpawned = false;
     this.endlessBossTimer = 0;
   }
 
@@ -1765,6 +1978,8 @@ class WaveManager {
     this.bossColossusSpawned = false;
     this.bossHarbingerSpawned = false;
     this.bossOvermindSpawned = false;
+    this.bossOuroborosSpawned = false;
+    this.bossChronosDeusSpawned = false;
     this.endlessBossTimer = 0;
   }
 
@@ -1832,21 +2047,32 @@ class WaveManager {
       this.bossOvermindSpawned = true;
       this.spawnBoss(BOSS_CONFIGS.apex_overmind, enemiesArray, player, arenaSize, waveMultiplier);
     }
+    // Boss 9: 1050s (17.5 min) - Cosmic Chimera Ouroboros (HP: 2,500,000)
+    if (this.gameTime >= 1050 && !this.bossOuroborosSpawned) {
+      this.bossOuroborosSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.cosmic_ouroboros, enemiesArray, player, arenaSize, waveMultiplier);
+    }
+    // Boss 10: 1200s (20 min) - Chronos Deus Prime (HP: 4,500,000)
+    if (this.gameTime >= 1200 && !this.bossChronosDeusSpawned) {
+      this.bossChronosDeusSpawned = true;
+      this.spawnBoss(BOSS_CONFIGS.chronos_deus, enemiesArray, player, arenaSize, waveMultiplier);
+    }
 
-    // ♾️ Endless Scaling Apex Overlords (Beyond 15 minutes)
+    // ♾️ Endless Scaling Apex Overlords (Beyond 21 minutes)
     // Spawns an empowered apex boss every 90 seconds with continuously scaling HP and power!
-    if (this.gameTime >= 990) {
+    if (this.gameTime >= 1290) {
       this.endlessBossTimer += dt;
       if (this.endlessBossTimer >= 90) {
         this.endlessBossTimer = 0;
         const apexPool = [
-          BOSS_CONFIGS.nexus_architect,
           BOSS_CONFIGS.solar_colossus,
           BOSS_CONFIGS.oblivion_harbinger,
-          BOSS_CONFIGS.apex_overmind
+          BOSS_CONFIGS.apex_overmind,
+          BOSS_CONFIGS.cosmic_ouroboros,
+          BOSS_CONFIGS.chronos_deus
         ];
         const chosen = apexPool[Math.floor(Math.random() * apexPool.length)];
-        const endlessMultiplier = waveMultiplier * (1.0 + (this.gameTime - 900) / 120 * 0.5);
+        const endlessMultiplier = waveMultiplier * (1.0 + (this.gameTime - 1200) / 120 * 0.6);
         this.spawnBoss(chosen, enemiesArray, player, arenaSize, endlessMultiplier);
       }
     }

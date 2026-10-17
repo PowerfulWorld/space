@@ -795,6 +795,169 @@ class SoundEngine {
     this.setVolume(this.musicVolume, this.sfxVolume);
     return this.isMuted;
   }
+
+  // ==========================================================================
+  // MORTAL KOMBAT STYLE BOSS ANNOUNCER & KILLSTREAK SHOUTS
+  // Deep sub-bass synthesis combined with pitched gruff voice calls
+  // ==========================================================================
+
+  speakGruff(text, pitch = 0.22, rate = 0.82) {
+    if (this.isMuted) return;
+    if (!('speechSynthesis' in window)) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.pitch = Math.max(0.1, Math.min(2.0, pitch));
+      utterance.rate = Math.max(0.4, Math.min(1.5, rate));
+      utterance.volume = Math.min(1.0, this.sfxVolume * 1.2);
+
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        // Prefer deep male English voices
+        const deepVoice = voices.find(v => 
+          (v.lang.startsWith('en') && (v.name.includes('David') || v.name.includes('Male') || v.name.includes('George') || v.name.includes('Daniel') || v.name.includes('Google US English')))
+        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        if (deepVoice) utterance.voice = deepVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn('Speech synthesis error:', e);
+    }
+  }
+
+  playBossAnnouncer(name, subtitle = '') {
+    if (!this.ctx || this.isMuted) return;
+    this.ensureContext();
+
+    const t = this.ctx.currentTime;
+
+    // 1. Apocalyptic Sub-Bass Shockwave (42Hz -> 20Hz)
+    const subOsc = this.ctx.createOscillator();
+    const subGain = this.ctx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(46, t);
+    subOsc.frequency.exponentialRampToValueAtTime(18, t + 1.2);
+
+    subGain.gain.setValueAtTime(0.7, t);
+    subGain.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+
+    subOsc.connect(subGain);
+    subGain.connect(this.sfxGain);
+    subOsc.start(t);
+    subOsc.stop(t + 1.45);
+
+    // 2. Ominous Low Brass Saw Drone (D1 & A1)
+    [36.71, 55.0, 73.42].forEach((freq) => {
+      const brassOsc = this.ctx.createOscillator();
+      const brassFilter = this.ctx.createBiquadFilter();
+      const brassGain = this.ctx.createGain();
+
+      brassOsc.type = 'sawtooth';
+      brassOsc.frequency.setValueAtTime(freq, t);
+
+      brassFilter.type = 'lowpass';
+      brassFilter.frequency.setValueAtTime(320, t);
+      brassFilter.frequency.exponentialRampToValueAtTime(90, t + 1.8);
+      brassFilter.Q.setValueAtTime(4.0, t);
+
+      brassGain.gain.setValueAtTime(0.35, t);
+      brassGain.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
+
+      brassOsc.connect(brassFilter);
+      brassFilter.connect(brassGain);
+      brassGain.connect(this.sfxGain);
+
+      brassOsc.start(t);
+      brassOsc.stop(t + 1.85);
+    });
+
+    // 3. Menacing Klaxon Stabs
+    [0.15, 0.45, 0.75].forEach((offset) => {
+      const klaxon = this.ctx.createOscillator();
+      const kGain = this.ctx.createGain();
+      klaxon.type = 'square';
+      klaxon.frequency.setValueAtTime(920, t + offset);
+      klaxon.frequency.setValueAtTime(680, t + offset + 0.1);
+
+      kGain.gain.setValueAtTime(0.3, t + offset);
+      kGain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.22);
+
+      klaxon.connect(kGain);
+      kGain.connect(this.sfxGain);
+      klaxon.start(t + offset);
+      klaxon.stop(t + offset + 0.23);
+    });
+
+    // 4. Mortal Kombat Gruff Announcer Voice Callout
+    const cleanName = (name || 'BOSS').replace(/[-_]/g, ' ').toUpperCase();
+    const phrases = [
+      `WARNING! ${cleanName}! PREPARE TO DIE!`,
+      `WARNING! ${cleanName}! FIGHT!`,
+      `THREAT LEVEL EXTINCTION! ${cleanName}!`,
+      `APPROACHING BEHEMOTH! ${cleanName}!`
+    ];
+    const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+
+    // Slight delay so the sub-boom hits first like MK
+    setTimeout(() => {
+      this.speakGruff(phrase, 0.2, 0.78);
+    }, 280);
+  }
+
+  playStreakAnnouncer(type) {
+    if (!this.ctx || this.isMuted) return;
+    this.ensureContext();
+
+    const t = this.ctx.currentTime;
+
+    // Triumphant Synth Fanfare Chords
+    const chordNotes = [220.0, 277.18, 329.63, 440.0, 554.37];
+    chordNotes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t + i * 0.04);
+
+      gain.gain.setValueAtTime(0.18, t + i * 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.04 + 0.6);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t + i * 0.04);
+      osc.stop(t + i * 0.04 + 0.65);
+    });
+
+    // Sub thump
+    const sub = this.ctx.createOscillator();
+    const sGain = this.ctx.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(90, t);
+    sub.frequency.exponentialRampToValueAtTime(30, t + 0.3);
+    sGain.gain.setValueAtTime(0.4, t);
+    sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    sub.connect(sGain);
+    sGain.connect(this.sfxGain);
+    sub.start(t);
+    sub.stop(t + 0.35);
+
+    // Callout Voice
+    const voiceMap = {
+      spree: { text: 'KILLING SPREE!', pitch: 0.36, rate: 0.95 },
+      rampage: { text: 'RAMPAGE!', pitch: 0.32, rate: 0.9 },
+      dominating: { text: 'DOMINATING!', pitch: 0.28, rate: 0.88 },
+      unstoppable: { text: 'UNSTOPPABLE!', pitch: 0.26, rate: 0.85 },
+      godlike: { text: 'GODLIKE!', pitch: 0.24, rate: 0.82 },
+      rage: { text: 'RAGE! MAXIMUM CARNAGE!', pitch: 0.20, rate: 0.80 },
+      ace: { text: 'TACTICAL ACE!', pitch: 0.35, rate: 0.92 },
+      untouchable: { text: 'UNTOUCHABLE!', pitch: 0.28, rate: 0.86 },
+      perfect: { text: 'PERFECT! IMMORTAL!', pitch: 0.22, rate: 0.82 }
+    };
+
+    const callout = voiceMap[type] || { text: 'EXCELLENT!', pitch: 0.3, rate: 0.9 };
+    this.speakGruff(callout.text, callout.pitch, callout.rate);
+  }
 }
 
 // Global instance

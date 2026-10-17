@@ -703,6 +703,10 @@ class CanvasRenderer {
       this.renderBossHarbinger(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'boss_overmind') {
       this.renderBossOvermind(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_ouroboros') {
+      this.renderBossOuroboros(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'boss_chronos_deus') {
+      this.renderBossChronosDeus(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'emp_ring') {
       this.renderEmpRing(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'weaver_rhomb') {
@@ -1672,6 +1676,196 @@ class CanvasRenderer {
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.5 * corePulse, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // 🐉 COSMIC CHIMERA OUROBOROS RENDERING (Dimensional Chaos Dragon)
+  renderBossOuroboros(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.005;
+
+    // 1. Dual Interlocked Infinity Rings (Hyperspace Gateway)
+    ctx.save();
+    ctx.rotate(time * 0.7);
+    ctx.strokeStyle = '#ff00aa';
+    ctx.shadowColor = '#ff0077';
+    ctx.shadowBlur = 24;
+    ctx.lineWidth = 3.0;
+
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.beginPath();
+      ctx.ellipse(side * (r * 0.45), 0, r * 0.65, r * 0.38, (side * time * 0.5), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. 8 Undulating Serpent Claws & Dimensional Scales
+    ctx.save();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI * 2) / 8 + time * 0.4;
+      const wave = Math.sin(time * 3 + i * 1.5) * 18;
+      const x1 = Math.cos(a) * (r * 1.25) + Math.cos(a + Math.PI / 2) * wave;
+      const y1 = Math.sin(a) * (r * 1.25) + Math.sin(a + Math.PI / 2) * wave;
+
+      ctx.strokeStyle = i % 2 === 0 ? '#ff00aa' : '#00f3ff';
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r * 0.4), Math.sin(a) * (r * 0.4));
+      ctx.quadraticCurveTo(Math.cos(a) * (r * 0.8), Math.sin(a) * (r * 0.8), x1, y1);
+      ctx.stroke();
+
+      // Astral Talon
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Central Twin-Headed Cyber-Chimera Armor
+    ctx.beginPath();
+    ctx.moveTo(r * 1.3, 0); // Front Horn
+    ctx.lineTo(r * 0.7, -r * 0.8);
+    ctx.lineTo(-r * 0.3, -r * 1.15);
+    ctx.lineTo(-r * 0.9, -r * 0.6);
+    ctx.lineTo(-r * 1.3, 0); // Tail
+    ctx.lineTo(-r * 0.9, r * 0.6);
+    ctx.lineTo(-r * 0.3, r * 1.15);
+    ctx.lineTo(r * 0.7, r * 0.8);
+    ctx.closePath();
+
+    ctx.fillStyle = 'rgba(25, 0, 30, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#ff00aa';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Twin Dragon Visors
+    ctx.fillStyle = '#00f3ff';
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.ellipse(r * 0.45, -r * 0.3, 10, 4, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.45, r * 0.3, 10, 4, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Chaos Rift Dimensional Core
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const corePulse = 0.9 + Math.sin(time * 6) * 0.2;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ff00aa';
+    ctx.shadowBlur = 35;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 👑 CHRONOS DEUS PRIME RENDERING (The Primordial God-Engine)
+  renderBossChronosDeus(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.004;
+
+    // 1. Six Radiant Celestial Seraph Wings (Godlike Span)
+    ctx.save();
+    ctx.strokeStyle = '#ffe600';
+    ctx.shadowColor = '#ffaa00';
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = 3.5;
+
+    for (let wing = 0; wing < 6; wing++) {
+      const baseAng = (wing * Math.PI) / 3 + Math.sin(time * 2 + wing) * 0.08;
+      const wingLength = r * 1.55;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      const tipX = Math.cos(baseAng) * wingLength;
+      const tipY = Math.sin(baseAng) * wingLength;
+      const ctrlX = Math.cos(baseAng + 0.35) * (wingLength * 0.7);
+      const ctrlY = Math.sin(baseAng + 0.35) * (wingLength * 0.7);
+
+      ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+      ctx.stroke();
+
+      // Wing feathers
+      for (let f = 1; f <= 3; f++) {
+        const fx0 = tipX * (f / 3.5);
+        const fy0 = tipY * (f / 3.5);
+        const fx1 = fx0 + Math.cos(baseAng + 0.6) * (30 * f);
+        const fy1 = fy0 + Math.sin(baseAng + 0.6) * (30 * f);
+        ctx.beginPath();
+        ctx.moveTo(fx0, fy0);
+        ctx.lineTo(fx1, fy1);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(fx1, fy1, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 2. Triple Concentric Clockwork Gyro-Rings
+    [
+      { rad: r * 1.15, speed: 0.9, color: '#ffe600', dash: [14, 8] },
+      { rad: r * 0.85, speed: -1.3, color: '#ffffff', dash: [10, 6] },
+      { rad: r * 0.55, speed: 1.8, color: '#ff7700', dash: [8, 4] }
+    ].forEach((ring) => {
+      ctx.save();
+      ctx.rotate(time * ring.speed);
+      ctx.strokeStyle = ring.color;
+      ctx.shadowColor = ring.color;
+      ctx.shadowBlur = 20;
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash(ring.dash);
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 3. Central Twelve-Point Divine Chronos Chassis
+    ctx.beginPath();
+    const spikes = 12;
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 === 0 ? r * 0.92 : r * 0.55;
+      const a = (i * Math.PI) / spikes;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(25, 20, 2, 0.98)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffe600';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // 4. Blinding Genesis Supernova God-Core
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const corePulse = 1.0 + Math.sin(time * 5) * 0.28;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#fffb00';
+    ctx.shadowBlur = 40;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.32 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Holy Nova Flares
+    ctx.strokeStyle = 'rgba(255, 230, 0, 0.9)';
+    ctx.lineWidth = 2.5;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4 + time * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * (r * 0.75 * corePulse), Math.sin(a) * (r * 0.75 * corePulse));
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

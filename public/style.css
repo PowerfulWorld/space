@@ -345,57 +345,261 @@ body, html {
 }
 
 /* ============================================================================
-   BOSS ALERT BANNER
+   MORTAL KOMBAT STYLE TERRIFYING BOSS ALERT CINEMATIC
    ============================================================================ */
 #bossAlert {
   position: absolute;
-  top: 15%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
-  text-align: center;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 0, 127, 0) 0%, rgba(255, 0, 127, 0.8) 25%, rgba(255, 0, 127, 0.8) 75%, rgba(255, 0, 127, 0) 100%);
-  padding: 18px 80px;
-  border-top: 2px solid var(--neon-pink);
-  border-bottom: 2px solid var(--neon-pink);
-  box-shadow: 0 0 40px rgba(255, 0, 127, 0.6);
+  background: radial-gradient(circle at center, rgba(255, 0, 50, 0.15) 0%, rgba(20, 0, 10, 0.75) 60%, rgba(0, 0, 0, 0.95) 100%);
+  transition: opacity 0.4s ease;
 }
 
 #bossAlert.flash-anim {
-  animation: bossKlaxon 0.6s infinite alternate;
+  animation: mkBossSlam 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
 }
 
-@keyframes bossKlaxon {
-  0% { opacity: 0.85; transform: translateX(-50%) scale(1); }
-  100% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+@keyframes mkBossSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.15);
+    filter: blur(8px) brightness(2);
+  }
+  50% {
+    filter: blur(0px) brightness(1.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 40px rgba(255, 0, 60, 0.8));
+  }
+}
+
+.boss-mk-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 60px;
+  background: linear-gradient(90deg, rgba(255, 0, 64, 0) 0%, rgba(30, 0, 15, 0.85) 20%, rgba(40, 5, 20, 0.92) 50%, rgba(30, 0, 15, 0.85) 80%, rgba(255, 0, 64, 0) 100%);
+  border-top: 3px solid #ff0055;
+  border-bottom: 3px solid #ff0055;
+  box-shadow: 0 0 60px rgba(255, 0, 60, 0.7), inset 0 0 30px rgba(255, 0, 60, 0.4);
+  position: relative;
+  max-width: 900px;
+  width: 90%;
+  animation: mkHeartbeat 1s infinite alternate ease-in-out;
+}
+
+@keyframes mkHeartbeat {
+  0% { transform: scale(0.99); box-shadow: 0 0 40px rgba(255, 0, 60, 0.5); }
+  100% { transform: scale(1.02); box-shadow: 0 0 80px rgba(255, 0, 80, 0.9), 0 0 20px #ffea00; }
+}
+
+.boss-mk-skull {
+  font-size: 42px;
+  filter: drop-shadow(0 0 20px #ff0055);
+  animation: mkGlitchSkull 1.2s infinite;
+  margin-bottom: 4px;
+}
+
+@keyframes mkGlitchSkull {
+  0%, 100% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-4px) scale(1.08) rotate(-3deg); }
+  75% { transform: translateY(2px) scale(0.96) rotate(3deg); }
 }
 
 #bossAlertTitle {
   font-family: 'Orbitron', sans-serif;
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 4px;
-  text-shadow: 0 0 16px var(--neon-pink);
+  color: #ff3366;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  text-shadow: 0 0 20px rgba(255, 0, 85, 0.9), 0 0 40px #ff0055;
+  margin-bottom: 6px;
 }
 
 #bossAlertName {
   font-family: 'Orbitron', sans-serif;
-  font-size: 36px;
+  font-size: 46px;
   font-weight: 900;
-  color: var(--neon-gold);
-  letter-spacing: 3px;
-  text-shadow: 0 0 24px var(--neon-gold);
-  margin-top: 4px;
+  color: #fffb00;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  text-shadow: 0 0 30px #ff0055, 0 0 50px #ffaa00, 3px 3px 0px #800020;
+  margin: 6px 0 10px 0;
+  line-height: 1.1;
+  text-align: center;
 }
 
 #bossAlertSub {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: #00f3ff;
+  text-transform: uppercase;
+  text-shadow: 0 0 16px #00f3ff;
+}
+
+/* ============================================================================
+   KILLSTREAK & FLAWLESS COMBO CALLOUT BADGES (RAGE! / GODLIKE! / UNTOUCHABLE!)
+   ============================================================================ */
+.streak-callout {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 115;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 12px 36px;
+  border-radius: 12px;
+  background: rgba(10, 15, 30, 0.88);
+  border: 2px solid var(--neon-cyan);
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.5), inset 0 0 15px rgba(0, 240, 255, 0.2);
+  backdrop-filter: blur(8px);
+  animation: streakPopIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes streakPopIn {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.4) rotate(-5deg); }
+  70% { opacity: 1; transform: translateX(-50%) scale(1.15) rotate(2deg); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.0) rotate(0deg); }
+}
+
+.streak-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 3px;
   color: #ffffff;
+  text-shadow: 0 0 20px var(--neon-cyan);
+}
+
+.streak-bonus {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #00ffaa;
+  text-shadow: 0 0 12px rgba(0, 255, 170, 0.8);
+  margin-top: 2px;
+}
+
+/* Tier Variants */
+.streak-callout.tier-spree {
+  border-color: #00f0ff;
+  box-shadow: 0 0 35px rgba(0, 240, 255, 0.7);
+}
+.streak-callout.tier-spree .streak-title {
+  color: #00f0ff;
+  text-shadow: 0 0 25px #00f0ff;
+}
+
+.streak-callout.tier-rampage {
+  border-color: #ffaa00;
+  box-shadow: 0 0 40px rgba(255, 170, 0, 0.8);
+}
+.streak-callout.tier-rampage .streak-title {
+  color: #ffcc00;
+  text-shadow: 0 0 30px #ffaa00;
+}
+
+.streak-callout.tier-dominating {
+  border-color: #ff0055;
+  box-shadow: 0 0 45px rgba(255, 0, 85, 0.85);
+}
+.streak-callout.tier-dominating .streak-title {
+  color: #ff0055;
+  text-shadow: 0 0 30px #ff0055;
+}
+
+.streak-callout.tier-godlike {
+  border-color: #ffe600;
+  background: linear-gradient(135deg, rgba(30, 20, 0, 0.95), rgba(60, 40, 0, 0.9));
+  box-shadow: 0 0 55px rgba(255, 230, 0, 0.9), inset 0 0 20px rgba(255, 230, 0, 0.4);
+}
+.streak-callout.tier-godlike .streak-title {
+  color: #ffffff;
+  text-shadow: 0 0 20px #ffe600, 0 0 40px #ffaa00;
+  animation: godlikePulse 0.5s infinite alternate;
+}
+
+@keyframes godlikePulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
+.streak-callout.tier-rage {
+  border-color: #ff0033;
+  background: radial-gradient(circle, rgba(50, 0, 10, 0.95) 0%, rgba(20, 0, 0, 0.98) 100%);
+  box-shadow: 0 0 70px rgba(255, 0, 50, 1.0), inset 0 0 25px rgba(255, 50, 0, 0.8);
+  animation: rageShake 0.15s infinite;
+}
+
+@keyframes rageShake {
+  0% { transform: translateX(calc(-50% - 2px)) translateY(-2px); }
+  50% { transform: translateX(calc(-50% + 2px)) translateY(2px); }
+  100% { transform: translateX(-50%) translateY(0px); }
+}
+
+.streak-callout.tier-rage .streak-title {
+  color: #fffb00;
+  text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0055, 0 0 60px #ff7700;
+  font-size: 34px;
+}
+
+.streak-callout.tier-untouchable {
+  border-color: #00ffcc;
+  background: linear-gradient(135deg, rgba(0, 30, 30, 0.92), rgba(0, 15, 25, 0.96));
+  box-shadow: 0 0 45px rgba(0, 255, 204, 0.8);
+}
+.streak-callout.tier-untouchable .streak-title {
+  color: #00ffcc;
+  text-shadow: 0 0 25px #00ffcc;
+}
+
+/* ============================================================================
+   UNIVERSAL MODAL CLOSE ICON BUTTONS
+   ============================================================================ */
+.modal-close-icon-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 0, 85, 0.15);
+  border: 1px solid rgba(255, 0, 85, 0.45);
+  color: #ff4d88;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 25;
+}
+.modal-close-icon-btn:hover {
+  background: #ff0055;
+  color: #ffffff;
+  border-color: #ff0055;
+  box-shadow: 0 0 18px rgba(255, 0, 85, 0.85);
+  transform: scale(1.12) rotate(90deg);
 }
 
 /* ============================================================================

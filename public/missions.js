@@ -123,6 +123,51 @@ const GALAXY_SECTORS = [
       { id: 'overdrive', desc: 'Detonate 10 Overdrive Ultimates', target: 10, current: 0, metric: 'overdrives' },
       { id: 'boss', desc: 'Shatter the Apex Cyber-Overmind', target: 1, current: 0, metric: 'boss_apex_overmind' }
     ]
+  },
+  {
+    id: 'sector_hyper_rift',
+    num: 9,
+    name: 'Sector IX: Hyper-Dimensional Rift',
+    sub: 'Non-Euclidean Void & Chaos Entities',
+    color: '#ff00aa',
+    bossName: 'Cosmic Chimera Ouroboros',
+    bossId: 'cosmic_ouroboros',
+    creditBonus: 20000,
+    objectives: [
+      { id: 'kills', desc: 'Purge 1,000 Dimensional Void Horrors', target: 1000, current: 0, metric: 'kills' },
+      { id: 'meteors', desc: 'Shatter 16 Astral Hyper-Shards', target: 16, current: 0, metric: 'meteors' },
+      { id: 'boss', desc: 'Vanquish Cosmic Chimera Ouroboros', target: 1, current: 0, metric: 'boss_cosmic_ouroboros' }
+    ]
+  },
+  {
+    id: 'sector_god_engine',
+    num: 10,
+    name: 'Sector X: The Primordial God-Engine',
+    sub: 'Origin Singularity & Omnipotent Machine Deus',
+    color: '#ffe600',
+    bossName: 'Chronos Deus Prime',
+    bossId: 'chronos_deus',
+    creditBonus: 35000,
+    objectives: [
+      { id: 'kills', desc: 'Slay 1,500 Seraphic Defense Guardians', target: 1500, current: 0, metric: 'kills' },
+      { id: 'overdrive', desc: 'Detonate 14 Overdrive Ultimates', target: 14, current: 0, metric: 'overdrives' },
+      { id: 'boss', desc: 'Obliterate Chronos Deus Prime', target: 1, current: 0, metric: 'boss_chronos_deus' }
+    ]
+  },
+  {
+    id: 'sector_endless_apex',
+    num: 11,
+    name: 'Sector XI: Celestial Ascension (NG+ Infinite Loop)',
+    sub: 'Transcendent Cosmic Overlord Realm',
+    color: '#ffffff',
+    bossName: 'Omni-Empowered Apex Pantheon',
+    bossId: 'apex_overmind',
+    creditBonus: 50000,
+    objectives: [
+      { id: 'kills', desc: 'Annihilate 2,000 Transcendent Entities', target: 2000, current: 0, metric: 'kills' },
+      { id: 'survive', desc: 'Survive 12:00 Minutes in Pantheon Reality', target: 720, current: 0, metric: 'survival_time' },
+      { id: 'boss', desc: 'Defeat the Infinite Apex Pantheon', target: 1, current: 0, metric: 'boss_apex_overmind' }
+    ]
   }
 ];
 
