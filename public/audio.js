@@ -771,6 +771,106 @@ class SoundEngine {
     osc.stop(t + 0.035);
   }
 
+  playPlayerExplosion() {
+    if (!this.ctx || this.isMuted) return;
+    this.ensureContext();
+    const t = this.ctx.currentTime;
+
+    // 1. Deep Sub-Bass Impact Boom (65Hz -> 16Hz)
+    const sub = this.ctx.createOscillator();
+    const subGain = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(65, t);
+    sub.frequency.exponentialRampToValueAtTime(16, t + 1.2);
+    subGain.gain.setValueAtTime(0.85, t);
+    subGain.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
+    sub.connect(subGain);
+    subGain.connect(this.sfxGain);
+    sub.start(t);
+    sub.stop(t + 1.35);
+
+    // 2. White Noise Shockwave Blast
+    try {
+      const bufferSize = Math.floor(this.ctx.sampleRate * 1.0);
+      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const whiteNoise = this.ctx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(800, t);
+      filter.frequency.exponentialRampToValueAtTime(60, t + 0.9);
+
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.7, t);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+
+      whiteNoise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(this.sfxGain);
+      whiteNoise.start(t);
+    } catch(e) {}
+
+    // 3. High Shatter Crack
+    const crack = this.ctx.createOscillator();
+    const crackGain = this.ctx.createGain();
+    crack.type = 'sawtooth';
+    crack.frequency.setValueAtTime(320, t);
+    crack.frequency.exponentialRampToValueAtTime(40, t + 0.25);
+    crackGain.gain.setValueAtTime(0.5, t);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    crack.connect(crackGain);
+    crackGain.connect(this.sfxGain);
+    crack.start(t);
+    crack.stop(t + 0.3);
+  }
+
+  playExplosion(isLarge = false) {
+    if (!this.ctx || this.isMuted) return;
+    this.ensureContext();
+    const t = this.ctx.currentTime;
+    const dur = isLarge ? 0.75 : 0.35;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isLarge ? 90 : 150, t);
+    osc.frequency.exponentialRampToValueAtTime(20, t + dur);
+
+    gain.gain.setValueAtTime(isLarge ? 0.6 : 0.35, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  playHazardWarning() {
+    if (!this.ctx || this.isMuted) return;
+    this.ensureContext();
+    const t = this.ctx.currentTime;
+
+    // Tactical two-tone proximity alert: 587.33 (D5) -> 880 (A5)
+    [0, 0.12].forEach((offset, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 587.33 : 880, t + offset);
+      gain.gain.setValueAtTime(0.2, t + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.1);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.11);
+    });
+  }
+
   // Audio frequency analyser data for HUD / visualizer
   getVisualizerData() {
     if (!this.analyser) return null;

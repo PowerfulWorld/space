@@ -161,6 +161,7 @@ class NeonOverdrive {
       angle: 0,
       shipConfig: shipCfg,
       customSkin: equippedSkin,
+      isDead: false,
 
       baseSpeed: stats.speed,
       speed: stats.speed,
@@ -751,7 +752,30 @@ class NeonOverdrive {
     this._bossAlertTimeout = setTimeout(() => {
       alertBox.classList.add('hidden');
       alertBox.classList.remove('flash-anim');
-    }, 5500);
+    }, 2400);
+  }
+
+  showHazardAlert(title, subtitle, icon = '☄️') {
+    const alertBox = document.getElementById('hazardAlert');
+    if (!alertBox) return;
+    const titleEl = document.getElementById('hazardAlertTitle');
+    const subEl = document.getElementById('hazardAlertSub');
+    const iconEl = document.getElementById('hazardAlertIcon');
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = subtitle;
+    if (iconEl) iconEl.textContent = icon;
+
+    alertBox.classList.remove('hidden');
+
+    // Subtle tactical alert ping that does not freeze game or block vision
+    if (window.soundEngine && window.soundEngine.playHazardWarning) {
+      window.soundEngine.playHazardWarning();
+    }
+
+    clearTimeout(this._hazardAlertTimeout);
+    this._hazardAlertTimeout = setTimeout(() => {
+      alertBox.classList.add('hidden');
+    }, 2800);
   }
 
   showStreakCallout(tier, title, bonusText, rewardDiamonds = 0) {
@@ -946,6 +970,7 @@ class NeonOverdrive {
 
   updatePlayer(dt) {
     const p = this.player;
+    if (!p || p.isDead) return;
 
     // In-game Hyperspace Warp Surge Flight (Superluminal Forward Speed!)
     if (this.isWarpSurge) {
@@ -1112,6 +1137,7 @@ class NeonOverdrive {
 
   updateWeapons(dt) {
     const p = this.player;
+    if (!p || p.isDead) return;
 
     // EMP Disruption Jamming (from Aegis Sentinel)
     if (p.empDisabledTimer > 0) {
@@ -2034,9 +2060,10 @@ class NeonOverdrive {
 
     if (window.soundEngine) window.soundEngine.playHurt();
 
-    if (p.hp <= 0) {
+    if (p.hp <= 0 && !p.isDead) {
       p.hp = 0;
-      this.triggerGameOver();
+      this.triggerPlayerDeathSequence();
+      return;
     }
   }
 
@@ -2449,6 +2476,78 @@ class NeonOverdrive {
   // ==========================================
   // GAME OVER & VICTORY
   // ==========================================
+
+  triggerPlayerDeathSequence() {
+    const p = this.player;
+    if (!p) return;
+    p.isDead = true;
+    p.vx = 0;
+    p.vy = 0;
+
+    // 1. Play massive multi-layered explosion audio
+    if (window.soundEngine) {
+      if (window.soundEngine.playPlayerExplosion) {
+        window.soundEngine.playPlayerExplosion();
+      } else if (window.soundEngine.playExplosion) {
+        window.soundEngine.playExplosion(true);
+      }
+      window.soundEngine.stopMusic();
+    }
+
+    // 2. Heavy dramatic camera shake & hitstop
+    this.renderer.camera.addTrauma(0.95);
+    this.renderer.triggerHitStop(0.14);
+
+    const shipColor = (p.customSkin && p.customSkin.color) || (p.shipConfig && p.shipConfig.color) || '#00f3ff';
+    const trailColor = (p.customSkin && p.customSkin.trailColor) || '#ffffff';
+
+    // 3. Expanding white shockwave and colored chassis energy rings
+    this.shockwaves.push({
+      x: p.x,
+      y: p.y,
+      radius: 12,
+      maxRadius: 400,
+      speed: 620,
+      color: '#ffffff',
+      damage: 0,
+      isEnemy: false
+    });
+    this.shockwaves.push({
+      x: p.x,
+      y: p.y,
+      radius: 6,
+      maxRadius: 290,
+      speed: 420,
+      color: shipColor,
+      damage: 0,
+      isEnemy: false
+    });
+
+    // 4. High-velocity shrapnel, fiery sparks, hull debris bursts
+    this.renderer.particles.spawnBurst(p.x, p.y, 65, '#ffffff', 520, 0.95, 6);
+    this.renderer.particles.spawnBurst(p.x, p.y, 55, shipColor, 440, 0.85, 5);
+    this.renderer.particles.spawnBurst(p.x, p.y, 45, '#ff0055', 360, 0.75, 4);
+    this.renderer.particles.spawnBurst(p.x, p.y, 35, '#ffea00', 390, 0.75, 4);
+
+    // 5. Staggered secondary explosions as reactor cooks off
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => {
+        if (!this.player) return;
+        const ox = (Math.random() - 0.5) * 60;
+        const oy = (Math.random() - 0.5) * 60;
+        this.renderer.particles.spawnBurst(p.x + ox, p.y + oy, 28, i % 2 === 0 ? shipColor : '#ff5500', 320, 0.6, 3);
+        this.renderer.camera.addTrauma(0.35);
+        if (window.soundEngine && window.soundEngine.playExplosion) {
+          window.soundEngine.playExplosion(false);
+        }
+      }, 160 * (i + 1));
+    }
+
+    // 6. Dramatic 1.35s delay allowing the player to fully experience the explosion
+    setTimeout(() => {
+      this.triggerGameOver();
+    }, 1350);
+  }
 
   triggerGameOver() {
     this.state = 'gameover';

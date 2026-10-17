@@ -602,6 +602,7 @@ class CanvasRenderer {
 
   // Draw the Player vessel using ShipRenderer models
   renderPlayer(player) {
+    if (player.isDead) return;
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(player.x, player.y);

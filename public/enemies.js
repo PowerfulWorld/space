@@ -2116,7 +2116,11 @@ class WaveManager {
     }
 
     if (window.gameInstance) {
-      window.gameInstance.showBossAlert('METEOR SHOWER DETECTED', 'COSMIC ASTEROIDS DRIFTING INTO ARENA');
+      if (window.gameInstance.showHazardAlert) {
+        window.gameInstance.showHazardAlert('METEOR SHOWER DETECTED', 'COSMIC ASTEROIDS DRIFTING INTO ARENA', '☄️');
+      } else {
+        window.gameInstance.showBossAlert('METEOR SHOWER DETECTED', 'COSMIC ASTEROIDS DRIFTING INTO ARENA');
+      }
     }
   }
 
