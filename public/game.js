@@ -185,6 +185,10 @@ class NeonOverdrive {
       maxDashCharges: stats.dashCharges,
       isRamming: false,
 
+      // Super-Ability (Ship Unique Ultimate)
+      ultimateCooldownTimer: 0,
+      maxUltimateCooldown: (stats && stats.ultimateCooldown) || 28,
+
       // Overdrive (Ultimate Mode)
       overdrive: 0,
       maxOverdrive: 100,
@@ -311,6 +315,9 @@ class NeonOverdrive {
         if (e.code === 'KeyE' || e.code === 'KeyF') {
           this.triggerOverdrive();
         }
+        if (e.code === 'KeyQ') {
+          this.triggerPlayerUltimate();
+        }
       }
     });
 
@@ -423,6 +430,17 @@ class NeonOverdrive {
       };
       touchDash.addEventListener('touchstart', handleDash, { passive: false });
       touchDash.addEventListener('click', handleDash);
+    }
+
+    const touchSuper = document.getElementById('touchSuperBtn');
+    if (touchSuper) {
+      const handleSuper = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.triggerPlayerUltimate();
+      };
+      touchSuper.addEventListener('touchstart', handleSuper, { passive: false });
+      touchSuper.addEventListener('click', handleSuper);
     }
 
     const touchOverdrive = document.getElementById('touchOverdriveBtn');
@@ -707,6 +725,50 @@ class NeonOverdrive {
     }
   }
 
+
+  triggerPlayerUltimate() {
+    if (this.state !== 'playing') return;
+    const p = this.player;
+    if (!p || p.isDead) return;
+
+    if (p.ultimateCooldownTimer > 0) {
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+      const touchSuper = document.getElementById('touchSuperBtn');
+      if (touchSuper) {
+        touchSuper.classList.add('shake');
+        setTimeout(() => touchSuper.classList.remove('shake'), 200);
+      }
+      return;
+    }
+
+    p.ultimateCooldownTimer = p.maxUltimateCooldown || 28;
+
+    if (window.controlsManager && window.controlsManager.triggerHapticRumble) {
+      window.controlsManager.triggerHapticRumble(260, 0.7, 0.9);
+    } else if (navigator.vibrate) {
+      try { navigator.vibrate(40); } catch (_) {}
+    }
+
+    if (p.shipConfig && typeof p.shipConfig.onUltimate === 'function') {
+      p.shipConfig.onUltimate(this, p);
+    } else {
+      this.shockwaves.push({
+        x: p.x,
+        y: p.y,
+        radius: 20,
+        maxRadius: 400,
+        speed: 550,
+        color: p.shipConfig.color || '#00f3ff',
+        damage: 350,
+        isEnemy: false
+      });
+      this.renderer.particles.spawnBurst(p.x, p.y, 40, '#ffffff', 420, 0.7);
+    }
+
+    if (window.achievementsManager) {
+      window.achievementsManager.recordMetric('super_abilities_used', 1);
+    }
+  }
 
   triggerPlayerDash() {
     if (this.state !== 'playing') return;
@@ -1152,6 +1214,193 @@ class NeonOverdrive {
     if (p.flashTimer > 0) p.flashTimer -= dt;
 
     if (p.dashCooldownTimer > 0) p.dashCooldownTimer -= dt;
+    if (p.ultimateCooldownTimer > 0) p.ultimateCooldownTimer -= dt;
+
+    // --- Active Ultimate Entities & Ongoing Powers ---
+    // 1. Vortex Singularities
+    if (this.activeSingularities && this.activeSingularities.length > 0) {
+      for (let i = this.activeSingularities.length - 1; i >= 0; i--) {
+        const sing = this.activeSingularities[i];
+        sing.duration -= dt;
+        for (let e of this.enemies) {
+          const d = Math.hypot(e.x - sing.x, e.y - sing.y);
+          if (d < sing.pullRadius && d > 12) {
+            const pullFactor = (1 - d / sing.pullRadius) * sing.pullForce * dt;
+            e.x += ((sing.x - e.x) / d) * pullFactor;
+            e.y += ((sing.y - e.y) / d) * pullFactor;
+            if (Math.random() < dt * 6) {
+              this.damageEnemy(e, sing.damagePerSec * 0.2, false, 'singularity_pull');
+            }
+          }
+        }
+        if (Math.random() < 0.6) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 30 + Math.random() * 160;
+          this.renderer.particles.spawn(sing.x + Math.cos(a) * r, sing.y + Math.sin(a) * r, -Math.sin(a) * 220, Math.cos(a) * 220, 6, sing.color, 0.4);
+        }
+        if (sing.duration <= 0) {
+          this.shockwaves.push({
+            x: sing.x,
+            y: sing.y,
+            radius: 20,
+            maxRadius: 400,
+            speed: 600,
+            color: sing.color,
+            damage: sing.detonationDamage,
+            isEnemy: false
+          });
+          this.renderer.particles.spawnBurst(sing.x, sing.y, 50, sing.color, 450, 0.8);
+          this.renderer.camera.addTrauma(0.4);
+          for (let e of this.enemies) {
+            if (Math.hypot(e.x - sing.x, e.y - sing.y) < 400 + e.radius) {
+              this.damageEnemy(e, sing.detonationDamage, true, 'singularity_collapse');
+            }
+          }
+          this.activeSingularities.splice(i, 1);
+        }
+      }
+    }
+
+    // 2. Prometheus Solar Fireballs
+    if (p.prometheusFortressTimer > 0) {
+      p.prometheusFortressTimer -= dt;
+      const baseAngle = performance.now() * 0.005;
+      for (let k = 0; k < 4; k++) {
+        const fa = baseAngle + (k * Math.PI / 2);
+        const fx = p.x + Math.cos(fa) * 58;
+        const fy = p.y + Math.sin(fa) * 58;
+        this.renderer.particles.spawn(fx, fy, 0, 0, 8, '#ffe600', 0.12, true, 0.8);
+        for (let e of this.enemies) {
+          if (Math.hypot(e.x - fx, e.y - fy) < 32 + e.radius) {
+            this.damageEnemy(e, 45 * dt * 10, false, 'solar_fireball');
+          }
+        }
+      }
+    }
+
+    // 3. Phantom Clones
+    if (this.activePhantomClones && this.activePhantomClones.length > 0) {
+      for (let i = this.activePhantomClones.length - 1; i >= 0; i--) {
+        const cl = this.activePhantomClones[i];
+        cl.duration -= dt;
+        cl.fireTimer -= dt;
+        const curAngle = (p.angle || 0) + cl.angleOffset;
+        const cx = p.x + Math.cos(curAngle) * cl.dist;
+        const cy = p.y + Math.sin(curAngle) * cl.dist;
+        if (cl.fireTimer <= 0) {
+          cl.fireTimer = cl.fireCooldown;
+          let closest = null, minD = 550;
+          for (let e of this.enemies) {
+            const d = Math.hypot(e.x - cx, e.y - cy);
+            if (d < minD) { minD = d; closest = e; }
+          }
+          if (closest) {
+            const fa = Math.atan2(closest.y - cy, closest.x - cx);
+            this.playerBullets.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(fa) * 900,
+              vy: Math.sin(fa) * 900,
+              radius: 4,
+              color: cl.color,
+              damage: cl.damage,
+              pierce: 1,
+              life: 0.8,
+              isCrit: true
+            });
+          }
+        }
+        if (cl.duration <= 0) {
+          this.renderer.particles.spawnBurst(cx, cy, 14, cl.color, 200, 0.3);
+          this.activePhantomClones.splice(i, 1);
+        }
+      }
+    }
+
+    // 4. Chrono Stasis
+    if (this.chronoStasisTimer > 0) {
+      this.chronoStasisTimer -= dt;
+      for (let e of this.enemies) {
+        e.speed = 0;
+      }
+      if (this.chronoStasisTimer <= 0) {
+        for (let e of this.enemies) {
+          if (e.isChronoFrozen) {
+            e.isChronoFrozen = false;
+            e.speed = e.originalSpeed || e.baseSpeed || 120;
+            this.damageEnemy(e, 350, true, 'chrono_rupture');
+            this.renderer.particles.spawnBurst(e.x, e.y, 16, '#00ffaa', 260, 0.4);
+          }
+        }
+      }
+    }
+
+    // 5. Orbital Strikes
+    if (this.orbitalStrikes && this.orbitalStrikes.length > 0) {
+      for (let i = this.orbitalStrikes.length - 1; i >= 0; i--) {
+        const ob = this.orbitalStrikes[i];
+        ob.delay -= dt;
+        if (ob.delay <= 0) {
+          this.shockwaves.push({
+            x: ob.x,
+            y: ob.y,
+            radius: 12,
+            maxRadius: ob.radius,
+            speed: 480,
+            color: ob.color,
+            damage: ob.damage,
+            isEnemy: false
+          });
+          this.renderer.particles.spawnBurst(ob.x, ob.y, 35, '#ffea00', 380, 0.6);
+          this.renderer.camera.addTrauma(0.18);
+          for (let e of this.enemies) {
+            if (Math.hypot(e.x - ob.x, e.y - ob.y) < ob.radius + e.radius) {
+              this.damageEnemy(e, ob.damage, true, 'supernova_bombardment');
+            }
+          }
+          this.orbitalStrikes.splice(i, 1);
+        }
+      }
+    }
+
+    // 6. Hyper-Beam
+    if (p.hyperBeamTimer > 0) {
+      p.hyperBeamTimer -= dt;
+      const bAngle = p.angle || 0;
+      const bCos = Math.cos(bAngle);
+      const bSin = Math.sin(bAngle);
+      const beamLen = 1200;
+      const beamWidth = 70;
+      if (this.enemyBullets) {
+        for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+          const eb = this.enemyBullets[i];
+          const dx = eb.x - p.x;
+          const dy = eb.y - p.y;
+          const proj = dx * bCos + dy * bSin;
+          if (proj > 0 && proj < beamLen) {
+            const perp = Math.abs(-dx * bSin + dy * bCos);
+            if (perp < beamWidth / 2) {
+              this.enemyBullets.splice(i, 1);
+            }
+          }
+        }
+      }
+      for (let e of this.enemies) {
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const proj = dx * bCos + dy * bSin;
+        if (proj > 0 && proj < beamLen) {
+          const perp = Math.abs(-dx * bSin + dy * bCos);
+          if (perp < (beamWidth / 2 + e.radius)) {
+            this.damageEnemy(e, 320 * dt * 10, true, 'hyper_beam');
+            if (Math.random() < 0.25) {
+              this.renderer.particles.spawnBurst(e.x, e.y, 6, '#ffaa00', 200, 0.25);
+            }
+          }
+        }
+      }
+      this.renderer.particles.spawn(p.x + bCos * 40, p.y + bSin * 40, bCos * 800, bSin * 800, 16, '#ffe600', 0.2);
+    }
     if (p.isDashing) {
       p.dashTimer -= dt;
       const trailCol = (p.customSkin && p.customSkin.trailColor) || p.shipConfig.color;
@@ -3039,6 +3288,43 @@ class NeonOverdrive {
     if (this.isWarpSurge) {
       this.renderer.renderWarpPlasmaExhaust(this.player, this.warpSurgeTimer / (this.warpSurgeDuration || 1));
     }
+    // Draw Hyper-Beam if Behemoth ultimate active
+    if (this.player.hyperBeamTimer > 0) {
+      const ctx = this.renderer.ctx;
+      ctx.save();
+      ctx.translate(this.player.x, this.player.y);
+      ctx.rotate(this.player.angle || 0);
+      ctx.globalCompositeOperation = 'lighter';
+      // Beam core & outer glow
+      const grad = ctx.createLinearGradient(0, -35, 0, 35);
+      grad.addColorStop(0, 'rgba(255, 170, 0, 0)');
+      grad.addColorStop(0.2, 'rgba(255, 230, 0, 0.85)');
+      grad.addColorStop(0.5, '#ffffff');
+      grad.addColorStop(0.8, 'rgba(255, 230, 0, 0.85)');
+      grad.addColorStop(1, 'rgba(255, 170, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(25, -35, 1200, 70);
+      ctx.restore();
+    }
+
+    // Draw Phantom Clones
+    if (this.activePhantomClones && this.activePhantomClones.length > 0) {
+      const ctx = this.renderer.ctx;
+      for (let cl of this.activePhantomClones) {
+        const curAngle = (this.player.angle || 0) + cl.angleOffset;
+        const cx = this.player.x + Math.cos(curAngle) * cl.dist;
+        const cy = this.player.y + Math.sin(curAngle) * cl.dist;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(this.player.angle || 0);
+        ctx.globalAlpha = 0.65;
+        if (window.ShipRenderer && this.player.shipConfig) {
+          window.ShipRenderer.render(ctx, this.player.shipConfig, { ...this.player, isDashing: false, isOverdrive: false });
+        }
+        ctx.restore();
+      }
+    }
+
     this.renderer.renderPlayer(this.player);
 
     // 8.5 Cadet Academy render hook (Waypoints & Laser Gates)
@@ -3175,7 +3461,10 @@ class NeonOverdrive {
         time: document.getElementById('hudTime'),
         kills: document.getElementById('hudKills'),
         touchOd: document.getElementById('touchOverdriveBtn'),
-        touchDash: document.getElementById('touchDashBtn')
+        touchDash: document.getElementById('touchDashBtn'),
+        superBar: document.getElementById('hudSuperBar'),
+        superLabel: document.getElementById('hudSuperLabel'),
+        touchSuper: document.getElementById('touchSuperBtn')
       };
     }
     const h = this.hudElements;
@@ -3204,6 +3493,35 @@ class NeonOverdrive {
       } else {
         h.odBar.classList.remove('overdrive-active', 'overdrive-ready');
         if (h.odLabel) h.odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
+      }
+    }
+
+    // Super-Ability (Ultimate) Bar
+    const superCd = p.ultimateCooldownTimer || 0;
+    const maxSuperCd = p.maxUltimateCooldown || 28;
+    const superPct = Math.max(0, Math.min(100, ((maxSuperCd - superCd) / maxSuperCd) * 100));
+    const shipCfg = p.shipConfig || (window.SHIPS_CONFIG && window.SHIPS_CONFIG.vortex_apex);
+    const superIcon = (shipCfg && shipCfg.ultimateIcon) || '🌀';
+    const superName = (shipCfg && shipCfg.ultimateNameRu) || (shipCfg && shipCfg.name) || 'Супер';
+
+    if (h.superBar) {
+      h.superBar.style.width = `${superPct}%`;
+      if (superCd <= 0) {
+        h.superBar.classList.add('super-ready');
+        if (h.superLabel) h.superLabel.innerHTML = `${superIcon} ${superName}: <strong>ГОТОВО! [Q]/[X]</strong>`;
+      } else {
+        h.superBar.classList.remove('super-ready');
+        if (h.superLabel) h.superLabel.textContent = `${superIcon} ${superName} [${superCd.toFixed(1)}s]`;
+      }
+    }
+
+    if (h.touchSuper) {
+      if (superCd <= 0) {
+        h.touchSuper.className = 'touch-action-btn ready pulse-cyan';
+        h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
+      } else {
+        h.touchSuper.className = 'touch-action-btn cooling';
+        h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px;">${superCd.toFixed(1)}s</span>`;
       }
     }
 

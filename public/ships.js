@@ -12,6 +12,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ffffff',
     accentColor: '#0066ff',
     image: 'assets/ship_vortex.jpg',
+    sprite: 'assets/sprite_vortex_apex.png',
     desc: 'High-agility striker with twin ion thrusters and dual-phase blink.',
     startingWeapon: 'pulse_blaster',
     padId: 'PAD 01',
@@ -26,10 +27,16 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.2,
       pickupRadius: 130,
       damageMult: 1.0,
-      cooldownMult: 1.0
+      cooldownMult: 1.0,
+      ultimateCooldown: 28
     },
     traitName: 'Tachyon Phase Blink',
     traitDesc: '2 Dash charges. Dash leaves an electric shockwave at departure point.',
+    ultimateName: 'Vortex Overcharge Singularity',
+    ultimateNameRu: 'Вортекс Сингулярность',
+    ultimateIcon: '🌀',
+    ultimateCooldown: 28,
+    ultimateDesc: 'Развертывает сверхгравитационную сингулярность, притягивающую врагов и детонирующую с 850 плазменного урона.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00f3ff';
       game.shockwaves.push({
@@ -43,6 +50,28 @@ const SHIPS_CONFIG = {
         isEnemy: false
       });
       game.renderer.particles.spawnBurst(player.x, player.y, 18, trailCol, 240, 0.4);
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00f3ff';
+      game.renderer.camera.addTrauma(0.45);
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+      const forwardAngle = player.angle || 0;
+      const targetDist = 220;
+      const sx = player.x + Math.cos(forwardAngle) * targetDist;
+      const sy = player.y + Math.sin(forwardAngle) * targetDist;
+      if (!game.activeSingularities) game.activeSingularities = [];
+      game.activeSingularities.push({
+        x: sx,
+        y: sy,
+        duration: 4.5,
+        maxDuration: 4.5,
+        pullRadius: 650,
+        pullForce: 420,
+        damagePerSec: 160,
+        detonationDamage: 850,
+        color: trailCol
+      });
+      game.renderer.particles.spawnBurst(player.x, player.y, 35, trailCol, 360, 0.6);
     }
   },
 
@@ -54,6 +83,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ff5500',
     accentColor: '#ffe600',
     image: 'assets/ship_titan.jpg',
+    sprite: 'assets/sprite_solar_titan.png',
     desc: 'Heavy armored juggernaut built with fortified solar titanium plating.',
     startingWeapon: 'void_missiles',
     padId: 'PAD 02',
@@ -68,15 +98,29 @@ const SHIPS_CONFIG = {
       dashCooldown: 3.2,
       pickupRadius: 140,
       damageMult: 1.15,
-      cooldownMult: 0.95
+      cooldownMult: 0.95,
+      ultimateCooldown: 32
     },
     traitName: 'Kinetic Ram',
     traitDesc: '+80% Max HP. Dash deals 320 contact ram damage to enemies.',
+    ultimateName: 'Prometheus Solar Fortress',
+    ultimateNameRu: 'Солнечная Крепость Прометей',
+    ultimateIcon: '🛡️',
+    ultimateCooldown: 32,
+    ultimateDesc: '6 сек. абсолютной неуязвимости, 4 вращающиеся солнечные сферы (180 урона) и 3x урон от тарана.',
     onDash: (game, player) => {
       player.isRamming = true;
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffaa00';
       game.renderer.camera.addTrauma(0.25);
       game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 320, 0.5);
+    },
+    onUltimate: (game, player) => {
+      player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, 6.0);
+      player.prometheusFortressTimer = 6.0;
+      player.isRamming = true;
+      game.renderer.camera.addTrauma(0.35);
+      game.renderer.particles.spawnBurst(player.x, player.y, 45, '#ffe600', 400, 0.8);
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     }
   },
 
@@ -88,6 +132,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#bd00ff',
     accentColor: '#ffffff',
     image: 'assets/ship_phantom.jpg',
+    sprite: 'assets/sprite_phantom_eclipse.png',
     desc: 'Stealth combat frame with cloaking emitters and high critical focus.',
     startingWeapon: 'neon_blade',
     padId: 'PAD 03',
@@ -102,10 +147,16 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.5,
       pickupRadius: 130,
       damageMult: 1.1,
-      cooldownMult: 1.05
+      cooldownMult: 1.05,
+      ultimateCooldown: 26
     },
     traitName: 'Holographic Decoy',
     traitDesc: 'High crit rate (2.2x dmg). Dash leaves an explosive decoy clone.',
+    ultimateName: 'Shadow Phantom Armageddon',
+    ultimateNameRu: 'Фантомный Армагеддон',
+    ultimateIcon: '👁️',
+    ultimateCooldown: 26,
+    ultimateDesc: 'Создает 4 голографических дрона, непрерывно поражающих цели лазерами в течение 7 секунд.',
     onDash: (game, player) => {
       const decoyX = player.x;
       const decoyY = player.y;
@@ -136,6 +187,25 @@ const SHIPS_CONFIG = {
           }
         }
       }, 1200);
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff00aa';
+      game.renderer.camera.addTrauma(0.3);
+      if (!game.activePhantomClones) game.activePhantomClones = [];
+      for (let i = 0; i < 4; i++) {
+        const offsetAngle = (i * Math.PI) / 2;
+        game.activePhantomClones.push({
+          angleOffset: offsetAngle,
+          dist: 90,
+          duration: 7.0,
+          fireCooldown: 0.28,
+          fireTimer: i * 0.07,
+          damage: 130,
+          color: trailCol
+        });
+      }
+      game.renderer.particles.spawnBurst(player.x, player.y, 30, trailCol, 340, 0.6);
+      if (window.soundEngine && window.soundEngine.playBladeSlice) window.soundEngine.playBladeSlice();
     }
   },
 
@@ -147,6 +217,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#00f3ff',
     accentColor: '#a020f0',
     image: 'assets/ship_chrono_mirage.jpg',
+    sprite: 'assets/sprite_chrono_mirage.png',
     desc: 'Quantum anomaly vessel with temporal pulse emitter and magnetic field.',
     startingWeapon: 'tesla_arc',
     padId: 'PAD 04',
@@ -161,10 +232,16 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.8,
       pickupRadius: 170,
       damageMult: 1.05,
-      cooldownMult: 1.15
+      cooldownMult: 1.15,
+      ultimateCooldown: 30
     },
     traitName: 'Temporal Singularity',
     traitDesc: '+30% Pickup radius. Dash emits a chronal field slowing all enemies by 65%.',
+    ultimateName: 'Chrono Stasis Horizon',
+    ultimateNameRu: 'Хроно-Стазис Горизонт',
+    ultimateIcon: '⏳',
+    ultimateCooldown: 30,
+    ultimateDesc: 'Останавливает время для всех врагов на 4.5 секунды с нанесением 350 урона темпорального разлома.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
       game.shockwaves.push({
@@ -186,8 +263,30 @@ const SHIPS_CONFIG = {
         }
       }
       game.renderer.particles.spawnBurst(player.x, player.y, 22, trailCol, 280, 0.5);
+    },
+    onUltimate: (game, player) => {
+      game.renderer.camera.addTrauma(0.35);
+      game.chronoStasisTimer = 4.5;
+      game.shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 20,
+        maxRadius: 1800,
+        speed: 1200,
+        color: '#00ffaa',
+        damage: 80,
+        isEnemy: false
+      });
+      for (let e of game.enemies) {
+        e.isChronoFrozen = true;
+        e.originalSpeed = e.speed;
+        e.speed = 0;
+      }
+      game.renderer.particles.spawnBurst(player.x, player.y, 40, '#00f3ff', 380, 0.7);
+      if (window.soundEngine && window.soundEngine.playCryoFreeze) window.soundEngine.playCryoFreeze();
     }
   },
+
   nova_valkyrie: {
     id: 'nova_valkyrie',
     name: 'Nova Valkyrie',
@@ -196,6 +295,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ffffff',
     accentColor: '#ffea00',
     image: 'assets/ship_nova_valkyrie.jpg',
+    sprite: 'assets/sprite_nova_valkyrie.png',
     desc: 'High-firepower assault gunship equipped with twin rotating plasma coils and swept wings.',
     startingWeapon: 'plasma_orbs',
     padId: 'PAD 05',
@@ -210,23 +310,26 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.4,
       pickupRadius: 140,
       damageMult: 1.12,
-      cooldownMult: 0.95
+      cooldownMult: 0.95,
+      ultimateCooldown: 25
     },
     traitName: 'Supernova Flare Swarm',
     traitDesc: 'Dash releases 8 thermal plasma seeker flares that track nearby hostiles and detonate in burning AOE bursts.',
+    ultimateName: 'Orbital Supernova Barrage',
+    ultimateNameRu: 'Орбитальная Супернова',
+    ultimateIcon: '💥',
+    ultimateCooldown: 25,
+    ultimateDesc: 'Вызывает 16 сокрушительных орбитальных плазменных ударов по области (420 урона каждый).',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff1a53';
       game.renderer.camera.addTrauma(0.2);
       game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 300, 0.5);
-      
-      // Launch 8 seeking flares radiating in 360 degrees
       for (let i = 0; i < 8; i++) {
         const angle = (i * Math.PI * 2) / 8;
         const fx = player.x + Math.cos(angle) * 20;
         const fy = player.y + Math.sin(angle) * 20;
         const fvx = Math.cos(angle) * 380;
         const fvy = Math.sin(angle) * 380;
-        
         game.shockwaves.push({
           x: fx,
           y: fy,
@@ -237,8 +340,6 @@ const SHIPS_CONFIG = {
           damage: 85,
           isEnemy: false
         });
-        
-        // Damage nearby enemies within blast
         setTimeout(() => {
           if (!game || !game.enemies) return;
           for (let e of game.enemies) {
@@ -249,9 +350,28 @@ const SHIPS_CONFIG = {
           }
         }, 120);
       }
-      if (window.soundEngine && window.soundEngine.playOverdrive) {
-        window.soundEngine.playOverdrive();
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff1a53';
+      game.renderer.camera.addTrauma(0.4);
+      if (!game.orbitalStrikes) game.orbitalStrikes = [];
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 60 + Math.random() * 450;
+        const targetX = player.x + Math.cos(angle) * dist;
+        const targetY = player.y + Math.sin(angle) * dist;
+        game.orbitalStrikes.push({
+          x: targetX,
+          y: targetY,
+          delay: 0.15 + i * 0.18,
+          radius: 120,
+          damage: 420,
+          color: '#ffea00'
+        });
       }
+      game.renderer.particles.spawnBurst(player.x, player.y, 35, trailCol, 360, 0.6);
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     }
   },
 
@@ -263,6 +383,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#b388ff',
     accentColor: '#ffffff',
     image: 'assets/ship_aurora_spectre.jpg',
+    sprite: 'assets/sprite_aurora_spectre.png',
     desc: 'Deep-space crystalline recon vessel equipped with sub-zero cryo radiators and glacial shielding.',
     startingWeapon: 'cryo_mines',
     padId: 'PAD 06',
@@ -277,14 +398,19 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.0,
       pickupRadius: 150,
       damageMult: 1.08,
-      cooldownMult: 1.10
+      cooldownMult: 1.10,
+      ultimateCooldown: 27
     },
     traitName: 'Absolute Glacial Frost Nova',
     traitDesc: 'Dash emits an instant 260px Frost Nova freezing all hostiles solid for 3.5s and inflicting 120 shatter damage.',
+    ultimateName: 'Absolute Zero Glacial Domain',
+    ultimateNameRu: 'Абсолютный Ноль',
+    ultimateIcon: '❄️',
+    ultimateCooldown: 27,
+    ultimateDesc: 'Окутывает поле боя ледяной бурей на 6 секунд, замораживая врагов и раскалывая их на осколки.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#4df0ff';
       game.renderer.camera.addTrauma(0.22);
-      
       game.shockwaves.push({
         x: player.x,
         y: player.y,
@@ -296,8 +422,6 @@ const SHIPS_CONFIG = {
         isEnemy: false
       });
       game.renderer.particles.spawnBurst(player.x, player.y, 35, '#ffffff', 320, 0.6);
-      
-      // Freeze all enemies in 260px radius
       for (let e of game.enemies) {
         if (Math.hypot(e.x - player.x, e.y - player.y) < 260 + e.radius) {
           game.damageEnemy(e, 120, false, 'frost_nova');
@@ -311,9 +435,33 @@ const SHIPS_CONFIG = {
           }, 3500);
         }
       }
-      if (window.soundEngine && window.soundEngine.playCryoFreeze) {
-        window.soundEngine.playCryoFreeze();
+      if (window.soundEngine && window.soundEngine.playCryoFreeze) window.soundEngine.playCryoFreeze();
+    },
+    onUltimate: (game, player) => {
+      game.renderer.camera.addTrauma(0.3);
+      game.glacialDomainTimer = 6.0;
+      game.shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 20,
+        maxRadius: 1600,
+        speed: 950,
+        color: '#4df0ff',
+        damage: 150,
+        isEnemy: false
+      });
+      for (let e of game.enemies) {
+        e.isFrozen = true;
+        e.speed = 0;
+        setTimeout(() => {
+          if (e && e.hp > 0) {
+            e.isFrozen = false;
+            e.speed = e.baseSpeed;
+          }
+        }, 6000);
       }
+      game.renderer.particles.spawnBurst(player.x, player.y, 45, '#ffffff', 400, 0.8);
+      if (window.soundEngine && window.soundEngine.playCryoFreeze) window.soundEngine.playCryoFreeze();
     }
   },
 
@@ -325,6 +473,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#1c1f2b',
     accentColor: '#ffaa00',
     image: 'assets/ship_hyperion_behemoth.jpg',
+    sprite: 'assets/sprite_hyperion_behemoth.png',
     desc: 'Colossal armored fortress-carrier with catamaran hulls and automated kinetic hunter-drone bays.',
     startingWeapon: 'void_missiles',
     padId: 'PAD 07',
@@ -339,20 +488,23 @@ const SHIPS_CONFIG = {
       dashCooldown: 3.4,
       pickupRadius: 160,
       damageMult: 1.25,
-      cooldownMult: 0.90
+      cooldownMult: 0.90,
+      ultimateCooldown: 34
     },
     traitName: 'Hyperion Drone Swarm',
     traitDesc: '+120% Max HP. Dash deploys 6 autonomous hunter-drones that seek out and shred nearest enemies for 160 damage.',
+    ultimateName: 'Siege Dreadnought Hyper-Beam',
+    ultimateNameRu: 'Осадный Гипер-Луч',
+    ultimateIcon: '⚡',
+    ultimateCooldown: 34,
+    ultimateDesc: 'Активирует титанический 1200px пробивающий луч на 4 секунды, испепеляющий все на своем векторе.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff6b00';
       game.renderer.camera.addTrauma(0.35);
       game.renderer.particles.spawnBurst(player.x, player.y, 40, trailCol, 360, 0.65);
-      
-      // Deploy 6 hunter drone shock pulses seeking closest enemies
       const sortedEnemies = [...game.enemies].sort((a, b) => 
         Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)
       ).slice(0, 6);
-      
       sortedEnemies.forEach((target, idx) => {
         setTimeout(() => {
           if (!target || target.hp <= 0) return;
@@ -368,11 +520,17 @@ const SHIPS_CONFIG = {
           });
           game.damageEnemy(target, 160, true, 'drone_swarm');
           game.renderer.particles.spawnBurst(target.x, target.y, 16, '#ffaa00', 250, 0.4);
-          if (window.soundEngine && window.soundEngine.playMissileLaunch) {
-            window.soundEngine.playMissileLaunch();
-          }
+          if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
         }, idx * 110);
       });
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff6b00';
+      game.renderer.camera.addTrauma(0.45);
+      player.hyperBeamTimer = 4.0;
+      player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, 4.0);
+      game.renderer.particles.spawnBurst(player.x, player.y, 40, trailCol, 380, 0.7);
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     }
   },
 
@@ -384,6 +542,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#0d021f',
     accentColor: '#ff007f',
     image: 'assets/ship_shadow_reaper.jpg',
+    sprite: 'assets/sprite_shadow_reaper.png',
     desc: 'Supersonic needle stealth craft with dual forward monomolecular scythe blades.',
     startingWeapon: 'neon_blade',
     padId: 'PAD 08',
@@ -398,23 +557,25 @@ const SHIPS_CONFIG = {
       dashCooldown: 1.8,
       pickupRadius: 125,
       damageMult: 1.20,
-      cooldownMult: 1.15
+      cooldownMult: 1.15,
+      ultimateCooldown: 24
     },
     traitName: 'Shadow Decapitation',
     traitDesc: 'Supersonic speed & 2.6x Crits. Dash slices through enemies, executing non-bosses under 25% HP and dealing 220 damage.',
+    ultimateName: 'Void Reaper Dance',
+    ultimateNameRu: 'Танец Жнеца Бездны',
+    ultimateIcon: '🗡️',
+    ultimateCooldown: 24,
+    ultimateDesc: '8 мгновенных телепорт-ударов по врагам с критическим уроном (450) и казнью целей ниже 40% HP.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#9d00ff';
       game.renderer.camera.addTrauma(0.24);
       game.renderer.particles.spawnBurst(player.x, player.y, 25, trailCol, 380, 0.5);
-      
-      // Calculate dash trajectory line
       const dashAngle = player.angle || 0;
       const reach = 220;
       const endX = player.x + Math.cos(dashAngle) * reach;
       const endY = player.y + Math.sin(dashAngle) * reach;
-      
       for (let e of game.enemies) {
-        // Distance to dash segment
         const d = Math.hypot(e.x - (player.x + endX)/2, e.y - (player.y + endY)/2);
         if (d < 110 + e.radius) {
           const isExec = !e.isBoss && (e.hp / e.maxHp <= 0.28);
@@ -423,9 +584,31 @@ const SHIPS_CONFIG = {
           game.renderer.particles.spawnBurst(e.x, e.y, isExec ? 28 : 12, '#ff007f', 320, 0.45);
         }
       }
-      if (window.soundEngine && window.soundEngine.playBladeSlice) {
-        window.soundEngine.playBladeSlice();
-      }
+      if (window.soundEngine && window.soundEngine.playBladeSlice) window.soundEngine.playBladeSlice();
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#9d00ff';
+      game.renderer.camera.addTrauma(0.35);
+      player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, 2.2);
+      const targets = [...game.enemies]
+        .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))
+        .slice(0, 8);
+      targets.forEach((tgt, idx) => {
+        setTimeout(() => {
+          if (!game || !player || player.isDead) return;
+          if (tgt && tgt.hp > 0) {
+            player.x = tgt.x - Math.cos(player.angle) * 30;
+            player.y = tgt.y - Math.sin(player.angle) * 30;
+            const isExec = !tgt.isBoss && (tgt.hp / tgt.maxHp <= 0.40);
+            const dmg = isExec ? tgt.hp + 600 : 450;
+            game.damageEnemy(tgt, dmg, true, 'void_reaper_slash');
+            game.renderer.camera.addTrauma(0.2);
+            game.renderer.particles.spawnBurst(tgt.x, tgt.y, isExec ? 32 : 18, '#ff007f', 350, 0.4);
+            if (window.soundEngine && window.soundEngine.playBladeSlice) window.soundEngine.playBladeSlice();
+          }
+        }, idx * 140);
+      });
+      game.renderer.particles.spawnBurst(player.x, player.y, 35, trailCol, 350, 0.5);
     }
   },
 
@@ -437,6 +620,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#0077ff',
     accentColor: '#ffffff',
     image: 'assets/ship_tempest_stormbringer.jpg',
+    sprite: 'assets/sprite_tempest_stormbringer.png',
     desc: 'High-voltage strike corvette featuring twin magnetic rail nacelles storing kinetic static charge.',
     startingWeapon: 'tesla_arc',
     padId: 'PAD 09',
@@ -451,31 +635,59 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.2,
       pickupRadius: 145,
       damageMult: 1.15,
-      cooldownMult: 1.05
+      cooldownMult: 1.05,
+      ultimateCooldown: 28
     },
     traitName: 'Tesla Overload Discharge',
     traitDesc: 'Dash discharges stored static electricity, chaining lightning bolts across up to 10 targets within 450px for 130 damage.',
+    ultimateName: 'Mjolnir Storm Cataclysm',
+    ultimateNameRu: 'Катаклизм Мьёльнира',
+    ultimateIcon: '🌩️',
+    ultimateCooldown: 28,
+    ultimateDesc: 'Вызывает 24 каскадных удара молний, непрерывно поражающих врагов по всему экрану (340 урона).',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffe600';
       game.renderer.camera.addTrauma(0.2);
       game.renderer.particles.spawnBurst(player.x, player.y, 30, trailCol, 340, 0.5);
-      
-      // Chain up to 10 targets in range
       const targets = game.enemies.filter(e => Math.hypot(e.x - player.x, e.y - player.y) < 450).slice(0, 10);
       targets.forEach((t, i) => {
         game.damageEnemy(t, 130, true, 'static_discharge');
         game.renderer.particles.spawnBurst(t.x, t.y, 10, '#00e1ff', 220, 0.35);
         if (i < targets.length - 1) {
           const next = targets[i + 1];
-          // Arc line flash effect
           if (game.renderer && game.renderer.particles) {
             game.renderer.particles.spawnBurst((t.x + next.x)/2, (t.y + next.y)/2, 6, '#ffe600', 160, 0.25);
           }
         }
       });
-      if (window.soundEngine && window.soundEngine.playTeslaArc) {
-        window.soundEngine.playTeslaArc();
+      if (window.soundEngine && window.soundEngine.playTeslaArc) window.soundEngine.playTeslaArc();
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffe600';
+      game.renderer.camera.addTrauma(0.4);
+      for (let i = 0; i < 24; i++) {
+        setTimeout(() => {
+          if (!game || !player || player.isDead) return;
+          if (game.enemies.length === 0) return;
+          const target = game.enemies[Math.floor(Math.random() * game.enemies.length)];
+          if (target && target.hp > 0) {
+            game.damageEnemy(target, 340, true, 'mjolnir_lightning');
+            game.renderer.particles.spawnBurst(target.x, target.y, 16, '#00f3ff', 280, 0.35);
+            game.shockwaves.push({
+              x: target.x,
+              y: target.y,
+              radius: 10,
+              maxRadius: 130,
+              speed: 400,
+              color: '#ffe600',
+              damage: 120,
+              isEnemy: false
+            });
+            if (window.soundEngine && window.soundEngine.playTeslaArc) window.soundEngine.playTeslaArc();
+          }
+        }, i * 160);
       }
+      game.renderer.particles.spawnBurst(player.x, player.y, 40, '#ffe600', 360, 0.6);
     }
   },
 
@@ -487,6 +699,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ffffff',
     accentColor: '#ffd700',
     image: 'assets/ship_ouroboros_genesis.jpg',
+    sprite: 'assets/sprite_ouroboros_genesis.png',
     desc: 'Mythic alien archetype vessel with chronite halo rings and self-repairing chronite nanobots.',
     startingWeapon: 'pulse_blaster',
     padId: 'PAD 10',
@@ -501,19 +714,21 @@ const SHIPS_CONFIG = {
       dashCooldown: 2.0,
       pickupRadius: 200,
       damageMult: 1.20,
-      cooldownMult: 1.10
+      cooldownMult: 1.10,
+      ultimateCooldown: 35
     },
     traitName: 'Singularity Nanite Vacuum',
     traitDesc: 'Passive +2.5 HP/sec nanite repair. Dash creates an emerald gravity well pulling all XP crystals and enemies inward while dealing 150 crush damage.',
+    ultimateName: 'Genesis Singularity Rebirth',
+    ultimateNameRu: 'Возрождение Генезиса',
+    ultimateIcon: '🌌',
+    ultimateCooldown: 35,
+    ultimateDesc: 'Восстанавливает 100% HP, притягивает все кристаллы на карте и превращает пули врагов в кристаллы XP.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
       game.renderer.camera.addTrauma(0.3);
       game.renderer.particles.spawnBurst(player.x, player.y, 40, '#ffd700', 360, 0.6);
-      
-      // Heal player 15 HP
       player.hp = Math.min(player.maxHp, player.hp + 15);
-      
-      // Vacuum all pickups & crystals towards player
       if (game.crystals) {
         for (let c of game.crystals) {
           if (Math.hypot(c.x - player.x, c.y - player.y) < 550) {
@@ -522,8 +737,6 @@ const SHIPS_CONFIG = {
           }
         }
       }
-      
-      // Gravitational crush shockwave
       game.shockwaves.push({
         x: player.x,
         y: player.y,
@@ -534,15 +747,63 @@ const SHIPS_CONFIG = {
         damage: 150,
         isEnemy: false
       });
-      
       for (let e of game.enemies) {
         if (Math.hypot(e.x - player.x, e.y - player.y) < 280 + e.radius) {
           game.damageEnemy(e, 150, true, 'singularity_crush');
         }
       }
-      if (window.soundEngine && window.soundEngine.playOverdrive) {
-        window.soundEngine.playOverdrive();
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
+    },
+    onUltimate: (game, player) => {
+      const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
+      game.renderer.camera.addTrauma(0.45);
+      player.hp = player.maxHp;
+      player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, 5.0);
+      if (game.enemyBullets && game.enemyBullets.length > 0) {
+        for (let b of game.enemyBullets) {
+          if (game.pickups) {
+            game.pickups.push({
+              x: b.x,
+              y: b.y,
+              type: 'xp',
+              value: 12,
+              radius: 7,
+              vx: 0,
+              vy: 0
+            });
+          }
+        }
+        game.enemyBullets = [];
       }
+      if (game.pickups) {
+        for (let p of game.pickups) {
+          p.vx = (player.x - p.x) * 8;
+          p.vy = (player.y - p.y) * 8;
+        }
+      }
+      if (game.crystals) {
+        for (let c of game.crystals) {
+          c.vx = (player.x - c.x) * 8;
+          c.vy = (player.y - c.y) * 8;
+        }
+      }
+      game.shockwaves.push({
+        x: player.x,
+        y: player.y,
+        radius: 20,
+        maxRadius: 650,
+        speed: 550,
+        color: '#00ffaa',
+        damage: 650,
+        isEnemy: false
+      });
+      for (let e of game.enemies) {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < 650 + e.radius) {
+          game.damageEnemy(e, 650, true, 'genesis_rebirth');
+        }
+      }
+      game.renderer.particles.spawnBurst(player.x, player.y, 60, '#ffd700', 420, 0.9);
+      if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     }
   }
 };
@@ -813,6 +1074,48 @@ const SHIP_SKINS = {
 // ============================================================================
 
 class ShipRenderer {
+  static sprites = {};
+
+  static getSprite(shipId, spritePath) {
+    if (!this.sprites[shipId] && spritePath) {
+      const img = new Image();
+      img.src = spritePath;
+      this.sprites[shipId] = img;
+    }
+    return this.sprites[shipId];
+  }
+
+  static drawThrusterFlames(ctx, shipConfig, player, size) {
+    const isDashing = player.isDashing;
+    const isOverdrive = player.isOverdrive;
+    const flameLen = (isDashing ? size * 0.75 : size * 0.42) + Math.random() * 8;
+    const flamePulse = 1 + Math.sin(performance.now() * 0.02) * 0.15;
+    const trailCol = (player.customSkin && player.customSkin.trailColor) || shipConfig.color;
+    
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    
+    const flameGrad = ctx.createLinearGradient(-size * 0.36, 0, -size * 0.36 - flameLen * flamePulse, 0);
+    flameGrad.addColorStop(0, '#ffffff');
+    flameGrad.addColorStop(0.25, isOverdrive ? '#ffe600' : trailCol);
+    flameGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = flameGrad;
+    
+    const engineOffsets = (shipConfig.id === 'solar_titan' || shipConfig.id === 'hyperion_behemoth')
+      ? [-size * 0.22, -size * 0.08, size * 0.08, size * 0.22]
+      : (shipConfig.id === 'shadow_reaper' ? [0] : [-size * 0.14, size * 0.14]);
+      
+    engineOffsets.forEach(yOffset => {
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.36, yOffset - 4);
+      ctx.lineTo(-size * 0.36 - flameLen * flamePulse, yOffset);
+      ctx.lineTo(-size * 0.36, yOffset + 4);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   // Render model directly onto preview viewport canvas in Hangar or Shop
   static renderPreview(canvas, shipConfig, skin = null, customAngle = -Math.PI / 2, offsetY = 0) {
     if (!canvas) return;
@@ -824,10 +1127,8 @@ class ShipRenderer {
     ctx.clearRect(0, 0, w, h);
 
     ctx.save();
-    // Center ship in canvas with optional hovering floating offset
     ctx.translate(w / 2, h / 2 + 5 + offsetY);
 
-    // Subtle sci-fi holographic docking ring
     const effectiveSkin = skin || (SHIP_SKINS[shipConfig.id] ? SHIP_SKINS[shipConfig.id][0] : null);
     const glowColor = effectiveSkin ? effectiveSkin.color : shipConfig.color;
 
@@ -850,19 +1151,16 @@ class ShipRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // Scale up for high-detail preview
     const scale = shipConfig.id === 'solar_titan' ? 1.55 : 1.85;
     ctx.scale(scale, scale);
-
-    // Dynamic vertical orientation (pointing forward-up)
     ctx.rotate(customAngle);
 
-    // Dummy preview player
     const previewPlayer = {
       isDashing: false,
       flashTimer: 0,
       isOverdrive: false,
-      customSkin: effectiveSkin
+      customSkin: effectiveSkin,
+      radius: shipConfig.radius || 20
     };
 
     this.render(ctx, shipConfig, previewPlayer);
@@ -878,12 +1176,45 @@ class ShipRenderer {
     const mainColor = isFlashing ? '#ffffff' : (isOverdrive ? '#ffe600' : baseColor);
     const secColor = isFlashing ? '#ffffff' : (isOverdrive ? '#ffffff' : baseSecColor);
 
+    const spriteImg = this.getSprite(shipConfig.id, shipConfig.sprite);
+    if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+      const radius = player.radius || shipConfig.radius || 19;
+      const size = Math.round(radius * 3.1);
+
+      // 1. Animated Thruster Flames
+      this.drawThrusterFlames(ctx, shipConfig, player, size);
+
+      // 2. Glow Aura
+      ctx.save();
+      ctx.shadowColor = isOverdrive ? '#ffe600' : (isFlashing ? '#ffffff' : mainColor);
+      ctx.shadowBlur = isFlashing ? 28 : (isOverdrive ? 26 : 14);
+
+      // 3. Draw 2D Top-Down Sprite
+      ctx.drawImage(spriteImg, -size / 2, -size / 2, size, size);
+
+      // 4. Overdrive / Flash Tint
+      if (isFlashing) {
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.fillRect(-size / 2, -size / 2, size, size);
+      } else if (isOverdrive) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255, 230, 0, 0.28)';
+        ctx.fillRect(-size / 2, -size / 2, size, size);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Vector geometry fallback while sprite loads
+    this.renderVectorFallback(ctx, shipConfig, player, mainColor, secColor);
+  }
+
+  static renderVectorFallback(ctx, shipConfig, player, mainColor, secColor) {
     ctx.save();
     ctx.shadowColor = mainColor;
-    ctx.shadowBlur = isFlashing ? 28 : (isOverdrive ? 26 : 14);
-
+    ctx.shadowBlur = player.flashTimer > 0 ? 28 : (player.isOverdrive ? 26 : 14);
     const shipId = shipConfig.id;
-
     if (shipId === 'vortex_apex') {
       this.drawVortexApex(ctx, mainColor, secColor, player);
     } else if (shipId === 'solar_titan') {
@@ -907,14 +1238,9 @@ class ShipRenderer {
     } else {
       this.drawVortexApex(ctx, mainColor, secColor, player);
     }
-
     ctx.restore();
   }
 
-  // ==========================================================================
-  // 1. VORTEX APEX (INTERCEPTOR)
-  // Twin needle aerodynamic prow, swept wings with winglets, dual ion thrusters
-  // ==========================================================================
   static drawVortexApex(ctx, mainColor, secColor, player) {
     const isDashing = player.isDashing;
     const flameLen = (isDashing ? 55 : 28) + Math.random() * 8;

@@ -56,12 +56,19 @@ const DEFAULT_BINDINGS = {
     mouseButtons: [2], // RMB
     padButtons: [0, 4, 7] // A, LB, RT
   },
+  ultimate: {
+    labelRu: 'Суперспособность [Q]',
+    labelEn: 'Super-Ability (Ultimate)',
+    keys: ['KeyQ'],
+    mouseButtons: [],
+    padButtons: [2] // X (Button)
+  },
   overdrive: {
     labelRu: 'Режим Overdrive',
     labelEn: 'Overdrive Protocol',
     keys: ['KeyE', 'KeyF'],
     mouseButtons: [],
-    padButtons: [2, 3, 5, 6] // X, Y, RB, LT
+    padButtons: [3, 5, 6] // Y, RB, LT
   },
   pause: {
     labelRu: 'Пауза / Меню',
@@ -327,6 +334,11 @@ class ControlsManager {
       // Dash
       if (this.isButtonPressedEdge(pad, this.bindings.dash.padButtons)) {
         game.triggerPlayerDash();
+      }
+
+      // Ultimate / Super-Ability (Gamepad X / button 2)
+      if (this.bindings.ultimate && this.isButtonPressedEdge(pad, this.bindings.ultimate.padButtons)) {
+        game.triggerPlayerUltimate();
       }
 
       // Overdrive
