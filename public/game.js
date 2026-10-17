@@ -802,11 +802,17 @@ class NeonOverdrive {
 
     // Floating text in world space above player
     if (this.floatingTexts && this.player) {
+      let fCol = '#00f3ff';
+      if (tier === 'godengine' || tier === 'supernova' || tier === 'rage') fCol = '#fffb00';
+      else if (tier === 'singularity' || tier === 'godlike') fCol = '#ffd700';
+      else if (tier === 'breach' || tier === 'dominating') fCol = '#ff0077';
+      else if (tier === 'transcendent' || tier === 'pristine' || tier === 'kinetic_zero' || tier === 'phantom' || tier === 'untouchable') fCol = '#00ffcc';
+
       this.floatingTexts.push({
         x: this.player.x,
         y: this.player.y - 45,
         text: title,
-        color: tier === 'rage' ? '#fffb00' : (tier === 'godlike' ? '#ffd700' : (tier === 'untouchable' ? '#00ffcc' : '#00f3ff')),
+        color: fCol,
         size: 26,
         alpha: 1.0,
         vy: -75
@@ -877,19 +883,20 @@ class NeonOverdrive {
 
     // Damage-free flawless evasion tracking
     if (this.state === 'playing') {
+      // Damage-free flawless evasion tracking (Original Cyber Announcer Callouts)
       this.damageFreeTimer = (this.damageFreeTimer || 0) + dt;
       if (this.damageFreeTimer >= 20 && !this.damageFreeMilestones[20]) {
         this.damageFreeMilestones[20] = true;
-        this.showStreakCallout('ace', 'TACTICAL ACE!', '+30 💎 FLAWLESS 20 SEC', 30);
+        this.showStreakCallout('phantom', '🛡️ PHANTOM SHIELD x20s!', '+30 💎 FLAWLESS 20 SEC', 30);
       } else if (this.damageFreeTimer >= 40 && !this.damageFreeMilestones[40]) {
         this.damageFreeMilestones[40] = true;
-        this.showStreakCallout('untouchable', 'UNTOUCHABLE!', '+75 💎 FLAWLESS 40 SEC', 75);
+        this.showStreakCallout('kinetic_zero', '⚡ KINETIC ZERO x40s!', '+75 💎 FLAWLESS 40 SEC', 75);
       } else if (this.damageFreeTimer >= 60 && !this.damageFreeMilestones[60]) {
         this.damageFreeMilestones[60] = true;
-        this.showStreakCallout('perfect', 'PERFECT! IMMORTAL!', '+150 💎 FLAWLESS 60 SEC', 150);
+        this.showStreakCallout('pristine', '💠 PRISTINE MATRIX x60s!', '+150 💎 FLAWLESS 60 SEC', 150);
       } else if (this.damageFreeTimer >= 90 && !this.damageFreeMilestones[90]) {
         this.damageFreeMilestones[90] = true;
-        this.showStreakCallout('godlike', 'GOD OF EVASION!', '+300 💎 FLAWLESS 90 SEC', 300);
+        this.showStreakCallout('transcendent', '✨ TRANSCENDENT ASCENT x90s!', '+300 💎 FLAWLESS 90 SEC', 300);
       }
     }
 
@@ -1916,25 +1923,25 @@ class NeonOverdrive {
     this.comboTimer = 3.5;
     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
-    // Kill combo streak callouts & rewards
+    // Kill combo streak callouts & rewards (Original High-Impact Sci-Fi Announcer)
     if (this.combo >= 10 && !this.comboMilestones[10]) {
       this.comboMilestones[10] = true;
-      this.showStreakCallout('spree', 'KILLING SPREE x10!', '+25 💎 STREAK BONUS', 25);
+      this.showStreakCallout('surge', '⚡ OVERDRIVE SURGE x10!', '+25 💎 SURGE BONUS', 25);
     } else if (this.combo >= 25 && !this.comboMilestones[25]) {
       this.comboMilestones[25] = true;
-      this.showStreakCallout('rampage', 'RAMPAGE x25!', '+50 💎 RAMPAGE BONUS', 50);
+      this.showStreakCallout('vortex', '🌀 APEX VORTEX x25!', '+50 💎 VORTEX BONUS', 50);
     } else if (this.combo >= 50 && !this.comboMilestones[50]) {
       this.comboMilestones[50] = true;
-      this.showStreakCallout('dominating', 'DOMINATING x50!', '+100 💎 DOMINATING BONUS', 100);
+      this.showStreakCallout('breach', '💥 QUANTUM BREACH x50!', '+100 💎 BREACH BONUS', 100);
     } else if (this.combo >= 75 && !this.comboMilestones[75]) {
       this.comboMilestones[75] = true;
-      this.showStreakCallout('unstoppable', 'UNSTOPPABLE x75!', '+175 💎 UNSTOPPABLE BONUS', 175);
+      this.showStreakCallout('supernova', '🔥 SUPERNOVA FURY x75!', '+175 💎 SUPERNOVA BONUS', 175);
     } else if (this.combo >= 100 && !this.comboMilestones[100]) {
       this.comboMilestones[100] = true;
-      this.showStreakCallout('godlike', 'GODLIKE x100!', '+300 💎 GODLIKE BONUS', 300);
+      this.showStreakCallout('singularity', '👑 SINGULARITY OVERLORD x100!', '+300 💎 OVERLORD BONUS', 300);
     } else if (this.combo >= 150 && !this.comboMilestones[150]) {
       this.comboMilestones[150] = true;
-      this.showStreakCallout('rage', '🔥 RAGE! MAXIMUM OVERDRIVE! 🔥', '+500 💎 RAGE BONUS', 500);
+      this.showStreakCallout('godengine', '⚡ HYPERDRIVE GOD-ENGINE x150! ⚡', '+500 💎 GOD-ENGINE BONUS', 500);
     }
 
     const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);

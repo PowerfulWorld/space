@@ -561,38 +561,58 @@ body, html {
 }
 
 /* Tier Variants */
+.streak-callout.tier-surge,
 .streak-callout.tier-spree {
   border-color: #00f0ff;
   box-shadow: 0 0 35px rgba(0, 240, 255, 0.7);
 }
+.streak-callout.tier-surge .streak-title,
 .streak-callout.tier-spree .streak-title {
   color: #00f0ff;
   text-shadow: 0 0 25px #00f0ff;
 }
 
+.streak-callout.tier-vortex,
 .streak-callout.tier-rampage {
   border-color: #ffaa00;
   box-shadow: 0 0 40px rgba(255, 170, 0, 0.8);
 }
+.streak-callout.tier-vortex .streak-title,
 .streak-callout.tier-rampage .streak-title {
   color: #ffcc00;
   text-shadow: 0 0 30px #ffaa00;
 }
 
+.streak-callout.tier-breach,
 .streak-callout.tier-dominating {
-  border-color: #ff0055;
-  box-shadow: 0 0 45px rgba(255, 0, 85, 0.85);
+  border-color: #ff0077;
+  box-shadow: 0 0 45px rgba(255, 0, 119, 0.85);
 }
+.streak-callout.tier-breach .streak-title,
 .streak-callout.tier-dominating .streak-title {
-  color: #ff0055;
-  text-shadow: 0 0 30px #ff0055;
+  color: #ff0077;
+  text-shadow: 0 0 30px #ff0077;
 }
 
+.streak-callout.tier-supernova,
+.streak-callout.tier-unstoppable {
+  border-color: #ff4400;
+  background: linear-gradient(135deg, rgba(40, 10, 0, 0.95), rgba(70, 20, 0, 0.92));
+  box-shadow: 0 0 50px rgba(255, 68, 0, 0.9), inset 0 0 20px rgba(255, 120, 0, 0.4);
+}
+.streak-callout.tier-supernova .streak-title,
+.streak-callout.tier-unstoppable .streak-title {
+  color: #ffaa00;
+  text-shadow: 0 0 25px #ff4400, 0 0 40px #ff7700;
+}
+
+.streak-callout.tier-singularity,
 .streak-callout.tier-godlike {
   border-color: #ffe600;
   background: linear-gradient(135deg, rgba(30, 20, 0, 0.95), rgba(60, 40, 0, 0.9));
   box-shadow: 0 0 55px rgba(255, 230, 0, 0.9), inset 0 0 20px rgba(255, 230, 0, 0.4);
 }
+.streak-callout.tier-singularity .streak-title,
 .streak-callout.tier-godlike .streak-title {
   color: #ffffff;
   text-shadow: 0 0 20px #ffe600, 0 0 40px #ffaa00;
@@ -604,10 +624,11 @@ body, html {
   100% { transform: scale(1.06); }
 }
 
+.streak-callout.tier-godengine,
 .streak-callout.tier-rage {
-  border-color: #ff0033;
-  background: radial-gradient(circle, rgba(50, 0, 10, 0.95) 0%, rgba(20, 0, 0, 0.98) 100%);
-  box-shadow: 0 0 70px rgba(255, 0, 50, 1.0), inset 0 0 25px rgba(255, 50, 0, 0.8);
+  border-color: #ff0055;
+  background: radial-gradient(circle, rgba(50, 0, 25, 0.96) 0%, rgba(20, 0, 10, 0.98) 100%);
+  box-shadow: 0 0 75px rgba(255, 0, 85, 1.0), inset 0 0 30px rgba(255, 230, 0, 0.7);
   animation: rageShake 0.15s infinite;
 }
 
@@ -617,17 +638,26 @@ body, html {
   100% { transform: translateX(-50%) translateY(0px); }
 }
 
+.streak-callout.tier-godengine .streak-title,
 .streak-callout.tier-rage .streak-title {
   color: #fffb00;
-  text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0055, 0 0 60px #ff7700;
+  text-shadow: 0 0 20px #ff0055, 0 0 40px #ff00aa, 0 0 60px #ffe600;
   font-size: 34px;
 }
 
+.streak-callout.tier-phantom,
+.streak-callout.tier-kinetic_zero,
+.streak-callout.tier-pristine,
+.streak-callout.tier-transcendent,
 .streak-callout.tier-untouchable {
   border-color: #00ffcc;
   background: linear-gradient(135deg, rgba(0, 30, 30, 0.92), rgba(0, 15, 25, 0.96));
   box-shadow: 0 0 45px rgba(0, 255, 204, 0.8);
 }
+.streak-callout.tier-phantom .streak-title,
+.streak-callout.tier-kinetic_zero .streak-title,
+.streak-callout.tier-pristine .streak-title,
+.streak-callout.tier-transcendent .streak-title,
 .streak-callout.tier-untouchable .streak-title {
   color: #00ffcc;
   text-shadow: 0 0 25px #00ffcc;

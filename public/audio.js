@@ -50,6 +50,36 @@ class SoundEngine {
     this.smallExplosionBuffer = null;
     this.largeExplosionBuffer = null;
     this.bladeSliceBuffer = null;
+
+    // Cyber Sci-Fi Announcer Voice Lines & Preload Cache
+    this.announcerAudioCache = {};
+    this.announcerMap = {
+      surge: { file: 'assets/audio/announcer_surge.wav', text: 'OVERDRIVE SURGE!' },
+      vortex: { file: 'assets/audio/announcer_vortex.wav', text: 'APEX VORTEX!' },
+      breach: { file: 'assets/audio/announcer_breach.wav', text: 'QUANTUM BREACH!' },
+      supernova: { file: 'assets/audio/announcer_supernova.wav', text: 'SUPERNOVA FURY!' },
+      singularity: { file: 'assets/audio/announcer_singularity.wav', text: 'SINGULARITY OVERLORD!' },
+      godengine: { file: 'assets/audio/announcer_godengine.wav', text: 'HYPERDRIVE GOD ENGINE!' },
+      phantom: { file: 'assets/audio/announcer_phantom.wav', text: 'PHANTOM SHIELD!' },
+      kinetic_zero: { file: 'assets/audio/announcer_kinetic_zero.wav', text: 'KINETIC ZERO!' },
+      pristine: { file: 'assets/audio/announcer_pristine.wav', text: 'PRISTINE MATRIX!' },
+      transcendent: { file: 'assets/audio/announcer_transcendent.wav', text: 'TRANSCENDENT ASCENT!' },
+      eradication: { file: 'assets/audio/announcer_eradication.wav', text: 'MASS ERADICATION!' },
+      max_surge: { file: 'assets/audio/announcer_max_surge.wav', text: 'MAXIMUM SURGE RELEASED!' }
+    };
+
+    // Backward-compatible alias mapping
+    this.announcerAliases = {
+      spree: 'surge',
+      rampage: 'vortex',
+      dominating: 'breach',
+      unstoppable: 'supernova',
+      godlike: 'singularity',
+      rage: 'godengine',
+      ace: 'phantom',
+      untouchable: 'kinetic_zero',
+      perfect: 'pristine'
+    };
   }
 
   init() {
@@ -82,6 +112,21 @@ class SoundEngine {
     this.analyser.connect(this.ctx.destination);
 
     this.initNoiseBuffers();
+    this.initAnnouncerAudio();
+  }
+
+  initAnnouncerAudio() {
+    try {
+      Object.keys(this.announcerMap).forEach((key) => {
+        const item = this.announcerMap[key];
+        const audio = new Audio();
+        audio.src = item.file;
+        audio.preload = 'auto';
+        this.announcerAudioCache[key] = audio;
+      });
+    } catch (e) {
+      console.warn('Announcer audio preload warning:', e);
+    }
   }
 
   initNoiseBuffers() {
@@ -1006,57 +1051,111 @@ class SoundEngine {
     }, 280);
   }
 
+  speakCyberAnnouncer(text) {
+    if (this.isMuted) return;
+    if (!('speechSynthesis' in window)) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.pitch = 1.12; // Bright, energetic, clear cyber arcade announcer (NOT gruff)
+      utterance.rate = 1.15;  // Fast-paced, punchy, exciting cadence
+      utterance.volume = Math.min(1.0, this.sfxVolume * 1.35);
+
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        // Prioritize clear, natural, energetic modern voices (Zira, Jenny, Aria, Google, etc.)
+        const cyberVoice = voices.find((v) => 
+          v.lang.startsWith('en') && (
+            v.name.includes('Zira') ||
+            v.name.includes('Jenny') ||
+            v.name.includes('Aria') ||
+            v.name.includes('Natural') ||
+            v.name.includes('Google US English') ||
+            v.name.includes('Samantha') ||
+            v.name.includes('Victoria')
+          )
+        ) || voices.find((v) => v.lang.startsWith('en')) || voices[0];
+        if (cyberVoice) utterance.voice = cyberVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn('Cyber speech synthesis error:', e);
+    }
+  }
+
   playStreakAnnouncer(type) {
     if (!this.ctx || this.isMuted) return;
     this.ensureContext();
 
     const t = this.ctx.currentTime;
 
-    // Triumphant Synth Fanfare Chords
-    const chordNotes = [220.0, 277.18, 329.63, 440.0, 554.37];
+    // 1. Triumphant C-Major Synth Fanfare Chords
+    const chordNotes = [261.63, 329.63, 392.00, 523.25, 659.25];
     chordNotes.forEach((freq, i) => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, t + i * 0.04);
+      osc.frequency.setValueAtTime(freq, t + i * 0.035);
 
-      gain.gain.setValueAtTime(0.18, t + i * 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.04 + 0.6);
+      gain.gain.setValueAtTime(0.18, t + i * 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.035 + 0.55);
 
       osc.connect(gain);
       gain.connect(this.sfxGain);
-      osc.start(t + i * 0.04);
-      osc.stop(t + i * 0.04 + 0.65);
+      osc.start(t + i * 0.035);
+      osc.stop(t + i * 0.035 + 0.6);
     });
 
-    // Sub thump
+    // 2. High-energy digital telemetry chirp (futuristic arcade alert)
+    const chirp = this.ctx.createOscillator();
+    const cGain = this.ctx.createGain();
+    chirp.type = 'sine';
+    chirp.frequency.setValueAtTime(1400, t);
+    chirp.frequency.exponentialRampToValueAtTime(2200, t + 0.12);
+    cGain.gain.setValueAtTime(0.24, t);
+    cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    chirp.connect(cGain);
+    cGain.connect(this.sfxGain);
+    chirp.start(t);
+    chirp.stop(t + 0.16);
+
+    // 3. Sub thump
     const sub = this.ctx.createOscillator();
     const sGain = this.ctx.createGain();
     sub.type = 'triangle';
-    sub.frequency.setValueAtTime(90, t);
-    sub.frequency.exponentialRampToValueAtTime(30, t + 0.3);
-    sGain.gain.setValueAtTime(0.4, t);
-    sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    sub.frequency.setValueAtTime(110, t);
+    sub.frequency.exponentialRampToValueAtTime(35, t + 0.28);
+    sGain.gain.setValueAtTime(0.35, t);
+    sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     sub.connect(sGain);
     sGain.connect(this.sfxGain);
     sub.start(t);
-    sub.stop(t + 0.35);
+    sub.stop(t + 0.32);
 
-    // Callout Voice
-    const voiceMap = {
-      spree: { text: 'KILLING SPREE!', pitch: 0.36, rate: 0.95 },
-      rampage: { text: 'RAMPAGE!', pitch: 0.32, rate: 0.9 },
-      dominating: { text: 'DOMINATING!', pitch: 0.28, rate: 0.88 },
-      unstoppable: { text: 'UNSTOPPABLE!', pitch: 0.26, rate: 0.85 },
-      godlike: { text: 'GODLIKE!', pitch: 0.24, rate: 0.82 },
-      rage: { text: 'RAGE! MAXIMUM CARNAGE!', pitch: 0.20, rate: 0.80 },
-      ace: { text: 'TACTICAL ACE!', pitch: 0.35, rate: 0.92 },
-      untouchable: { text: 'UNTOUCHABLE!', pitch: 0.28, rate: 0.86 },
-      perfect: { text: 'PERFECT! IMMORTAL!', pitch: 0.22, rate: 0.82 }
-    };
+    // 4. Resolve tier & Play Dedicated Cyber Announcer Voice
+    const resolvedTier = this.announcerAliases[type] || type;
+    const callout = this.announcerMap[resolvedTier] || this.announcerMap['surge'];
 
-    const callout = voiceMap[type] || { text: 'EXCELLENT!', pitch: 0.3, rate: 0.9 };
-    this.speakGruff(callout.text, callout.pitch, callout.rate);
+    // Play high-fidelity audio asset first with SpeechSynthesis fallback
+    const cachedAudio = this.announcerAudioCache[resolvedTier];
+    if (cachedAudio) {
+      try {
+        cachedAudio.currentTime = 0;
+        cachedAudio.volume = Math.min(1.0, this.sfxVolume * 1.35);
+        const playPromise = cachedAudio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            this.speakCyberAnnouncer(callout.text);
+          });
+        }
+      } catch (err) {
+        this.speakCyberAnnouncer(callout.text);
+      }
+    } else {
+      this.speakCyberAnnouncer(callout.text);
+    }
   }
 }
 
