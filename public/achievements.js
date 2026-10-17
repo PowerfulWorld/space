@@ -41,7 +41,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 150,
     accentColor: '#00e5ff',
     iconEmoji: '🚀',
-    image: null
+    image: 'assets/badges/first_sortie.jpg'
   },
   {
     id: 'first_blood',
@@ -59,7 +59,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 200,
     accentColor: '#00ffaa',
     iconEmoji: '🎯',
-    image: null
+    image: 'assets/badges/first_blood.jpg'
   },
   {
     id: 'crystal_gatherer',
@@ -77,7 +77,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 180,
     accentColor: '#39ff14',
     iconEmoji: '💎',
-    image: null
+    image: 'assets/badges/plasma_miner.jpg'
   },
 
   // --- SILVER TIER (COMBAT VETERAN) ---
@@ -115,7 +115,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 350,
     accentColor: '#ffe600',
     iconEmoji: '🔥',
-    image: null
+    image: 'assets/badges/combo_specialist.jpg'
   },
   {
     id: 'tech_initiate',
@@ -133,7 +133,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 300,
     accentColor: '#00f3ff',
     iconEmoji: '🧪',
-    image: null
+    image: 'assets/badges/tech_initiate.jpg'
   },
   {
     id: 'asteroid_smasher',
@@ -151,7 +151,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 400,
     accentColor: '#ff7700',
     iconEmoji: '☄️',
-    image: null
+    image: 'assets/badges/asteroid_smasher.jpg'
   },
 
   // --- GOLD TIER (FLEET COMMANDER) ---
@@ -207,7 +207,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 900,
     accentColor: '#00f3ff',
     iconEmoji: '🌌',
-    image: null
+    image: 'assets/badges/hyperspace_pioneer.jpg'
   },
   {
     id: 'overdrive_master',
@@ -225,7 +225,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 700,
     accentColor: '#ff3300',
     iconEmoji: '💥',
-    image: null
+    image: 'assets/badges/overdrive_master.jpg'
   },
 
   // --- PLATINUM TIER (ELITE ACE) ---
@@ -263,7 +263,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 1500,
     accentColor: '#00ffcc',
     iconEmoji: '🎖️',
-    image: null
+    image: 'assets/badges/fleet_commander.jpg'
   },
   {
     id: 'untouchable',
@@ -281,7 +281,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 1400,
     accentColor: '#a020f0',
     iconEmoji: '🛡️',
-    image: null
+    image: 'assets/badges/untouchable.jpg'
   },
 
   // --- MYTHIC TIER (SUPER HARDCORE) ---
@@ -301,7 +301,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 2000,
     accentColor: '#b700ff',
     iconEmoji: '👑',
-    image: null
+    image: 'assets/badges/hive_exterminator.jpg'
   },
   {
     id: 'gorgon_slayer',
@@ -319,7 +319,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 2200,
     accentColor: '#7b00ff',
     iconEmoji: '👁️',
-    image: null
+    image: 'assets/badges/gorgon_slayer.jpg'
   },
   {
     id: 'apex_overlord',
@@ -355,7 +355,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 3500,
     accentColor: '#ff4400',
     iconEmoji: '☀️',
-    image: null
+    image: 'assets/badges/ignis_extinguisher.jpg'
   },
   {
     id: 'abyss_conqueror',
@@ -373,7 +373,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 4500,
     accentColor: '#9900ff',
     iconEmoji: '🌌',
-    image: null
+    image: 'assets/badges/abyss_conqueror.svg'
   },
   {
     id: 'overmind_annihilator',
@@ -391,7 +391,7 @@ const ACHIEVEMENTS_COLLECTION = [
     reward: 8000,
     accentColor: '#00ffcc',
     iconEmoji: '💎',
-    image: null
+    image: 'assets/badges/overmind_annihilator.svg'
   }
 ];
 
@@ -539,7 +539,7 @@ class AchievementsManager {
   }
 
   // Claim plasma credit reward
-  claimReward(achId) {
+  claimReward(achId, event) {
     const ach = ACHIEVEMENTS_COLLECTION.find(a => a.id === achId);
     if (!ach) return;
 
@@ -565,9 +565,84 @@ class AchievementsManager {
       window.soundEngine.playLevelUp();
     }
 
+    // Spawn floating diamond burst
+    const x = event && event.clientX ? event.clientX : window.innerWidth / 2;
+    const y = event && event.clientY ? event.clientY : window.innerHeight / 2;
+    this.spawnDiamondBurst(x, y, ach.reward);
+
     // Refresh modal and menu badges
     this.updateNotificationBadge();
     this.renderUI();
+  }
+
+  // Claim all unlocked and pending rewards at once
+  claimAllRewards(event) {
+    let totalClaimed = 0;
+    let count = 0;
+
+    ACHIEVEMENTS_COLLECTION.forEach((ach) => {
+      const item = this.state[ach.id];
+      if (item && item.unlocked && !item.claimed) {
+        item.claimed = true;
+        item.seen = true;
+        totalClaimed += (ach.reward || 0);
+        count++;
+      }
+    });
+
+    if (totalClaimed <= 0) return;
+
+    this.saveState();
+
+    if (window.techTreeManager) {
+      window.techTreeManager.addCredits(totalClaimed);
+    }
+    if (window.authManager) {
+      window.authManager.addCredits(totalClaimed);
+    }
+    const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
+    localStorage.setItem('neon_pilot_credits', cur + totalClaimed);
+
+    if (window.soundEngine) {
+      window.soundEngine.playLevelUp();
+    }
+
+    const x = event && event.clientX ? event.clientX : window.innerWidth / 2;
+    const y = event && event.clientY ? event.clientY : window.innerHeight / 2;
+    this.spawnDiamondBurst(x, y, totalClaimed);
+
+    this.updateNotificationBadge();
+    this.renderUI();
+  }
+
+  // Particle burst animation for diamonds
+  spawnDiamondBurst(x, y, amount) {
+    const burstCount = Math.min(16, Math.max(6, Math.floor(amount / 40)));
+    for (let i = 0; i < burstCount; i++) {
+      const p = document.createElement('div');
+      p.className = 'ach-diamond-particle';
+      p.textContent = '💎';
+      p.style.left = `${x}px`;
+      p.style.top = `${y}px`;
+
+      const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.4;
+      const dist = 50 + Math.random() * 80;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist - 35;
+      p.style.setProperty('--tx', `${tx}px`);
+      p.style.setProperty('--ty', `${ty}px`);
+
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1200);
+    }
+
+    const banner = document.createElement('div');
+    banner.className = 'ach-diamond-float-text';
+    banner.textContent = `+${amount} 💎`;
+    banner.style.left = `${x}px`;
+    banner.style.top = `${y - 15}px`;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 1400);
   }
 
   // Elegant in-game slide-in toast notification
@@ -621,15 +696,38 @@ class AchievementsManager {
     const startedEl = document.getElementById('achStatStarted');
     const collectedEl = document.getElementById('achStatCollected');
     const claimableEl = document.getElementById('achStatClaimable');
+    const claimAllBtn = document.getElementById('btnClaimAllRewards');
 
     const total = ACHIEVEMENTS_COLLECTION.length;
     const inProgress = this.getInProgressCount();
     const collected = this.getUnlockedCount();
-    const claimableCount = Object.keys(this.state).filter(id => this.state[id].unlocked && !this.state[id].claimed).length;
+
+    let totalClaimableDiamonds = 0;
+    let claimableCount = 0;
+    ACHIEVEMENTS_COLLECTION.forEach((ach) => {
+      const item = this.state[ach.id];
+      if (item && item.unlocked && !item.claimed) {
+        totalClaimableDiamonds += (ach.reward || 0);
+        claimableCount++;
+      }
+    });
 
     if (startedEl) startedEl.textContent = `${inProgress}/${total}`;
     if (collectedEl) collectedEl.textContent = `${collected}/${total}`;
-    if (claimableEl) claimableEl.textContent = `${claimableCount}`;
+    if (claimableEl) claimableEl.textContent = `${totalClaimableDiamonds}`;
+
+    if (claimAllBtn) {
+      if (claimableCount > 0) {
+        claimAllBtn.style.display = 'inline-flex';
+        claimAllBtn.textContent = `💎 ЗАБРАТЬ ВСЁ (+${totalClaimableDiamonds})`;
+        claimAllBtn.onclick = (e) => {
+          e.stopPropagation();
+          this.claimAllRewards(e);
+        };
+      } else {
+        claimAllBtn.style.display = 'none';
+      }
+    }
 
     ACHIEVEMENTS_COLLECTION.forEach((ach) => {
       const item = this.state[ach.id] || { current: 0, unlocked: false, seen: true, claimed: false };
@@ -692,7 +790,7 @@ class AchievementsManager {
       if (claimBtn) {
         claimBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          this.claimReward(ach.id);
+          this.claimReward(ach.id, e);
         });
       }
 

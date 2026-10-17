@@ -1,6 +1,6 @@
 // ============================================================================
 // NEON OVERDRIVE // CYBER SHOP & MONETIZATION MANAGER (ZERO P2W COSMETICS)
-// Supports multi-currency: USD, EUR, RUB, Telegram Stars
+// Supports multi-currency: USD, EUR, RUB, Telegram Stars & In-Game Diamonds
 // ============================================================================
 
 const SHOP_CATALOG = {
@@ -10,6 +10,7 @@ const SHOP_CATALOG = {
       name: 'Matrix Digital Code',
       desc: 'Cascading holographic neon green glyphs flowing across the carbon fiber hull.',
       priceUSD: 4.99,
+      priceCredits: 3500,
       type: 'skin',
       color: '#00ff66',
       accentColor: '#003311',
@@ -22,6 +23,7 @@ const SHOP_CATALOG = {
       name: 'Supernova Polished Gold',
       desc: 'Luxurious reflective mirror-gold chassis with pulsing molten ruby accents.',
       priceUSD: 6.99,
+      priceCredits: 5000,
       type: 'skin',
       color: '#ffd700',
       accentColor: '#ff0033',
@@ -34,6 +36,7 @@ const SHOP_CATALOG = {
       name: 'Void Stealth Obsidian',
       desc: 'Light-absorbing ultra-matte dark matter plating emitting purple vapor.',
       priceUSD: 4.99,
+      priceCredits: 3500,
       type: 'skin',
       color: '#b026ff',
       accentColor: '#120024',
@@ -46,6 +49,7 @@ const SHOP_CATALOG = {
       name: 'Neon Tokyo 2088',
       desc: 'Iconic synthwave hot-pink and cyan gradient with reactive soundwave aura.',
       priceUSD: 5.99,
+      priceCredits: 4000,
       type: 'skin',
       color: '#ff007f',
       accentColor: '#00f3ff',
@@ -61,6 +65,7 @@ const SHOP_CATALOG = {
       name: 'Synthwave Spectrum Trail',
       desc: 'Vibrant 80s outrun color gradient flowing behind sub-light thrusters.',
       priceUSD: 2.99,
+      priceCredits: 1500,
       type: 'trail',
       color: '#ff0055',
       accentColor: '#00ffff',
@@ -71,6 +76,7 @@ const SHOP_CATALOG = {
       name: 'Cyber Sakura Blossoms',
       desc: 'High-energy neon sakura petal particles drifting in ship wake.',
       priceUSD: 2.99,
+      priceCredits: 1500,
       type: 'trail',
       color: '#ff69b4',
       accentColor: '#ffffff',
@@ -81,10 +87,92 @@ const SHOP_CATALOG = {
       name: 'Void Lightning Trail',
       desc: 'Dark matter distortion trail crackling with violet electrical arcs.',
       priceUSD: 3.49,
+      priceCredits: 2000,
       type: 'trail',
       color: '#7b1fa2',
       accentColor: '#e1bee7',
       previewIcon: '⚡'
+    }
+  ],
+
+  boosters: [
+    {
+      id: 'booster_overdrive',
+      name: 'Overdrive Core Surge',
+      desc: 'Начните боевой вылет со 100% заряженным Овердрайвом, готовым к залпу.',
+      priceCredits: 450,
+      type: 'booster',
+      previewIcon: '⚡',
+      rarity: 'RARE'
+    },
+    {
+      id: 'booster_shield',
+      name: 'Nano-Barrier Matrix',
+      desc: '+2 дополнительных слоя энергетического щита на весь боевой вылет.',
+      priceCredits: 500,
+      type: 'booster',
+      previewIcon: '🛡️',
+      rarity: 'RARE'
+    },
+    {
+      id: 'booster_magnet',
+      name: 'Graviton Siphon',
+      desc: '+150% радиус авто-сбора кристаллов и сфер опыта во время сражения.',
+      priceCredits: 350,
+      type: 'booster',
+      previewIcon: '🧲',
+      rarity: 'UNCOMMON'
+    },
+    {
+      id: 'booster_emp',
+      name: 'Emergency EMP Jammer',
+      desc: 'Автоматически испепеляет все снаряды на экране, если прочность корпуса < 30%.',
+      priceCredits: 600,
+      type: 'booster',
+      previewIcon: '💥',
+      rarity: 'EPIC'
+    },
+    {
+      id: 'booster_score',
+      name: 'Plasma Doubler Matrix',
+      desc: 'Удваивает (2х) все полученные в боевом вылете очки и собранные кристаллы.',
+      priceCredits: 750,
+      type: 'booster',
+      previewIcon: '💎',
+      rarity: 'LEGENDARY'
+    }
+  ],
+
+  warps: [
+    {
+      id: 'warp_core_single',
+      name: '1x Tachyon Warp Core',
+      desc: 'Квантовое ядро для быстрого гиперпрыжка к боссам и пропуска секторов.',
+      priceCredits: 600,
+      warpCount: 1,
+      type: 'warp',
+      previewIcon: '🔮',
+      rarity: 'RARE'
+    },
+    {
+      id: 'warp_core_trio',
+      name: '3x Warp Core Hyper-Pack',
+      desc: 'Комплект из трех стабилизированных ядер для глубоких рейдов в Бездну.',
+      priceCredits: 1500,
+      warpCount: 3,
+      type: 'warp',
+      previewIcon: '🌌',
+      rarity: 'EPIC'
+    },
+    {
+      id: 'warp_core_vault',
+      name: '8x Singularity Core Vault',
+      desc: 'Большое хранилище сингулярных ядер для высших офицеров флота.',
+      priceCredits: 3600,
+      warpCount: 8,
+      type: 'warp',
+      previewIcon: '🪐',
+      rarity: 'LEGENDARY'
     }
   ],
 
@@ -94,8 +182,10 @@ const SHOP_CATALOG = {
       name: 'Nexus Cyber Season Pass (S1)',
       desc: 'Unlock 40 tiers of exclusive animated skins, calling cards, and pilot titles.',
       priceUSD: 9.99,
+      priceCredits: 10000,
       type: 'pass',
-      previewIcon: '🎟️'
+      previewIcon: '🎟️',
+      rarity: 'LEGENDARY'
     },
     {
       id: 'credits_pack_large',
@@ -104,7 +194,8 @@ const SHOP_CATALOG = {
       priceUSD: 4.99,
       type: 'credits',
       plasmaCredits: 50000,
-      previewIcon: '💎'
+      previewIcon: '💎',
+      rarity: 'EPIC'
     }
   ]
 };
@@ -117,9 +208,7 @@ class ShopManager {
   }
 
   isItemOwned(itemId) {
-    // In Dev / Creator Sandbox mode, everything is 100% unlocked!
     if (window.isDevMode || window.gameMode === 'sandbox') return true;
-
     if (itemId === 'default') return true;
 
     if (window.authManager && window.authManager.profile && window.authManager.profile.inventory) {
@@ -129,6 +218,123 @@ class ShopManager {
     return localInv.includes(itemId);
   }
 
+  getBoosterCount(boosterId) {
+    try {
+      const boosters = JSON.parse(localStorage.getItem('neon_pilot_boosters') || '{}');
+      return boosters[boosterId] || 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  addBooster(boosterId, count = 1) {
+    try {
+      const boosters = JSON.parse(localStorage.getItem('neon_pilot_boosters') || '{}');
+      boosters[boosterId] = (boosters[boosterId] || 0) + count;
+      localStorage.setItem('neon_pilot_boosters', JSON.stringify(boosters));
+    } catch (e) {
+      console.warn('Failed to save boosters:', e);
+    }
+  }
+
+  // Consume active mission boosters when starting sortie
+  consumeAndApplyActiveBoosters(player, game) {
+    const boosters = JSON.parse(localStorage.getItem('neon_pilot_boosters') || '{}');
+    const activeList = [];
+
+    if (boosters.booster_overdrive > 0) {
+      boosters.booster_overdrive--;
+      player.overdrive = player.maxOverdrive || 100;
+      activeList.push('⚡ 100% OVERDRIVE');
+    }
+
+    if (boosters.booster_shield > 0) {
+      boosters.booster_shield--;
+      player.shields = (player.shields || 0) + 2;
+      player.maxShields = (player.maxShields || 0) + 2;
+      activeList.push('🛡️ +2 SHIELDS');
+    }
+
+    if (boosters.booster_magnet > 0) {
+      boosters.booster_magnet--;
+      player.pickupRadius = Math.round((player.pickupRadius || 100) * 2.5);
+      activeList.push('🧲 2.5x MAGNET');
+    }
+
+    if (boosters.booster_emp > 0) {
+      boosters.booster_emp--;
+      player.hasEmpBooster = true;
+      activeList.push('💥 EMP JAMMER');
+    }
+
+    if (boosters.booster_score > 0) {
+      boosters.booster_score--;
+      game.scoreMultiplier = (game.scoreMultiplier || 1) * 2;
+      game.crystalMultiplier = (game.crystalMultiplier || 1) * 2;
+      activeList.push('💎 2x REWARDS');
+    }
+
+    localStorage.setItem('neon_pilot_boosters', JSON.stringify(boosters));
+
+    if (activeList.length > 0) {
+      if (window.botAssistant) {
+        window.botAssistant.say(`🚀 Бустеры активированы: ${activeList.join(', ')}!`);
+      }
+      if (window.soundEngine && window.soundEngine.playLevelUp) {
+        window.soundEngine.playLevelUp();
+      }
+    }
+    return activeList;
+  }
+
+  // Purchase directly with in-game earned Plasma Diamonds
+  purchaseWithCredits(item) {
+    const currentCredits = window.techTreeManager ? window.techTreeManager.getCredits() : 0;
+    if (currentCredits < item.priceCredits) {
+      alert(`❌ Недостаточно алмазов! Требуется: 💎 ${item.priceCredits.toLocaleString()}, на балансе: 💎 ${currentCredits.toLocaleString()}.\nВыполняйте боевые достижения для заработка!`);
+      return;
+    }
+
+    const confirmed = confirm(`Купить "${item.name}" за 💎 ${item.priceCredits.toLocaleString()}?`);
+    if (!confirmed) return;
+
+    // Deduct credits
+    if (window.techTreeManager) {
+      window.techTreeManager.spendCredits(item.priceCredits);
+    }
+    const cur = parseInt(localStorage.getItem('neon_pilot_credits') || '0', 10);
+    localStorage.setItem('neon_pilot_credits', Math.max(0, cur - item.priceCredits));
+
+    // Handle reward type
+    if (item.type === 'skin' || item.type === 'trail') {
+      const localInv = JSON.parse(localStorage.getItem('neon_local_inventory') || '[]');
+      if (!localInv.includes(item.id)) localInv.push(item.id);
+      localStorage.setItem('neon_local_inventory', JSON.stringify(localInv));
+      this.equipItem(item);
+    } else if (item.type === 'booster') {
+      this.addBooster(item.id, 1);
+    } else if (item.type === 'warp') {
+      if (window.techTreeManager) {
+        window.techTreeManager.addWarpCore(item.warpCount || 1);
+      }
+    } else if (item.type === 'pass') {
+      const localInv = JSON.parse(localStorage.getItem('neon_local_inventory') || '[]');
+      if (!localInv.includes(item.id)) localInv.push(item.id);
+      localStorage.setItem('neon_local_inventory', JSON.stringify(localInv));
+    }
+
+    // Play sound and particle burst
+    if (window.soundEngine && window.soundEngine.playLevelUp) {
+      window.soundEngine.playLevelUp();
+    }
+    if (window.achievementsManager && window.achievementsManager.spawnDiamondBurst) {
+      window.achievementsManager.spawnDiamondBurst(window.innerWidth / 2, window.innerHeight / 2, item.priceCredits);
+    }
+
+    this.renderShopUI();
+  }
+
+  // Purchase with fiat / Stars checkout API
   async purchaseItem(item) {
     if (this.isItemOwned(item.id)) {
       this.equipItem(item);
@@ -140,7 +346,6 @@ class ShopManager {
     if (!confirmBuy) return;
 
     try {
-      // Commercial checkout API
       const res = await fetch('/api/game/shop/checkout', {
         method: 'POST',
         headers: {
@@ -157,7 +362,6 @@ class ShopManager {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        // Save to local inventory
         const localInv = JSON.parse(localStorage.getItem('neon_local_inventory') || '[]');
         if (!localInv.includes(item.id)) localInv.push(item.id);
         localStorage.setItem('neon_local_inventory', JSON.stringify(localInv));
@@ -179,7 +383,6 @@ class ShopManager {
       }
     } catch (e) {
       console.warn('Network purchase fallback:', e);
-      // Fallback offline mock for testing
       const localInv = JSON.parse(localStorage.getItem('neon_local_inventory') || '[]');
       localInv.push(item.id);
       localStorage.setItem('neon_local_inventory', JSON.stringify(localInv));
@@ -221,6 +424,8 @@ class ShopManager {
     let items = [];
     if (this.activeTab === 'skins') items = SHOP_CATALOG.skins;
     else if (this.activeTab === 'trails') items = SHOP_CATALOG.trails;
+    else if (this.activeTab === 'boosters') items = SHOP_CATALOG.boosters;
+    else if (this.activeTab === 'warps') items = SHOP_CATALOG.warps;
     else items = SHOP_CATALOG.passes;
 
     items.forEach((item) => {
@@ -228,31 +433,85 @@ class ShopManager {
       const isEquipped = (item.type === 'skin' && this.equippedSkinId === item.id) ||
                          (item.type === 'trail' && this.equippedTrailId === item.id);
 
-      const priceFormatted = window.i18n.formatPrice(item.priceUSD);
+      const priceFormatted = item.priceUSD ? window.i18n.formatPrice(item.priceUSD) : '';
 
       const card = document.createElement('div');
-      card.className = `shop-card ${isEquipped ? 'equipped' : (isOwned ? 'owned' : '')}`;
-      card.innerHTML = `
-        <div class="shop-badge ${item.rarity ? item.rarity.toLowerCase() : ''}">${item.rarity || 'SPECIAL'}</div>
-        <div class="shop-icon">${item.previewIcon || '✨'}</div>
-        <div class="shop-name">${item.name}</div>
-        <div class="shop-desc">${item.desc}</div>
-        <div class="shop-footer">
-          <div class="shop-price">${isOwned ? 'OWNED' : priceFormatted}</div>
-          <button class="shop-action-btn ${isEquipped ? 'active-equipped' : ''}" data-item-id="${item.id}">
-            ${isEquipped ? window.i18n.t('btnEquipped') : (isOwned ? window.i18n.t('btnEquip') : window.i18n.t('btnBuy'))}
-          </button>
-        </div>
-      `;
+      card.className = `shop-card ${isEquipped ? 'equipped' : (isOwned ? 'owned' : '')} ${item.type === 'booster' ? 'booster-card' : ''}`;
 
-      card.querySelector('.shop-action-btn').addEventListener('click', () => {
-        if (isEquipped) return;
-        if (isOwned) {
-          this.equipItem(item);
-        } else {
-          this.purchaseItem(item);
+      // Card inner html
+      if (item.type === 'booster') {
+        const count = this.getBoosterCount(item.id);
+        card.innerHTML = `
+          <div class="shop-badge ${item.rarity ? item.rarity.toLowerCase() : ''}">${item.rarity || 'BOOSTER'}</div>
+          <div class="shop-icon">${item.previewIcon || '⚡'}</div>
+          <div class="shop-name">${item.name}</div>
+          <div class="shop-desc">${item.desc}</div>
+          <div class="shop-card-stock">В наличии: <strong>${count} шт.</strong></div>
+          <div class="shop-footer" style="margin-top: 10px;">
+            <div class="shop-price" style="color: var(--neon-gold);">💎 ${item.priceCredits.toLocaleString()}</div>
+            <button class="shop-action-btn shop-credit-buy-btn" data-item-id="${item.id}">
+              КУПИТЬ ЗА 💎
+            </button>
+          </div>
+        `;
+        card.querySelector('.shop-credit-buy-btn').addEventListener('click', () => {
+          this.purchaseWithCredits(item);
+        });
+      } else if (item.type === 'warp') {
+        card.innerHTML = `
+          <div class="shop-badge ${item.rarity ? item.rarity.toLowerCase() : ''}">${item.rarity || 'WARP'}</div>
+          <div class="shop-icon">${item.previewIcon || '🔮'}</div>
+          <div class="shop-name">${item.name}</div>
+          <div class="shop-desc">${item.desc}</div>
+          <div class="shop-card-stock">+${item.warpCount} гиперядер</div>
+          <div class="shop-footer" style="margin-top: 10px;">
+            <div class="shop-price" style="color: var(--neon-gold);">💎 ${item.priceCredits.toLocaleString()}</div>
+            <button class="shop-action-btn shop-credit-buy-btn" data-item-id="${item.id}">
+              ПОЛУЧИТЬ ЯДРА
+            </button>
+          </div>
+        `;
+        card.querySelector('.shop-credit-buy-btn').addEventListener('click', () => {
+          this.purchaseWithCredits(item);
+        });
+      } else {
+        // Skins, trails, passes
+        card.innerHTML = `
+          <div class="shop-badge ${item.rarity ? item.rarity.toLowerCase() : ''}">${item.rarity || 'SPECIAL'}</div>
+          <div class="shop-icon">${item.previewIcon || '✨'}</div>
+          <div class="shop-name">${item.name}</div>
+          <div class="shop-desc">${item.desc}</div>
+          <div class="shop-footer">
+            <div class="shop-price">${isOwned ? 'OWNED' : (item.priceCredits ? `💎 ${item.priceCredits}` : priceFormatted)}</div>
+            <div style="display: flex; gap: 6px;">
+              ${
+                !isOwned && item.priceCredits
+                  ? `<button class="shop-action-btn shop-credit-buy-btn" style="background: linear-gradient(135deg, #ffd700, #ff8800); color: #000; font-weight: 800; padding: 4px 8px; font-size: 10px;">💎 ${item.priceCredits}</button>`
+                  : ''
+              }
+              <button class="shop-action-btn ${isEquipped ? 'active-equipped' : ''}" data-item-id="${item.id}">
+                ${isEquipped ? window.i18n.t('btnEquipped') : (isOwned ? window.i18n.t('btnEquip') : (priceFormatted || window.i18n.t('btnBuy')))}
+              </button>
+            </div>
+          </div>
+        `;
+
+        if (card.querySelector('.shop-credit-buy-btn')) {
+          card.querySelector('.shop-credit-buy-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.purchaseWithCredits(item);
+          });
         }
-      });
+
+        card.querySelector('.shop-action-btn').addEventListener('click', () => {
+          if (isEquipped) return;
+          if (isOwned) {
+            this.equipItem(item);
+          } else {
+            this.purchaseItem(item);
+          }
+        });
+      }
 
       grid.appendChild(card);
     });

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <radialGradient id="abyssBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2a004f"/>
+      <stop offset="50%" stop-color="#120024"/>
+      <stop offset="100%" stop-color="#05000a"/>
+    </radialGradient>
+    <radialGradient id="singularityEye" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="25%" stop-color="#d946ef"/>
+      <stop offset="60%" stop-color="#7e22ce"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+    <linearGradient id="metalFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="50%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="neonPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#6b21a8"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background Space -->
+  <rect width="500" height="500" rx="40" fill="url(#abyssBg)"/>
+
+  <!-- Outer Cyber Shield Frame -->
+  <polygon points="250,25 430,70 470,260 410,430 250,480 90,430 30,260 70,70" fill="url(#metalFrame)" stroke="#a855f7" stroke-width="4" filter="url(#neonGlow)"/>
+
+  <!-- Inner Concentric Rings -->
+  <circle cx="250" cy="250" r="165" fill="none" stroke="#7e22ce" stroke-width="2" stroke-dasharray="12,8"/>
+  <circle cx="250" cy="250" r="140" fill="#090014" stroke="#c084fc" stroke-width="3" filter="url(#neonGlow)"/>
+
+  <!-- Swept-back Void Wings -->
+  <path d="M 250,130 L 330,190 L 390,260 L 340,290 L 290,270 L 250,330 L 210,270 L 160,290 L 110,260 L 170,190 Z" fill="#1e1b4b" stroke="#d946ef" stroke-width="3"/>
+
+  <!-- Undulating Void Tendrils -->
+  <path d="M 250,330 Q 300,380 340,430 Q 320,440 280,390 Z" fill="#9333ea" opacity="0.8"/>
+  <path d="M 250,330 Q 200,380 160,430 Q 180,440 220,390 Z" fill="#9333ea" opacity="0.8"/>
+  <path d="M 250,330 Q 250,420 250,460" stroke="#c084fc" stroke-width="4" fill="none" filter="url(#neonGlow)"/>
+
+  <!-- Event Horizon Singularity Eye -->
+  <circle cx="250" cy="250" r="65" fill="url(#singularityEye)" filter="url(#neonGlow)"/>
+  <ellipse cx="250" cy="250" rx="14" ry="45" fill="#000000"/>
+  <circle cx="250" cy="250" r="10" fill="#ffffff" filter="url(#neonGlow)"/>
+
+  <!-- Rotating Particle Accretion Disc -->
+  <ellipse cx="250" cy="250" rx="90" ry="24" fill="none" stroke="#f472b6" stroke-width="3" transform="rotate(-25 250 250)" filter="url(#neonGlow)"/>
+
+  <!-- Badge Name Plate -->
+  <rect x="70" y="375" width="360" height="52" rx="8" fill="#090014" stroke="#c084fc" stroke-width="2"/>
+  <text x="250" y="400" font-family="'Orbitron', sans-serif" font-size="19" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="3">OBLIVION HARBINGER</text>
+  <text x="250" y="418" font-family="'Orbitron', sans-serif" font-size="11" font-weight="700" fill="#c084fc" text-anchor="middle" letter-spacing="2">EXTINCTION TITAN SLAYER</text>
+
+  <!-- Stars of Mythic Rank -->
+  <polygon points="250,45 254,55 265,55 256,62 260,72 250,65 240,72 244,62 235,55 246,55" fill="#ffd700"/>
+  <polygon points="215,55 218,63 227,63 220,68 223,76 215,71 207,76 210,68 203,63 212,63" fill="#ffd700"/>
+  <polygon points="285,55 288,63 297,63 290,68 293,76 285,71 277,76 280,68 273,63 282,63" fill="#ffd700"/>
+</svg>

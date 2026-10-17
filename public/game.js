@@ -491,6 +491,11 @@ class NeonOverdrive {
       window.techTreeManager.applyToPlayer(this.player);
     }
 
+    // Apply consumable combat mission boosters
+    if (window.shopManager && window.shopManager.consumeAndApplyActiveBoosters) {
+      window.shopManager.consumeAndApplyActiveBoosters(this.player, this);
+    }
+
     // Initialize Galaxy Sector Missions & Hyperspace Warp tracking
     if (window.GalaxyMissionManager) {
       this.missionManager = new window.GalaxyMissionManager(this);
@@ -1876,6 +1881,27 @@ class NeonOverdrive {
     p.flashTimer = 0.12;
     p.invulnerableTimer = 0.5;
 
+    // Emergency EMP Jammer Booster Check
+    if (p.hasEmpBooster && !p.empBoosterUsed && p.hp > 0 && p.hp <= p.maxHp * 0.3) {
+      p.empBoosterUsed = true;
+      p.invulnerableTimer = 1.4;
+      this.enemyBullets = [];
+      this.shockwaves.push({
+        x: p.x,
+        y: p.y,
+        radius: 10,
+        maxRadius: 550,
+        speed: 600,
+        color: '#00f3ff',
+        damage: 150,
+        isEnemy: false
+      });
+      this.renderer.particles.spawnBurst(p.x, p.y, 45, '#00f3ff', 420, 0.6);
+      if (window.soundEngine && window.soundEngine.playExplosion) {
+        window.soundEngine.playExplosion(true);
+      }
+    }
+
     this.renderer.camera.addTrauma(0.35);
     this.renderer.triggerHitStop(0.05);
     this.renderer.particles.spawnBurst(p.x, p.y, 16, '#ff0055', 280, 0.4);
@@ -1942,8 +1968,9 @@ class NeonOverdrive {
     if (this.missionManager) {
       this.missionManager.recordProgress('crystals', 1);
     }
+    const bonusMult = this.crystalMultiplier || 1;
     if (window.techTreeManager) {
-      window.techTreeManager.addCredits(1);
+      window.techTreeManager.addCredits(1 * bonusMult);
     }
     if (p.xp >= p.xpNeeded) {
       p.xp -= p.xpNeeded;
