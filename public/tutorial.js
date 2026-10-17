@@ -133,8 +133,9 @@ class PilotAcademy {
           🎯 OBJECTIVE: <span id="academyObjectiveText">Maneuver through beacons (0/3)</span>
         </div>
 
-        <div class="menu-options" style="margin-top: 0;">
-          <button id="academyActionBtn" class="start-btn" style="padding: 10px 32px; font-size: 14px;">CONTINUE</button>
+        <div class="menu-options" style="margin-top: 0; display: flex; gap: 12px; justify-content: center;">
+          <button id="academyActionBtn" class="start-btn" style="padding: 10px 28px; font-size: 14px;">CONTINUE</button>
+          <button id="academyExitBtn" class="secondary-btn" style="padding: 10px 22px; font-size: 14px; border-color: rgba(255, 60, 90, 0.7); color: #ff5577; font-weight: 700;">ВЫЙТИ В МЕНЮ</button>
         </div>
       </div>
     `;
@@ -145,25 +146,62 @@ class PilotAcademy {
     hudBanner.id = 'academyHudBanner';
     hudBanner.className = 'academy-hud-banner hidden';
     hudBanner.innerHTML = `
-      <div class="hud-banner-badge">🎓 CADET PROTOCOL • STAGE <span id="academyHudStepNum">1</span></div>
-      <div id="academyHudTaskTitle" class="hud-banner-task">MISSION</div>
-      <div id="academyHudTaskObjective" class="hud-banner-sub">OBJECTIVE: 0/3</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px;">
+        <div>
+          <div class="hud-banner-badge">🎓 CADET PROTOCOL • STAGE <span id="academyHudStepNum">1</span></div>
+          <div id="academyHudTaskTitle" class="hud-banner-task">MISSION</div>
+          <div id="academyHudTaskObjective" class="hud-banner-sub">OBJECTIVE: 0/3</div>
+        </div>
+        <button id="academyHudExitBtn" style="background: rgba(255, 50, 90, 0.25); border: 1px solid #ff3366; color: #ffffff; border-radius: 6px; padding: 6px 12px; font-size: 11px; cursor: pointer; font-family: 'Orbitron', sans-serif; font-weight: 700; transition: all 0.2s ease;">✕ В МЕНЮ</button>
+      </div>
     `;
     document.body.appendChild(hudBanner);
 
-    // Bind action button
+    // Bind action buttons
     document.getElementById('academyActionBtn').addEventListener('click', () => {
       if (window.soundEngine) window.soundEngine.playUIClick();
       this.closeModalAndProceed();
     });
 
-    window.addEventListener('keydown', (e) => {
-      if ((e.code === 'Enter' || e.code === 'Space') && !modal.classList.contains('hidden')) {
-        e.preventDefault();
+    document.getElementById('academyExitBtn').addEventListener('click', () => {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      this.exitAcademy();
+    });
+
+    const hudExit = document.getElementById('academyHudExitBtn');
+    if (hudExit) {
+      hudExit.addEventListener('click', () => {
         if (window.soundEngine) window.soundEngine.playUIClick();
-        this.closeModalAndProceed();
+        this.exitAcademy();
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('hidden')) {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          this.closeModalAndProceed();
+        } else if (e.code === 'Escape') {
+          e.preventDefault();
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          this.exitAcademy();
+        }
       }
     });
+  }
+
+  exitAcademy() {
+    this.active = false;
+    this.hideHudTask();
+    const modal = document.getElementById('academyTutorialModal');
+    if (modal) modal.classList.add('hidden');
+    if (this.game && typeof this.game.returnToMainMenu === 'function') {
+      this.game.returnToMainMenu();
+    } else {
+      const sm = document.getElementById('startMenu');
+      if (sm) sm.classList.remove('hidden');
+    }
   }
 
   isTutorialRequired() {

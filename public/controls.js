@@ -784,6 +784,9 @@ class ControlsManager {
       const preferred = focusables.find(el => 
         el.id === 'btnQuickLaunch' ||
         el.id === 'btnResume' ||
+        el.id === 'academyActionBtn' ||
+        el.id === 'btnPauseMainMenu' ||
+        el.id === 'academyExitBtn' ||
         el.id === 'btnDeployShip' ||
         el.id === 'btnStartGame' ||
         el.classList.contains('bridge-primary-launch-btn') ||
@@ -972,6 +975,16 @@ class ControlsManager {
       const closeBtn = container.querySelector('.modal-close-icon-btn, #btnCloseSettingsTop, #btnCloseHangarTop, #btnCloseControlsTop, #btnCloseGuideTop, #btnCloseAccountTop, #btnCloseShopTop, #btnCloseLeaderboardTop, #btnCloseAchievements, #btnCloseSettings, #btnCloseControls');
       if (closeBtn) {
         closeBtn.click();
+        return;
+      }
+
+      if (container.id === 'academyTutorialModal') {
+        const exitBtn = document.getElementById('academyExitBtn');
+        if (exitBtn) {
+          exitBtn.click();
+        } else if (window.gameInstance && typeof window.gameInstance.returnToMainMenu === 'function') {
+          window.gameInstance.returnToMainMenu();
+        }
         return;
       }
 

@@ -146,7 +146,7 @@ const SHIPS_CONFIG = {
     color: '#00ff66',
     secondaryColor: '#00f3ff',
     accentColor: '#a020f0',
-    image: 'assets/ship_valkyrie.jpg',
+    image: 'assets/ship_chrono_mirage.jpg',
     desc: 'Quantum anomaly vessel with temporal pulse emitter and magnetic field.',
     startingWeapon: 'tesla_arc',
     padId: 'PAD 04',

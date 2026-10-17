@@ -257,6 +257,29 @@ class NeonOverdrive {
           }
         }
 
+      if (e.code === 'Escape') {
+        e.preventDefault();
+
+        // If Flight Academy tutorial modal is active, pressing ESC exits Academy to Command Bridge
+        if (this.academy && this.academy.active) {
+          const acadModal = document.getElementById('academyTutorialModal');
+          if (acadModal && !acadModal.classList.contains('hidden')) {
+            this.returnToMainMenu();
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            return;
+          }
+        }
+
+        // Close sub-modals if open
+        const openModal = document.querySelector('.modal-overlay:not(.hidden)');
+        if (openModal && openModal.id !== 'pauseMenu' && openModal.id !== 'startMenu') {
+          if (openModal.id === 'controlsModal' && window.controlsManager) {
+            window.controlsManager.closeModal();
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            return;
+          }
+        }
+
         // If in game and not game-over, toggle pause
         if (this.state === 'playing' || this.state === 'paused') {
           this.togglePause();
@@ -632,6 +655,58 @@ class NeonOverdrive {
       }
     }
   }
+
+  returnToMainMenu() {
+    this.state = 'menu';
+
+    // Stop and reset Flight Academy if active
+    if (this.academy && this.academy.active) {
+      this.academy.active = false;
+      this.academy.hideHudTask();
+      const acadModal = document.getElementById('academyTutorialModal');
+      if (acadModal) acadModal.classList.add('hidden');
+    }
+
+    // Hide all in-game modals and overlays
+    this.hideTouchControls();
+    const pauseMenu = document.getElementById('pauseMenu');
+    if (pauseMenu) pauseMenu.classList.add('hidden');
+    const gameOverModal = document.getElementById('gameOverModal');
+    if (gameOverModal) gameOverModal.classList.add('hidden');
+    const levelUpModal = document.getElementById('levelUpModal');
+    if (levelUpModal) levelUpModal.classList.add('hidden');
+    const controlsModal = document.getElementById('controlsModal');
+    if (controlsModal) controlsModal.classList.add('hidden');
+    const settingsModal = document.getElementById('settingsModal');
+    if (settingsModal) settingsModal.classList.add('hidden');
+    const acadModal = document.getElementById('academyTutorialModal');
+    if (acadModal) acadModal.classList.add('hidden');
+    const banner = document.getElementById('academyHudBanner');
+    if (banner) banner.classList.add('hidden');
+
+    // Clear gameplay entities
+    this.enemies = [];
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.pickups = [];
+    this.particles = [];
+
+    // Audio: stop battle soundtrack
+    if (window.soundEngine) {
+      window.soundEngine.stopMusic();
+    }
+
+    // Show Start Menu (Command Bridge)
+    const startMenu = document.getElementById('startMenu');
+    if (startMenu) startMenu.classList.remove('hidden');
+
+    // Refresh bridge showcase
+    const savedShip = localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+    if (typeof updateBridgeShipShowcase === 'function') {
+      updateBridgeShipShowcase(savedShip);
+    }
+  }
+
 
   triggerPlayerDash() {
     if (this.state !== 'playing') return;

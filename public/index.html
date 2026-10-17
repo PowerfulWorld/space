@@ -647,6 +647,7 @@
         <button class="secondary-btn" id="btnPauseSettings">SETTINGS</button>
         <button class="secondary-btn" id="btnPauseControls">🎮 CONTROLS</button>
         <button class="secondary-btn" id="btnPauseAccount">ACCOUNT</button>
+        <button class="secondary-btn" id="btnPauseMainMenu" style="border-color: rgba(255, 60, 90, 0.7); color: #ff5577; font-weight: 700;">ВЫЙТИ В МЕНЮ</button>
       </div>
     </div>
   </div>
@@ -963,25 +964,25 @@
   </div>
 
   <!-- Game Scripts in Strict Load Order -->
-  <script src="i18n.js?v=20261017_fixes_v15"></script>
-  <script src="techtree.js?v=20261017_fixes_v15"></script>
-  <script src="shop.js?v=20261017_fixes_v15"></script>
-  <script src="devpanel.js?v=20261017_fixes_v15"></script>
-  <script src="auth.js?v=20261017_fix_syntax_v20"></script>
-  <script src="settings.js?v=20261017_10ships_v23"></script>
-  <script src="audio.js?v=20261017_10ships_v23"></script>
-  <script src="weapons.js?v=20261017_10ships_v23"></script>
-  <script src="ships.js?v=20261017_10ships_v23"></script>
-  <script src="enemies.js?v=20261017_10ships_v23"></script>
-  <script src="missions.js?v=20261017_10ships_v23"></script>
-  <script src="leaderboard.js?v=20261017_10ships_v23"></script>
-  <script src="engine.js?v=20261017_10ships_v23"></script>
-  <script src="tutorial.js?v=20261017_10ships_v23"></script>
-  <script src="bot-assistant.js?v=20261017_10ships_v23"></script>
-  <script src="achievements.js?v=20261017_10ships_v23"></script>
-  <script src="controls.js?v=20261017_10ships_v23"></script>
-  <script src="splash.js?v=20261017_10ships_v23"></script>
-  <script src="game.js?v=20261017_10ships_v23"></script>
+  <script src="i18n.js?v=20261017_aaa_ships_v24"></script>
+  <script src="techtree.js?v=20261017_aaa_ships_v24"></script>
+  <script src="shop.js?v=20261017_aaa_ships_v24"></script>
+  <script src="devpanel.js?v=20261017_aaa_ships_v24"></script>
+  <script src="auth.js?v=20261017_aaa_ships_v24"></script>
+  <script src="settings.js?v=20261017_aaa_ships_v24"></script>
+  <script src="audio.js?v=20261017_aaa_ships_v24"></script>
+  <script src="weapons.js?v=20261017_aaa_ships_v24"></script>
+  <script src="ships.js?v=20261017_aaa_ships_v24"></script>
+  <script src="enemies.js?v=20261017_aaa_ships_v24"></script>
+  <script src="missions.js?v=20261017_aaa_ships_v24"></script>
+  <script src="leaderboard.js?v=20261017_aaa_ships_v24"></script>
+  <script src="engine.js?v=20261017_aaa_ships_v24"></script>
+  <script src="tutorial.js?v=20261017_aaa_ships_v24"></script>
+  <script src="bot-assistant.js?v=20261017_aaa_ships_v24"></script>
+  <script src="achievements.js?v=20261017_aaa_ships_v24"></script>
+  <script src="controls.js?v=20261017_aaa_ships_v24"></script>
+  <script src="splash.js?v=20261017_aaa_ships_v24"></script>
+  <script src="game.js?v=20261017_aaa_ships_v24"></script>
 
   <!-- Interactive UI Event Controller -->
   <script>
@@ -1602,6 +1603,19 @@
           window.soundEngine.playUIClick();
         }
         window.gameInstance.startNewGame();
+      });
+    }
+
+    const btnPauseMainMenu = document.getElementById('btnPauseMainMenu');
+    if (btnPauseMainMenu) {
+      btnPauseMainMenu.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          window.soundEngine.playUIClick();
+        }
+        if (window.gameInstance && typeof window.gameInstance.returnToMainMenu === 'function') {
+          window.gameInstance.returnToMainMenu();
+        }
       });
     }
 
