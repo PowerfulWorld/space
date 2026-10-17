@@ -201,19 +201,35 @@ class GalaxyMissionManager {
     if (this.isWarping) return;
     this.isWarping = true;
 
-    const warpModal = document.getElementById('hyperspaceWarpModal');
-    if (warpModal) {
-      warpModal.classList.remove('hidden');
-      warpModal.classList.add('warping');
+    const nextSector = GALAXY_SECTORS[(this.currentSectorIndex + 1) % GALAXY_SECTORS.length];
 
-      const nextSector = GALAXY_SECTORS[(this.currentSectorIndex + 1) % GALAXY_SECTORS.length];
-      const destEl = document.getElementById('warpDestinationName');
-      if (destEl) {
-        destEl.textContent = nextSector.name;
+    // Trigger in-game warp surge directly in game canvas
+    if (this.game) {
+      this.game.isWarpSurge = true;
+      this.game.warpSurgeTimer = 3.6;
+      this.game.warpSurgeDuration = 3.6;
+      this.game.warpNextSector = nextSector;
+      if (this.game.renderer) {
+        this.game.renderer.camera.addTrauma(0.35);
       }
-      const rewardEl = document.getElementById('warpRewardText');
-      if (rewardEl) {
-        rewardEl.textContent = `+${this.activeSector.creditBonus} PLASMA CREDITS • +1 WARP CORE`;
+    }
+
+    // Display sleek in-game HUD banner
+    const hudWarp = document.getElementById('hyperspaceHudBanner');
+    if (hudWarp) {
+      hudWarp.classList.remove('hidden');
+      const destEl = document.getElementById('hudWarpDestName');
+      if (destEl) destEl.textContent = nextSector.name.toUpperCase();
+      const bonusEl = document.getElementById('hudWarpBonus');
+      if (bonusEl) bonusEl.textContent = `+${this.activeSector.creditBonus} 💎 PLASMA CREDITS • +1 🔮 WARP CORE • HULL REPAIRED`;
+      const progEl = document.getElementById('hudWarpProgressBar');
+      if (progEl) {
+        progEl.style.transition = 'none';
+        progEl.style.width = '0%';
+        requestAnimationFrame(() => {
+          progEl.style.transition = 'width 3.6s linear';
+          progEl.style.width = '100%';
+        });
       }
     }
 
@@ -221,29 +237,41 @@ class GalaxyMissionManager {
       window.soundEngine.playOverdrive();
     }
 
-    // Perform warp transition to next sector
+    // Complete warp surge transition to next sector after 3.6s of super-speed flight
     setTimeout(() => {
       this.currentSectorIndex = (this.currentSectorIndex + 1) % GALAXY_SECTORS.length;
       this.initSector(this.currentSectorIndex);
 
-      // Update game background / sector colors
       if (this.game) {
         this.game.activeSector = this.activeSector.id;
         if (this.game.renderer) {
           this.game.renderer.activeSectorId = this.activeSector.id;
+          this.game.renderer.camera.addTrauma(0.5);
         }
         if (this.game.waveManager) {
           this.game.waveManager.activeSector = this.activeSector.id;
           this.game.waveManager.waveTimer = 0;
         }
-        // Replenish player health & shields upon warp completion
+
+        // Deceleration quantum shockwave
+        this.game.shockwaves.push({
+          x: this.game.player.x,
+          y: this.game.player.y,
+          radius: 10,
+          maxRadius: 700,
+          speed: 850,
+          color: this.activeSector.color || '#00f3ff',
+          damage: 160
+        });
+
+        // Replenish player health & shields upon warp arrival
         this.game.player.hp = this.game.player.maxHp;
         this.game.player.shieldCount = Math.max(this.game.player.shieldCount, 2);
+        this.game.isWarpSurge = false;
       }
 
-      if (warpModal) {
-        warpModal.classList.remove('warping');
-        warpModal.classList.add('hidden');
+      if (hudWarp) {
+        hudWarp.classList.add('hidden');
       }
 
       const warpBanner = document.getElementById('warpGateBanner');
@@ -251,9 +279,13 @@ class GalaxyMissionManager {
         warpBanner.classList.add('hidden');
       }
 
+      if (window.soundEngine && window.soundEngine.playLevelUp) {
+        window.soundEngine.playLevelUp();
+      }
+
       this.isWarping = false;
       this.updateHUDTracker();
-    }, 4200);
+    }, 3600);
   }
 
   updateHUDTracker() {

@@ -299,6 +299,9 @@ class CanvasRenderer {
     this.galaxyBgImage = new Image();
     this.galaxyBgImage.src = 'assets/galaxy_bg.jpg';
 
+    // Hyperspace Warp Streaks & Relativistic Speed Blur
+    this.initHyperspaceStreaks();
+
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -1607,6 +1610,119 @@ class CanvasRenderer {
       ctx.fillText(`${this.fps} FPS`, this.width - 24, 28);
       ctx.restore();
     }
+  initHyperspaceStreaks() {
+    this.warpStreaks = [];
+    for (let i = 0; i < 160; i++) {
+      this.warpStreaks.push({
+        x: (Math.random() - 0.5) * 2000,
+        y: (Math.random() - 0.5) * 2000,
+        z: 10 + Math.random() * 990,
+        pz: 10 + Math.random() * 990,
+        color: Math.random() > 0.35 ? '#00f3ff' : (Math.random() > 0.5 ? '#ffe600' : '#ffffff'),
+        width: 1.2 + Math.random() * 2.4
+      });
+    }
+  }
+
+  // World-space hyper-speed engine exhaust flare
+  renderWarpPlasmaExhaust(player, progress = 1.0) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    const beamLen = 220 + Math.random() * 120;
+    const grad = ctx.createLinearGradient(0, 0, -beamLen, 0);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.15, '#00f3ff');
+    grad.addColorStop(0.5, 'rgba(0, 150, 255, 0.45)');
+    grad.addColorStop(1, 'transparent');
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-10, -8);
+    ctx.lineTo(-beamLen, -22);
+    ctx.lineTo(-beamLen, 22);
+    ctx.lineTo(-10, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Secondary inner core
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(-8, -4);
+    ctx.lineTo(-beamLen * 0.45, -8);
+    ctx.lineTo(-beamLen * 0.45, 8);
+    ctx.lineTo(-8, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Screen-space Hyperspace Warp Streaks & Relativistic Motion Blur
+  renderHyperspaceMotionBlur(screenX, screenY, progress = 1.0, sectorColor = '#00f3ff') {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    const cx = screenX || w / 2;
+    const cy = screenY || h / 2;
+
+    ctx.save();
+
+    // 1. Radial Speed Vignette & Peripheral Motion Blur
+    const grad = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.2, cx, cy, Math.max(w, h) * 0.75);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.55, 'rgba(0, 243, 255, 0.08)');
+    grad.addColorStop(0.85, 'rgba(3, 8, 28, 0.65)');
+    grad.addColorStop(1, 'rgba(2, 4, 18, 0.9)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Relativistic Hyper-speed Warp Streaks zooming past camera
+    for (let i = 0; i < this.warpStreaks.length; i++) {
+      const s = this.warpStreaks[i];
+      s.z -= 42;
+      if (s.z <= 12) {
+        s.z = 1000;
+        s.pz = 1000;
+        s.x = (Math.random() - 0.5) * w * 2.0;
+        s.y = (Math.random() - 0.5) * h * 2.0;
+      }
+
+      const k = 380 / s.z;
+      const px = cx + s.x * k;
+      const py = cy + s.y * k;
+
+      const pk = 380 / s.pz;
+      const prevX = cx + s.x * pk;
+      const prevY = cy + s.y * pk;
+      s.pz = s.z;
+
+      if (px >= -50 && px <= w + 50 && py >= -50 && py <= h + 50) {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = Math.max(1, s.width * k * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Chromatic Warp Cones (Light distortion lines)
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + (1 - progress) * 3;
+      const r1 = Math.min(w, h) * 0.3;
+      const r2 = Math.max(w, h) * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 }
 

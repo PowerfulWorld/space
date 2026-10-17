@@ -31,6 +31,11 @@ class NeonOverdrive {
     this.hazardZones = [];
     this.academy = new PilotAcademy(this);
 
+    // In-game Hyperspace Warp Surge State
+    this.isWarpSurge = false;
+    this.warpSurgeTimer = 0;
+    this.warpSurgeDuration = 3.6;
+
     // Settings
     this.autoAim = true;
     if (window.settingsManager) {
@@ -787,6 +792,33 @@ class NeonOverdrive {
 
   updatePlayer(dt) {
     const p = this.player;
+
+    // In-game Hyperspace Warp Surge Flight (Superluminal Forward Speed!)
+    if (this.isWarpSurge) {
+      this.warpSurgeTimer = Math.max(0, this.warpSurgeTimer - dt);
+      const warpSpeed = 1500;
+      p.vx = Math.cos(p.angle) * warpSpeed;
+      p.vy = Math.sin(p.angle) * warpSpeed;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.invulnerableTimer = 0.5;
+
+      // Wrap around arena boundaries smoothly
+      if (p.x < 150) p.x = this.arenaSize - 200;
+      if (p.x > this.arenaSize - 150) p.x = 200;
+      if (p.y < 150) p.y = this.arenaSize - 200;
+      if (p.y > this.arenaSize - 150) p.y = 200;
+
+      // Rapid thruster flare sparks
+      this.renderer.particles.spawn(
+        p.x - Math.cos(p.angle) * 22 + (Math.random() - 0.5) * 8,
+        p.y - Math.sin(p.angle) * 22 + (Math.random() - 0.5) * 8,
+        -Math.cos(p.angle) * 450 + (Math.random() - 0.5) * 100,
+        -Math.sin(p.angle) * 450 + (Math.random() - 0.5) * 100,
+        3.5, '#00f3ff', 0.28, true
+      );
+      return;
+    }
 
     if (p.invulnerableTimer > 0) p.invulnerableTimer -= dt;
     if (p.flashTimer > 0) p.flashTimer -= dt;
@@ -2242,6 +2274,9 @@ class NeonOverdrive {
     this.renderer.renderBullets(this.enemyBullets);
 
     // 8. Player
+    if (this.isWarpSurge) {
+      this.renderer.renderWarpPlasmaExhaust(this.player, this.warpSurgeTimer / (this.warpSurgeDuration || 1));
+    }
     this.renderer.renderPlayer(this.player);
 
     // 8.5 Cadet Academy render hook (Waypoints & Laser Gates)
@@ -2258,6 +2293,16 @@ class NeonOverdrive {
     }
 
     ctx.restore();
+
+    // 10.5 In-Game Hyperspace Super-Speed Motion Blur & Warp Streaks
+    if (this.isWarpSurge) {
+      const cam = this.renderer.camera;
+      const zoom = cam.zoom || 1;
+      const screenX = (this.player.x - cam.x) * zoom + this.renderer.width / 2;
+      const screenY = (this.player.y - cam.y) * zoom + this.renderer.height / 2;
+      const secColor = (this.missionManager && this.missionManager.activeSector) ? this.missionManager.activeSector.color : '#00f3ff';
+      this.renderer.renderHyperspaceMotionBlur(screenX, screenY, this.warpSurgeTimer / (this.warpSurgeDuration || 1), secColor);
+    }
 
     // 11. CRT Scanlines & Post-Processing
     this.renderer.renderPostProcess();

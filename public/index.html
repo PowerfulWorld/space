@@ -164,25 +164,14 @@
     </div>
   </div>
 
-  <!-- Hyperspace Warp Jump Sequence Overlay -->
-  <div id="hyperspaceWarpModal" class="modal-overlay hyperspace-warp-overlay hidden">
-    <div class="warp-tunnel-backdrop" style="background-image: url('assets/warp_jump.jpg');"></div>
-    <div class="warp-speed-lines"></div>
-    <div class="warp-modal-content">
-      <div class="warp-tag">QUANTUM WARP DRIVE ENGAGED</div>
-      <h1 class="warp-title">HYPERSPACE JUMP</h1>
-      <div class="warp-destination">
-        <span class="warp-dest-label">DESTINATION GALAXY:</span>
-        <span id="warpDestinationName" class="warp-dest-name">SECTOR II: BIO-VOID SWARM</span>
-      </div>
-      <div id="warpRewardText" class="warp-rewards-pill">
-        +400 PLASMA CREDITS • +1 WARP CORE
-      </div>
-      <div class="warp-progress-track">
-        <div class="warp-progress-bar"></div>
-      </div>
-      <div class="warp-disclaimer">RECHARGING SHIELDS • SYNCHRONIZING NEURAL MATRIX • SPEED: 0.99c</div>
+  <!-- In-Game Hyperspace Superluminal Warp Banner (Non-blocking, live in-game HUD) -->
+  <div id="hyperspaceHudBanner" class="hyperspace-hud-banner hidden">
+    <div class="hud-warp-badge">⚡ QUANTUM WARP SURGE • SUPERLUMINAL VELOCITY</div>
+    <div class="hud-warp-dest">WARPING TO <span id="hudWarpDestName">SECTOR II: BIO-VOID SWARM</span></div>
+    <div class="hud-warp-track">
+      <div id="hudWarpProgressBar" class="hud-warp-progress"></div>
     </div>
+    <div id="hudWarpBonus" class="hud-warp-bonus">+400 💎 PLASMA CREDITS • +1 🔮 WARP CORE • HULL REPAIRED</div>
   </div>
 
   <!-- Main Start Menu Modal (Widescreen Sci-Fi Command Bridge) -->
