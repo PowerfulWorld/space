@@ -5108,6 +5108,110 @@ body, html {
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* ==========================================================================
+   Gamepad Menu Navigation & Visual Focus
+   ========================================================================== */
+.gamepad-focused {
+  outline: 2px solid var(--neon-cyan, #00f3ff) !important;
+  box-shadow: 0 0 20px rgba(0, 243, 255, 0.85), inset 0 0 14px rgba(0, 243, 255, 0.3) !important;
+  transform: scale(1.04) !important;
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.12s ease-out, outline-color 0.12s ease-out !important;
+  z-index: 9999 !important;
+  position: relative;
+  animation: gamepadFocusGlow 1.4s infinite alternate ease-in-out !important;
+}
+
+@keyframes gamepadFocusGlow {
+  0% {
+    box-shadow: 0 0 14px rgba(0, 243, 255, 0.65), inset 0 0 8px rgba(0, 243, 255, 0.25);
+    outline-color: #00f3ff;
+  }
+  100% {
+    box-shadow: 0 0 26px rgba(255, 230, 0, 0.95), inset 0 0 16px rgba(255, 230, 0, 0.45);
+    outline-color: #ffe600;
+  }
+}
+
+/* Floating Gamepad Navigation HUD Prompt */
+.gamepad-nav-prompt-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(4, 10, 24, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 243, 255, 0.45);
+  border-radius: 30px;
+  padding: 7px 22px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 243, 255, 0.25);
+  pointer-events: none;
+  font-family: 'Orbitron', 'Rajdhani', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.95);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.gamepad-nav-prompt-bar.hidden {
+  opacity: 0;
+  transform: translate(-50%, 25px);
+  pointer-events: none;
+}
+
+.gamepad-prompt-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gamepad-prompt-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 10px;
+  width: 20px;
+  height: 20px;
+}
+
+.gamepad-prompt-key.btn-a {
+  background: #107c10;
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(16, 124, 16, 0.85);
+}
+
+.gamepad-prompt-key.btn-b {
+  background: #d83b01;
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(216, 59, 1, 0.85);
+}
+
+.gamepad-prompt-key.btn-stick {
+  background: #252a35;
+  color: #00f3ff;
+  border: 1px solid rgba(0, 243, 255, 0.4);
+  width: auto;
+  border-radius: 10px;
+  padding: 0 7px;
+  height: 20px;
+}
+
+.gamepad-prompt-key.btn-bumper {
+  background: #23272e;
+  color: #ffe600;
+  border: 1px solid rgba(255, 230, 0, 0.4);
+  width: auto;
+  border-radius: 10px;
+  padding: 0 7px;
+  height: 20px;
+}
+
+
 
 
 

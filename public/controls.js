@@ -86,8 +86,19 @@ class ControlsManager {
     this.isRebinding = false;
     this.rebindTarget = null; // { action, deviceType: 'keyboard'|'gamepad' }
 
+    // Menu Navigation State (Stick & D-Pad navigation across all menus)
+    this.focusedElement = null;
+    this.activeMenuContainer = null;
+    this.navHeld = false;
+    this.navStartTime = 0;
+    this.lastNavTime = 0;
+    this.lastMenuButtons = {};
+    this.gamepadModeActive = false;
+
     this.initGamepadListeners();
+    this.initPointerListeners();
     this.loadPreferences();
+    this.startMenuLoop();
   }
 
   loadPreferences() {
@@ -630,6 +641,385 @@ class ControlsManager {
         this.triggerHapticRumble(450, 0.7, 1.0);
         if (window.soundEngine) window.soundEngine.playUIClick();
       });
+    }
+  }
+
+  initPointerListeners() {
+    window.addEventListener('pointerdown', (e) => {
+      this.gamepadModeActive = false;
+      if (this.focusedElement) {
+        this.focusedElement.classList.remove('gamepad-focused');
+      }
+      if (e.target && typeof e.target.closest === 'function') {
+        const interactive = e.target.closest('button, input, select, a, .upgrade-card, .shop-item-card, .ship-hangar-card, .ach-card, .key-binding-chip, .pad-binding-chip, .quick-chassis-btn, .dock-tab-btn');
+        if (interactive) {
+          this.focusedElement = interactive;
+        }
+      }
+    }, { passive: true });
+  }
+
+  getActiveModal() {
+    const overlays = Array.from(document.querySelectorAll('.modal-overlay:not(.hidden)'));
+    if (overlays.length === 0) return null;
+    const modals = overlays.filter(o => o.id !== 'startMenu');
+    if (modals.length === 0) return null;
+    modals.sort((a, b) => {
+      const za = parseInt(window.getComputedStyle(a).zIndex) || 0;
+      const zb = parseInt(window.getComputedStyle(b).zIndex) || 0;
+      return zb - za;
+    });
+    return modals[0];
+  }
+
+  isMenuState() {
+    if (this.getActiveModal()) return true;
+    const sm = document.getElementById('startMenu');
+    if (sm && !sm.classList.contains('hidden')) return true;
+    if (window.gameInstance) {
+      const state = window.gameInstance.state;
+      if (state === 'paused' || state === 'levelup' || state === 'gameover' || state === 'victory') {
+        return true;
+      }
+      if (state !== 'playing') return true;
+    }
+    return false;
+  }
+
+  getActiveMenuContainer() {
+    const modal = this.getActiveModal();
+    if (modal) return modal;
+    const sm = document.getElementById('startMenu');
+    if (sm && !sm.classList.contains('hidden')) return sm;
+    const pm = document.getElementById('pauseMenu');
+    if (pm && !pm.classList.contains('hidden')) return pm;
+    const lm = document.getElementById('levelUpModal');
+    if (lm && !lm.classList.contains('hidden')) return lm;
+    const go = document.getElementById('gameOverModal');
+    if (go && !go.classList.contains('hidden')) return go;
+    return null;
+  }
+
+  getFocusableElements(container) {
+    if (!container) return [];
+    const selector = `
+      button:not([disabled]):not(.hidden),
+      input:not([disabled]):not([type="hidden"]),
+      select:not([disabled]),
+      a:not([disabled]),
+      .upgrade-card,
+      .shop-item-card,
+      .ship-hangar-card,
+      .ach-card,
+      .key-binding-chip,
+      .pad-binding-chip,
+      .quick-chassis-btn,
+      .dock-tab-btn
+    `;
+    const raw = Array.from(container.querySelectorAll(selector));
+    return raw.filter(el => {
+      if (el.offsetParent === null) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 2 && rect.height > 2;
+    });
+  }
+
+  setFocusedElement(el, shouldScroll = true) {
+    if (this.focusedElement && this.focusedElement !== el) {
+      this.focusedElement.classList.remove('gamepad-focused');
+    }
+    this.focusedElement = el;
+    if (el) {
+      el.classList.add('gamepad-focused');
+      if (shouldScroll && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      }
+    }
+  }
+
+  startMenuLoop() {
+    const loop = () => {
+      requestAnimationFrame(loop);
+      this.updateMenuNavigation();
+    };
+    requestAnimationFrame(loop);
+  }
+
+  updateMenuNavigation() {
+    if (this.isRebinding) return;
+
+    const pad = this.getActiveGamepad();
+    const inMenu = this.isMenuState();
+    const promptBar = document.getElementById('gamepadNavPromptBar');
+
+    if (promptBar) {
+      if (pad && inMenu) {
+        promptBar.classList.remove('hidden');
+      } else {
+        promptBar.classList.add('hidden');
+      }
+    }
+
+    if (!pad || !inMenu) {
+      if (this.focusedElement && !inMenu) {
+        this.focusedElement.classList.remove('gamepad-focused');
+        this.focusedElement = null;
+      }
+      return;
+    }
+
+    const container = this.getActiveMenuContainer();
+    if (!container) return;
+
+    if (this.activeMenuContainer !== container) {
+      if (this.focusedElement) {
+        this.focusedElement.classList.remove('gamepad-focused');
+        this.focusedElement = null;
+      }
+      this.activeMenuContainer = container;
+    }
+
+    const focusables = this.getFocusableElements(container);
+    if (focusables.length === 0) return;
+
+    if (!this.focusedElement || !container.contains(this.focusedElement) || this.focusedElement.offsetParent === null) {
+      const preferred = focusables.find(el => 
+        el.id === 'btnQuickLaunch' ||
+        el.id === 'btnResume' ||
+        el.id === 'btnDeployShip' ||
+        el.id === 'btnStartGame' ||
+        el.classList.contains('bridge-primary-launch-btn') ||
+        el.classList.contains('start-btn') ||
+        el.classList.contains('active-tab') ||
+        el.classList.contains('active')
+      ) || focusables[0];
+
+      if (this.gamepadModeActive) {
+        this.setFocusedElement(preferred, false);
+      } else {
+        this.focusedElement = preferred;
+      }
+    }
+
+    let dirX = 0;
+    let dirY = 0;
+
+    const lx = pad.axes && pad.axes[0] ? pad.axes[0] : 0;
+    const ly = pad.axes && pad.axes[1] ? pad.axes[1] : 0;
+    const dz = Math.max(0.38, this.deadzone * 2);
+
+    if (lx < -dz) dirX = -1;
+    else if (lx > dz) dirX = 1;
+
+    if (ly < -dz) dirY = -1;
+    else if (ly > dz) dirY = 1;
+
+    if (pad.buttons[12] && pad.buttons[12].pressed) dirY = -1;
+    if (pad.buttons[13] && pad.buttons[13].pressed) dirY = 1;
+    if (pad.buttons[14] && pad.buttons[14].pressed) dirX = -1;
+    if (pad.buttons[15] && pad.buttons[15].pressed) dirX = 1;
+
+    const now = performance.now();
+    if (dirX === 0 && dirY === 0) {
+      this.navHeld = false;
+      this.navStartTime = 0;
+      this.lastNavTime = 0;
+    } else {
+      this.gamepadModeActive = true;
+      if (this.focusedElement && !this.focusedElement.classList.contains('gamepad-focused')) {
+        this.focusedElement.classList.add('gamepad-focused');
+      }
+
+      if (!this.navHeld) {
+        this.navHeld = true;
+        this.navStartTime = now;
+        this.lastNavTime = now;
+        this.navigateMenu(dirX, dirY, container, focusables);
+      } else if (now - this.navStartTime > 260 && now - this.lastNavTime > 130) {
+        this.lastNavTime = now;
+        this.navigateMenu(dirX, dirY, container, focusables);
+      }
+    }
+
+    const isEdge = (idx) => {
+      const isP = pad.buttons[idx] && pad.buttons[idx].pressed;
+      const wasP = !!this.lastMenuButtons[idx];
+      return isP && !wasP;
+    };
+
+    if (isEdge(0)) {
+      this.gamepadModeActive = true;
+      this.triggerHapticRumble(70, 0.4, 0.5);
+      if (this.focusedElement) {
+        if (!this.focusedElement.classList.contains('gamepad-focused')) {
+          this.focusedElement.classList.add('gamepad-focused');
+        }
+        if (this.focusedElement.tagName === 'INPUT' && this.focusedElement.type === 'checkbox') {
+          this.focusedElement.checked = !this.focusedElement.checked;
+          this.focusedElement.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          this.focusedElement.click();
+        }
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      }
+    }
+
+    if (isEdge(1)) {
+      this.gamepadModeActive = true;
+      this.triggerHapticRumble(50, 0.3, 0.3);
+      this.handleMenuBack(container);
+    }
+
+    if (isEdge(4)) {
+      this.gamepadModeActive = true;
+      this.triggerHapticRumble(60, 0.3, 0.4);
+      this.handleTabSwitch(container, -1);
+    }
+    if (isEdge(5)) {
+      this.gamepadModeActive = true;
+      this.triggerHapticRumble(60, 0.3, 0.4);
+      this.handleTabSwitch(container, 1);
+    }
+
+    pad.buttons.forEach((b, idx) => {
+      this.lastMenuButtons[idx] = b.pressed;
+    });
+  }
+
+  navigateMenu(dirX, dirY, container, focusables) {
+    if (!this.focusedElement) {
+      this.setFocusedElement(focusables[0]);
+      return;
+    }
+
+    if (this.focusedElement.tagName === 'INPUT' && this.focusedElement.type === 'range' && dirX !== 0 && dirY === 0) {
+      const slider = this.focusedElement;
+      const min = parseFloat(slider.min) || 0;
+      const max = parseFloat(slider.max) || 100;
+      const step = parseFloat(slider.step) || ((max - min) / 20) || 1;
+      const val = parseFloat(slider.value) || min;
+      const nextVal = Math.min(max, Math.max(min, val + dirX * step));
+      if (nextVal !== val) {
+        slider.value = nextVal;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        slider.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      }
+      return;
+    }
+
+    if (this.focusedElement.tagName === 'SELECT' && dirX !== 0 && dirY === 0) {
+      const sel = this.focusedElement;
+      const nextIdx = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + dirX));
+      if (nextIdx !== sel.selectedIndex) {
+        sel.selectedIndex = nextIdx;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      }
+      return;
+    }
+
+    const curRect = this.focusedElement.getBoundingClientRect();
+    const curCx = curRect.left + curRect.width / 2;
+    const curCy = curRect.top + curRect.height / 2;
+
+    let bestEl = null;
+    let bestScore = Infinity;
+
+    for (const el of focusables) {
+      if (el === this.focusedElement) continue;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = cx - curCx;
+      const dy = cy - curCy;
+
+      let inDirection = false;
+      let score = Infinity;
+
+      if (dirY !== 0) {
+        if ((dirY > 0 && dy > 4) || (dirY < 0 && dy < -4)) {
+          inDirection = true;
+          score = Math.abs(dy) + Math.abs(dx) * 2.2;
+        }
+      } else if (dirX !== 0) {
+        if ((dirX > 0 && dx > 4) || (dirX < 0 && dx < -4)) {
+          inDirection = true;
+          score = Math.abs(dx) + Math.abs(dy) * 2.2;
+        }
+      }
+
+      if (inDirection && score < bestScore) {
+        bestScore = score;
+        bestEl = el;
+      }
+    }
+
+    if (!bestEl) {
+      const curIdx = focusables.indexOf(this.focusedElement);
+      const delta = (dirY > 0 || dirX > 0) ? 1 : -1;
+      const nextIdx = (curIdx + delta + focusables.length) % focusables.length;
+      bestEl = focusables[nextIdx];
+    }
+
+    if (bestEl) {
+      this.setFocusedElement(bestEl);
+      if (window.soundEngine) window.soundEngine.playUIClick();
+    }
+  }
+
+  handleMenuBack(container) {
+    if (this.isRebinding) {
+      this.cancelRebinding();
+      return;
+    }
+
+    if (container && container.classList.contains('modal-overlay')) {
+      const closeBtn = container.querySelector('.modal-close-icon-btn, #btnCloseSettingsTop, #btnCloseHangarTop, #btnCloseControlsTop, #btnCloseGuideTop, #btnCloseAccountTop, #btnCloseShopTop, #btnCloseLeaderboardTop, #btnCloseAchievements, #btnCloseSettings, #btnCloseControls');
+      if (closeBtn) {
+        closeBtn.click();
+        return;
+      }
+
+      if (container.id === 'pauseMenu') {
+        const resumeBtn = document.getElementById('btnResume');
+        if (resumeBtn) {
+          resumeBtn.click();
+        } else if (window.gameInstance) {
+          window.gameInstance.togglePause();
+        }
+        return;
+      }
+
+      container.classList.add('hidden');
+      if (window.soundEngine) window.soundEngine.playUIClick();
+    }
+  }
+
+  handleTabSwitch(container, direction) {
+    if (!container) return;
+
+    const tabSelectors = [
+      '.hangar-modal-tabs button',
+      '.quick-chassis-btn',
+      '.bridge-bottom-dock .dock-tab-btn',
+      '.ach-filter-btn',
+      '.shop-tab-btn'
+    ];
+
+    for (const sel of tabSelectors) {
+      const tabs = Array.from(container.querySelectorAll(sel)).filter(t => t.offsetParent !== null);
+      if (tabs.length > 1) {
+        const activeIdx = tabs.findIndex(t => t.classList.contains('active') || t.classList.contains('active-tab'));
+        const curIdx = activeIdx >= 0 ? activeIdx : 0;
+        const nextIdx = (curIdx + direction + tabs.length) % tabs.length;
+        tabs[nextIdx].click();
+        this.setFocusedElement(tabs[nextIdx]);
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        return;
+      }
     }
   }
 }
