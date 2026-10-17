@@ -154,7 +154,7 @@ class NeonOverdrive {
       y: this.arenaSize / 2,
       vx: 0,
       vy: 0,
-      radius: 18,
+      radius: shipCfg.radius || 19,
       angle: 0,
       shipConfig: shipCfg,
 
