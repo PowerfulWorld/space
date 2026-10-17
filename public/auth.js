@@ -170,7 +170,11 @@ class AuthManager {
         if (profEmail) profEmail.textContent = this.profile.email || 'pilot@matrix.net';
         if (profLevel) profLevel.textContent = `LVL ${this.profile.accountLevel || 1}`;
         if (profCredits) profCredits.textContent = (this.profile.plasmaCredits || 0).toLocaleString();
-        if (profHighScore) profHighScore.textContent = (this.profile.stats?.highScore || this.profile.stats?.highestScore || 0).toLocaleString();
+        if (profHighScore) {
+          const localBest = parseInt(localStorage.getItem('neon_overdrive_high_score') || '0', 10);
+          const cloudBest = Number(this.profile.stats?.highScore || this.profile.stats?.highestScore || 0);
+          profHighScore.textContent = Math.max(localBest, cloudBest).toLocaleString();
+        }
         if (profRuns) profRuns.textContent = (this.profile.stats?.runsCount || this.profile.stats?.totalRuns || 0).toLocaleString();
       } else {
         guestView.classList.remove('hidden');

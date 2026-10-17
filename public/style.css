@@ -3462,6 +3462,11 @@ body, html {
   color: #ffffff;
 }
 
+.wallet-stat.best-score strong {
+  color: var(--neon-gold);
+  text-shadow: 0 0 10px rgba(255, 230, 0, 0.6);
+}
+
 .wallet-stat.credits strong {
   color: var(--neon-cyan);
 }

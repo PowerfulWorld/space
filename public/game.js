@@ -2217,20 +2217,7 @@ class NeonOverdrive {
       try { navigator.vibrate([100, 50, 150]); } catch (e) {}
     }
 
-    // Sync Run to Database & Cloud Account
-    if (window.authManager && window.authManager.isLoggedIn()) {
-      const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2);
-      window.authManager.syncRun({
-        score: this.score,
-        kills: this.kills,
-        time: Math.floor(this.gameTime),
-        wave: this.waveManager.currentWave,
-        ship: this.selectedShipId,
-        creditsEarned: earnedCredits
-      });
-    }
-
-    this.checkLeaderboardQualification('DEFEAT');
+    this.processEndgameResults('DEFEAT');
   }
 
   triggerVictory() {
@@ -2244,31 +2231,98 @@ class NeonOverdrive {
       try { navigator.vibrate([80, 50, 80, 50, 120]); } catch (e) {}
     }
 
-    // Sync Run to Database & Cloud Account
-    if (window.authManager && window.authManager.isLoggedIn()) {
-      const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2) + 500;
-      window.authManager.syncRun({
+    this.processEndgameResults('VICTORY');
+  }
+
+  processEndgameResults(resultStatus) {
+    const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2) + (resultStatus === 'VICTORY' ? 500 : 0);
+
+    // Deposit earned credits to RPG tech tree wallet
+    if (window.techTreeManager && earnedCredits > 0) {
+      window.techTreeManager.addCredits(earnedCredits);
+    }
+
+    const oldPersonalBest = window.leaderboardManager
+      ? window.leaderboardManager.getPersonalBest()
+      : parseInt(localStorage.getItem('neon_overdrive_high_score') || '0', 10);
+
+    const isNewRecord = this.score > oldPersonalBest && this.score > 0;
+    const finalBest = Math.max(oldPersonalBest, this.score);
+    this.isNewRecordAchieved = isNewRecord;
+    this.finalBestScore = finalBest;
+
+    // Immediately save personal best to localStorage
+    try {
+      localStorage.setItem('neon_overdrive_high_score', finalBest.toString());
+    } catch (e) {}
+
+    // Get current pilot name
+    let pilotName = 'CYBER_PILOT';
+    if (window.authManager && window.authManager.profile && window.authManager.profile.codename && window.authManager.profile.codename !== 'GUEST PILOT') {
+      pilotName = window.authManager.profile.codename;
+    } else {
+      const stored = localStorage.getItem('neon_pilot_codename');
+      if (stored) pilotName = stored;
+    }
+
+    // Auto-record run in leaderboard right now so NO score can EVER be lost
+    if (window.leaderboardManager && this.score > 0) {
+      window.leaderboardManager.recordRun({
+        name: pilotName,
         score: this.score,
+        ship: (this.player && this.player.shipConfig && this.player.shipConfig.name) ? this.player.shipConfig.name : 'Vortex Apex',
         kills: this.kills,
-        time: Math.floor(this.gameTime),
-        wave: this.waveManager.currentWave,
-        ship: this.selectedShipId,
-        creditsEarned: earnedCredits
+        time: this.formatTime(this.gameTime),
+        wave: (this.waveManager && this.waveManager.currentWave) ? this.waveManager.currentWave : 1
       });
     }
 
-    this.checkLeaderboardQualification('VICTORY');
-  }
-
-  checkLeaderboardQualification(resultStatus) {
-    const isQual = window.leaderboardManager && window.leaderboardManager.isEligibleForTop10(this.score);
-
-    if (isQual) {
-      document.getElementById('highScorePromptScore').textContent = this.score.toLocaleString();
-      document.getElementById('highScoreInputModal').classList.remove('hidden');
-    } else {
-      this.showGameOverModal(resultStatus);
+    // Cloud progression sync if account is logged in
+    if (window.authManager) {
+      if (window.authManager.isLoggedIn()) {
+        window.authManager.syncRun({
+          score: this.score,
+          kills: this.kills,
+          timeSec: Math.floor(this.gameTime),
+          time: this.formatTime(this.gameTime),
+          wave: (this.waveManager && this.waveManager.currentWave) ? this.waveManager.currentWave : 1,
+          ship: this.selectedShipId,
+          creditsEarned: earnedCredits
+        });
+      } else {
+        // Update local guest stats
+        if (!window.authManager.profile.stats) window.authManager.profile.stats = {};
+        window.authManager.profile.stats.highScore = finalBest;
+        window.authManager.profile.stats.runsCount = (window.authManager.profile.stats.runsCount || 0) + 1;
+        window.authManager.profile.stats.totalKills = (window.authManager.profile.stats.totalKills || 0) + this.kills;
+        window.authManager.updateUI();
+      }
     }
+
+    // If new personal record or qualifies for leaderboard entry, prompt for codename
+    const isQual = isNewRecord || (window.leaderboardManager && window.leaderboardManager.isEligibleForTop10(this.score));
+
+    if (isQual && this.score > 0) {
+      const promptEl = document.getElementById('highScorePromptScore');
+      if (promptEl) promptEl.textContent = this.score.toLocaleString();
+      const inputEl = document.getElementById('inputPilotCodename');
+      if (inputEl) inputEl.value = pilotName;
+
+      const modal = document.getElementById('highScoreInputModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        this.pendingResultStatus = resultStatus;
+        if (inputEl) {
+          setTimeout(() => {
+            inputEl.focus();
+            inputEl.select();
+          }, 100);
+        }
+        return;
+      }
+    }
+
+    this.showGameOverModal(resultStatus);
   }
 
   showGameOverModal(resultStatus) {
@@ -2282,31 +2336,64 @@ class NeonOverdrive {
   }
 
   populateEndgameStats() {
-    document.getElementById('statScore').textContent = this.score.toLocaleString();
-    document.getElementById('statTime').textContent = this.formatTime(this.gameTime);
-    document.getElementById('statKills').textContent = this.kills.toLocaleString();
-    document.getElementById('statCombo').textContent = `x${this.maxCombo}`;
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+    const best = this.finalBestScore || (window.leaderboardManager ? window.leaderboardManager.getPersonalBest() : 0);
 
+    const statScoreEl = document.getElementById('statScore');
+    if (statScoreEl) statScoreEl.textContent = this.score.toLocaleString();
+
+    const statTimeEl = document.getElementById('statTime');
+    if (statTimeEl) statTimeEl.textContent = this.formatTime(this.gameTime);
+
+    const statKillsEl = document.getElementById('statKills');
+    if (statKillsEl) statKillsEl.textContent = this.kills.toLocaleString();
+
+    const statComboEl = document.getElementById('statCombo');
+    if (statComboEl) statComboEl.textContent = `x${this.maxCombo}`;
+
+    const statBestEl = document.getElementById('statPersonalBest');
+    if (statBestEl) statBestEl.textContent = best.toLocaleString();
+
+    // Prominent High Score Notification Banner
+    const noticeEl = document.getElementById('highScoreNotice');
+    if (noticeEl) {
+      if (this.isNewRecordAchieved) {
+        noticeEl.innerHTML = `🏆 <strong style="color:var(--neon-gold); text-shadow: 0 0 12px rgba(255,230,0,0.8);">${isRu ? 'НОВЫЙ ЛИЧНЫЙ РЕКОРД!' : 'NEW PERSONAL RECORD!'}</strong> (${this.score.toLocaleString()})`;
+        noticeEl.classList.add('pulse-gold');
+      } else {
+        noticeEl.innerHTML = `${isRu ? 'ЛИЧНЫЙ РЕКОРД' : 'PERSONAL BEST'}: <strong style="color:var(--neon-gold);">${best.toLocaleString()}</strong>`;
+        noticeEl.classList.remove('pulse-gold');
+      }
+    }
+
+    // Weapon DPS Telemetry
     const breakdownEl = document.getElementById('weaponBreakdown');
-    breakdownEl.innerHTML = '';
-    const totalDmg = Object.values(this.damageStats).reduce((a, b) => a + b, 0) || 1;
+    if (breakdownEl) {
+      breakdownEl.innerHTML = '';
+      const totalDmg = Object.values(this.damageStats).reduce((a, b) => a + b, 0) || 1;
 
-    Object.keys(this.damageStats).forEach((wid) => {
-      const dmg = this.damageStats[wid];
-      const pct = Math.round((dmg / totalDmg) * 100);
-      const wName = WEAPONS_CONFIG[wid] ? WEAPONS_CONFIG[wid].name : wid;
+      Object.keys(this.damageStats).forEach((wid) => {
+        const dmg = this.damageStats[wid];
+        const pct = Math.round((dmg / totalDmg) * 100);
+        const wName = WEAPONS_CONFIG[wid] ? WEAPONS_CONFIG[wid].name : wid;
 
-      const row = document.createElement('div');
-      row.className = 'dps-row';
-      row.innerHTML = `
-        <div class="dps-name">${wName}</div>
-        <div class="dps-bar-container">
-          <div class="dps-bar" style="width: ${pct}%"></div>
-        </div>
-        <div class="dps-val">${dmg.toLocaleString()} (${pct}%)</div>
-      `;
-      breakdownEl.appendChild(row);
-    });
+        const row = document.createElement('div');
+        row.className = 'dps-row';
+        row.innerHTML = `
+          <div class="dps-name">${wName}</div>
+          <div class="dps-bar-container">
+            <div class="dps-bar" style="width: ${pct}%"></div>
+          </div>
+          <div class="dps-val">${dmg.toLocaleString()} (${pct}%)</div>
+        `;
+        breakdownEl.appendChild(row);
+      });
+    }
+
+    // Sync bridge UI
+    if (window.leaderboardManager) {
+      window.leaderboardManager.updateUI();
+    }
   }
 
   // ==========================================

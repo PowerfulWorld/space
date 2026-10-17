@@ -17,6 +17,7 @@ class LeaderboardManager {
   constructor() {
     this.scoresKey = 'neon_overdrive_leaderboard';
     this.achievementsKey = 'neon_overdrive_achievements';
+    this.highScoreKey = 'neon_overdrive_high_score';
 
     this.defaultScores = [
       { name: 'VALKYRIE_01', score: 184500, ship: 'Vortex Apex', kills: 1420, time: '10:45', wave: 14, date: '2026-10-15' },
@@ -29,12 +30,62 @@ class LeaderboardManager {
 
     this.scores = this.loadScores();
     this.unlockedAchievements = this.loadAchievements();
+
+    // Auto-sync UI across all screens on initialization
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', () => this.updateUI());
+    } else {
+      setTimeout(() => this.updateUI(), 0);
+    }
+  }
+
+  getPersonalBest() {
+    try {
+      const saved = localStorage.getItem(this.highScoreKey);
+      if (saved !== null && saved !== undefined) {
+        return parseInt(saved, 10) || 0;
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  setPersonalBest(score) {
+    const num = Math.max(0, parseInt(score, 10) || 0);
+    const current = this.getPersonalBest();
+    if (num > current) {
+      try {
+        localStorage.setItem(this.highScoreKey, num.toString());
+      } catch (e) {}
+      this.updateUI();
+      return true; // New record broken!
+    }
+    return false;
+  }
+
+  updateUI() {
+    const best = this.getPersonalBest();
+
+    // Update Start Menu / Bridge Top Bar record pill
+    const menuEl = document.getElementById('menuBestScoreDisplay');
+    if (menuEl) menuEl.textContent = best.toLocaleString();
+
+    // Update Pilot Profile High Score card
+    const profEl = document.getElementById('profHighScore');
+    if (profEl) {
+      const currentProf = parseInt(profEl.textContent.replace(/\D/g, '') || '0', 10);
+      if (best > currentProf || !profEl.textContent || profEl.textContent === '0') {
+        profEl.textContent = best.toLocaleString();
+      }
+    }
   }
 
   loadScores() {
     try {
       const raw = localStorage.getItem(this.scoresKey);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
     } catch (e) {
       console.warn('Failed to load leaderboard', e);
     }
@@ -73,17 +124,58 @@ class LeaderboardManager {
   }
 
   isEligibleForTop10(score) {
-    if (this.scores.length < 10) return true;
-    return score > this.scores[this.scores.length - 1].score;
+    if (!score || score <= 0) return false;
+    const currentBest = this.getPersonalBest();
+    if (score > currentBest) return true;
+    if (this.scores.length < 20) return true;
+    return score >= this.scores[this.scores.length - 1].score;
+  }
+
+  recordRun(entry) {
+    if (!entry || !entry.score || entry.score <= 0) return { isNewRecord: false };
+
+    const isNewRecord = this.setPersonalBest(entry.score);
+
+    // Save or update player's entry on the leaderboard table
+    const targetName = (entry.name || 'CYBER_PILOT').trim().toUpperCase();
+    const existingIndex = this.scores.findIndex((s) => s.name && s.name.trim().toUpperCase() === targetName);
+
+    if (existingIndex !== -1) {
+      if (entry.score >= this.scores[existingIndex].score) {
+        this.scores[existingIndex] = {
+          name: targetName,
+          score: entry.score,
+          ship: entry.ship || 'Vortex Apex',
+          kills: entry.kills || 0,
+          time: entry.time || '00:00',
+          wave: entry.wave || 1,
+          date: entry.date || new Date().toISOString().split('T')[0]
+        };
+      }
+    } else {
+      this.scores.push({
+        name: targetName,
+        score: entry.score,
+        ship: entry.ship || 'Vortex Apex',
+        kills: entry.kills || 0,
+        time: entry.time || '00:00',
+        wave: entry.wave || 1,
+        date: entry.date || new Date().toISOString().split('T')[0]
+      });
+    }
+
+    this.scores.sort((a, b) => b.score - a.score);
+    if (this.scores.length > 25) {
+      this.scores = this.scores.slice(0, 25);
+    }
+    this.saveScores();
+    this.updateUI();
+
+    return { isNewRecord };
   }
 
   addScore(entry) {
-    this.scores.push(entry);
-    this.scores.sort((a, b) => b.score - a.score);
-    if (this.scores.length > 20) {
-      this.scores = this.scores.slice(0, 20);
-    }
-    this.saveScores();
+    return this.recordRun(entry);
   }
 
   unlockAchievement(id) {
