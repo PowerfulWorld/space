@@ -12,7 +12,7 @@ const GALAXY_SECTORS = [
     color: '#00f3ff',
     bossName: 'Giga-Behemoth Prime',
     bossId: 'giga_behemoth',
-    creditBonus: 400,
+    creditBonus: 100,
     objectives: [
       { id: 'kills', desc: 'Eliminate 60 Hostile Drones', target: 60, current: 0, metric: 'kills' },
       { id: 'crystals', desc: 'Harvest 250 Energy Crystals', target: 250, current: 0, metric: 'crystals' },
@@ -27,7 +27,7 @@ const GALAXY_SECTORS = [
     color: '#b700ff',
     bossName: 'Hive Queen Scylla',
     bossId: 'hive_queen_scylla',
-    creditBonus: 650,
+    creditBonus: 150,
     objectives: [
       { id: 'kills', desc: 'Purge 120 Bio-Leeches & Swarms', target: 120, current: 0, metric: 'kills' },
       { id: 'meteors', desc: 'Shatter 6 Toxin Asteroids', target: 6, current: 0, metric: 'meteors' },
@@ -42,7 +42,7 @@ const GALAXY_SECTORS = [
     color: '#bd00ff',
     bossName: 'Ancient Void Gorgon',
     bossId: 'void_gorgon',
-    creditBonus: 950,
+    creditBonus: 200,
     objectives: [
       { id: 'kills', desc: 'Eliminate 180 Singularity Vessels', target: 180, current: 0, metric: 'kills' },
       { id: 'survive', desc: 'Survive 4:00 Minutes in Gravity Void', target: 240, current: 0, metric: 'survival_time' },
@@ -57,7 +57,7 @@ const GALAXY_SECTORS = [
     color: '#ffaa00',
     bossName: 'Chrono-Leviathan',
     bossId: 'chrono_leviathan',
-    creditBonus: 1400,
+    creditBonus: 250,
     objectives: [
       { id: 'kills', desc: 'Neutralize 240 Solar Mech Cruisers', target: 240, current: 0, metric: 'kills' },
       { id: 'combo', desc: 'Attain a x40 Kill Combo', target: 40, current: 0, metric: 'max_combo' },
@@ -72,7 +72,7 @@ const GALAXY_SECTORS = [
     color: '#ff0055',
     bossName: 'Nexus Architect Prime',
     bossId: 'nexus_architect',
-    creditBonus: 2500,
+    creditBonus: 350,
     objectives: [
       { id: 'kills', desc: 'Survive the Endless Abyss (350 Kills)', target: 350, current: 0, metric: 'kills' },
       { id: 'overdrive', desc: 'Detonate 6 Overdrive Ultimates', target: 6, current: 0, metric: 'overdrives' },
@@ -87,7 +87,7 @@ const GALAXY_SECTORS = [
     color: '#ff3700',
     bossName: 'Solar Colossus Ignis',
     bossId: 'solar_colossus',
-    creditBonus: 4000,
+    creditBonus: 450,
     objectives: [
       { id: 'kills', desc: 'Annihilate 450 Solar Mech Cruisers', target: 450, current: 0, metric: 'kills' },
       { id: 'meteors', desc: 'Shatter 12 Solar Magma Asteroids', target: 12, current: 0, metric: 'meteors' },
@@ -102,7 +102,7 @@ const GALAXY_SECTORS = [
     color: '#9000ff',
     bossName: 'Oblivion Harbinger Abyss',
     bossId: 'oblivion_harbinger',
-    creditBonus: 6500,
+    creditBonus: 600,
     objectives: [
       { id: 'kills', desc: 'Purge 600 Void Hostiles in Singularity', target: 600, current: 0, metric: 'kills' },
       { id: 'survive', desc: 'Endure 6:00 Minutes in Gravitational Collapse', target: 360, current: 0, metric: 'survival_time' },
@@ -117,7 +117,7 @@ const GALAXY_SECTORS = [
     color: '#00ffcc',
     bossName: 'Apex Cyber-Overmind',
     bossId: 'apex_overmind',
-    creditBonus: 12000,
+    creditBonus: 750,
     objectives: [
       { id: 'kills', desc: 'Vaporize 800 Apex Matrix Drones', target: 800, current: 0, metric: 'kills' },
       { id: 'overdrive', desc: 'Detonate 10 Overdrive Ultimates', target: 10, current: 0, metric: 'overdrives' },
@@ -128,11 +128,11 @@ const GALAXY_SECTORS = [
     id: 'sector_hyper_rift',
     num: 9,
     name: 'Sector IX: Hyper-Dimensional Rift',
-    sub: 'Non-Euclidean Void & Chaos Entities',
+    sub: 'Non-Euclidean Chaos & Rift Horrors',
     color: '#ff00aa',
     bossName: 'Cosmic Chimera Ouroboros',
     bossId: 'cosmic_ouroboros',
-    creditBonus: 20000,
+    creditBonus: 950,
     objectives: [
       { id: 'kills', desc: 'Purge 1,000 Dimensional Void Horrors', target: 1000, current: 0, metric: 'kills' },
       { id: 'meteors', desc: 'Shatter 16 Astral Hyper-Shards', target: 16, current: 0, metric: 'meteors' },
@@ -143,11 +143,11 @@ const GALAXY_SECTORS = [
     id: 'sector_god_engine',
     num: 10,
     name: 'Sector X: The Primordial God-Engine',
-    sub: 'Origin Singularity & Omnipotent Machine Deus',
+    sub: 'Origin Singularity & Machine Deus',
     color: '#ffe600',
     bossName: 'Chronos Deus Prime',
     bossId: 'chronos_deus',
-    creditBonus: 35000,
+    creditBonus: 1200,
     objectives: [
       { id: 'kills', desc: 'Slay 1,500 Seraphic Defense Guardians', target: 1500, current: 0, metric: 'kills' },
       { id: 'overdrive', desc: 'Detonate 14 Overdrive Ultimates', target: 14, current: 0, metric: 'overdrives' },
@@ -162,7 +162,7 @@ const GALAXY_SECTORS = [
     color: '#ffffff',
     bossName: 'Omni-Empowered Apex Pantheon',
     bossId: 'apex_overmind',
-    creditBonus: 50000,
+    creditBonus: 1500,
     objectives: [
       { id: 'kills', desc: 'Annihilate 2,000 Transcendent Entities', target: 2000, current: 0, metric: 'kills' },
       { id: 'survive', desc: 'Survive 12:00 Minutes in Pantheon Reality', target: 720, current: 0, metric: 'survival_time' },
@@ -228,6 +228,13 @@ class GalaxyMissionManager {
   }
 
   showObjectiveCompleteToast(desc) {
+    // If a toast already exists, immediately clear it to avoid stacking or freezing
+    if (this.activeObjectiveToast) {
+      try { this.activeObjectiveToast.remove(); } catch (_) {}
+      this.activeObjectiveToast = null;
+    }
+    clearTimeout(this._objectiveToastTimeout);
+
     const toast = document.createElement('div');
     toast.className = 'objective-toast';
     toast.innerHTML = `
@@ -235,11 +242,17 @@ class GalaxyMissionManager {
       <span class="toast-text">OBJECTIVE COMPLETE: ${desc}</span>
     `;
     document.body.appendChild(toast);
-    setTimeout(() => toast.classList.add('show'), 20);
-    setTimeout(() => {
+    this.activeObjectiveToast = toast;
+
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    this._objectiveToastTimeout = setTimeout(() => {
       toast.classList.remove('show');
-      setTimeout(() => toast.remove(), 400);
-    }, 3200);
+      setTimeout(() => {
+        try { toast.remove(); } catch (_) {}
+        if (this.activeObjectiveToast === toast) this.activeObjectiveToast = null;
+      }, 350);
+    }, 2400);
 
     if (window.soundEngine && window.soundEngine.playLevelUp) {
       window.soundEngine.playLevelUp();
@@ -271,7 +284,7 @@ class GalaxyMissionManager {
       this.game.renderer.camera.addTrauma(0.4);
     }
 
-    // Show Warp Ready Banner
+    // Show Warp Ready Banner with strict auto-dismiss timer
     const warpBanner = document.getElementById('warpGateBanner');
     if (warpBanner) {
       warpBanner.classList.remove('hidden');
@@ -279,17 +292,26 @@ class GalaxyMissionManager {
       if (titleEl) {
         titleEl.textContent = `🌌 HYPERSPACE WARP GATE ONLINE: ${this.activeSector.name} CLEARED!`;
       }
+      clearTimeout(this._warpBannerTimeout);
+      this._warpBannerTimeout = setTimeout(() => {
+        warpBanner.classList.add('hidden');
+      }, 2600);
     }
 
-    // Auto trigger warp jump after short celebration or button tap
-    setTimeout(() => {
+    // Auto trigger warp jump after short celebration
+    clearTimeout(this._warpJumpTimeout);
+    this._warpJumpTimeout = setTimeout(() => {
       this.executeHyperspaceJump();
-    }, 4500);
+    }, 3200);
   }
 
   executeHyperspaceJump() {
     if (this.isWarping) return;
     this.isWarping = true;
+
+    // Guaranteed cleanup of warpGateBanner
+    const warpBanner = document.getElementById('warpGateBanner');
+    if (warpBanner) warpBanner.classList.add('hidden');
 
     const nextSector = GALAXY_SECTORS[(this.currentSectorIndex + 1) % GALAXY_SECTORS.length];
 
@@ -332,7 +354,8 @@ class GalaxyMissionManager {
     }
 
     // Complete warp surge transition to next sector after 3.6s of super-speed flight
-    setTimeout(() => {
+    clearTimeout(this._warpSurgeTimeout);
+    this._warpSurgeTimeout = setTimeout(() => {
       this.currentSectorIndex = (this.currentSectorIndex + 1) % GALAXY_SECTORS.length;
       this.initSector(this.currentSectorIndex);
 
@@ -368,7 +391,6 @@ class GalaxyMissionManager {
         hudWarp.classList.add('hidden');
       }
 
-      const warpBanner = document.getElementById('warpGateBanner');
       if (warpBanner) {
         warpBanner.classList.add('hidden');
       }
@@ -380,6 +402,25 @@ class GalaxyMissionManager {
       this.isWarping = false;
       this.updateHUDTracker();
     }, 3600);
+  }
+
+  clearAllAlerts() {
+    clearTimeout(this._objectiveToastTimeout);
+    clearTimeout(this._warpBannerTimeout);
+    clearTimeout(this._warpJumpTimeout);
+    clearTimeout(this._warpSurgeTimeout);
+
+    if (this.activeObjectiveToast) {
+      try { this.activeObjectiveToast.remove(); } catch (_) {}
+      this.activeObjectiveToast = null;
+    }
+    document.querySelectorAll('.objective-toast').forEach(el => el.remove());
+
+    const warpBanner = document.getElementById('warpGateBanner');
+    if (warpBanner) warpBanner.classList.add('hidden');
+
+    const hudWarp = document.getElementById('hyperspaceHudBanner');
+    if (hudWarp) hudWarp.classList.add('hidden');
   }
 
   updateHUDTracker() {

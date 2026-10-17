@@ -759,6 +759,12 @@ class AchievementsManager {
 
   // Elegant in-game slide-in toast notification
   showToast(ach) {
+    if (this.activeToast) {
+      try { this.activeToast.remove(); } catch (_) {}
+      this.activeToast = null;
+    }
+    clearTimeout(this._toastTimeout);
+
     const locale = this.getLocale();
     const title = ach.title[locale] || ach.title.en;
     const category = ach.category[locale] || ach.category.en;
@@ -778,6 +784,7 @@ class AchievementsManager {
     `;
 
     document.body.appendChild(toast);
+    this.activeToast = toast;
 
     // Audio chime
     if (window.soundEngine) {
@@ -789,11 +796,14 @@ class AchievementsManager {
       toast.classList.add('visible');
     });
 
-    // Auto remove after 4.5 seconds
-    setTimeout(() => {
+    // Auto remove after 2.8 seconds
+    this._toastTimeout = setTimeout(() => {
       toast.classList.remove('visible');
-      setTimeout(() => toast.remove(), 400);
-    }, 4500);
+      setTimeout(() => {
+        try { toast.remove(); } catch (_) {}
+        if (this.activeToast === toast) this.activeToast = null;
+      }, 350);
+    }, 2800);
   }
 
   // Render the full modal matching user's screenshot layout

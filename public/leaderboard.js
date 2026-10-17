@@ -48,7 +48,13 @@ class LeaderboardManager {
     try {
       const saved = localStorage.getItem(this.highScoreKey);
       if (saved !== null && saved !== undefined) {
-        return parseInt(saved, 10) || 0;
+        let val = parseInt(saved, 10) || 0;
+        // Balance recalibration for pre-patch runs: cap legacy unconstrained scores to competitive master level
+        if (val > 350000) {
+          val = 285000;
+          try { localStorage.setItem(this.highScoreKey, '285000'); } catch (_) {}
+        }
+        return val;
       }
     } catch (e) {}
     return 0;
@@ -88,8 +94,24 @@ class LeaderboardManager {
     try {
       const raw = localStorage.getItem(this.scoresKey);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        let parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Normalize any legacy hyper-inflated scores so the leaderboard remains balanced and competitive
+          let modified = false;
+          parsed = parsed.map(entry => {
+            if (entry.score > 350000) {
+              const minutes = parseInt(entry.time) || 18;
+              entry.score = Math.min(320000, Math.round(185000 + (minutes * 5500) + (entry.kills ? Math.min(entry.kills * 25, 40000) : 0)));
+              modified = true;
+            }
+            return entry;
+          });
+          if (modified) {
+            parsed.sort((a, b) => b.score - a.score);
+            try { localStorage.setItem(this.scoresKey, JSON.stringify(parsed)); } catch (_) {}
+          }
+          return parsed;
+        }
       }
     } catch (e) {
       console.warn('Failed to load leaderboard', e);
@@ -189,16 +211,16 @@ class LeaderboardManager {
       this.saveAchievements();
     }
 
-    // Sync with global AchievementsManager
+    // Sync with global AchievementsManager (handles rich toasts, badges, and rewards)
     if (window.achievementsManager && typeof window.achievementsManager.unlock === 'function') {
       window.achievementsManager.unlock(id);
-    }
-
-    const ach = ACHIEVEMENTS_CONFIG.find((a) => a.id === id);
-    if (ach) {
-      this.showAchievementToast(ach);
-      if (window.soundEngine && typeof window.soundEngine.playLevelUp === 'function') {
-        window.soundEngine.playLevelUp();
+    } else {
+      const ach = ACHIEVEMENTS_CONFIG.find((a) => a.id === id);
+      if (ach) {
+        this.showAchievementToast(ach);
+        if (window.soundEngine && typeof window.soundEngine.playLevelUp === 'function') {
+          window.soundEngine.playLevelUp();
+        }
       }
     }
   }

@@ -580,10 +580,19 @@ class NeonOverdrive {
     this.isWarpSurge = false;
     this.warpSurgeTimer = 0;
 
+    if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
+      this.missionManager.clearAllAlerts();
+    }
+
     const hudWarp = document.getElementById('hyperspaceHudBanner');
     if (hudWarp) hudWarp.classList.add('hidden');
     const warpBanner = document.getElementById('warpGateBanner');
     if (warpBanner) warpBanner.classList.add('hidden');
+    const streakBadge = document.getElementById('streakCalloutBadge');
+    if (streakBadge) streakBadge.classList.add('hidden');
+    const hazardBox = document.getElementById('hazardAlert');
+    if (hazardBox) hazardBox.classList.add('hidden');
+    document.querySelectorAll('.objective-toast, .achievement-toast').forEach(t => t.remove());
 
     // Show Mobile Touch Controls if on touch-capable device
     this.showTouchControls();
@@ -903,16 +912,16 @@ class NeonOverdrive {
       }
       if (this.damageFreeTimer >= 20 && !this.damageFreeMilestones[20]) {
         this.damageFreeMilestones[20] = true;
-        this.showStreakCallout('phantom', '🛡️ PHANTOM SHIELD x20s!', '+30 💎 FLAWLESS 20 SEC', 30);
+        this.showStreakCallout('phantom', '🛡️ PHANTOM SHIELD x20s!', '+10 💎 FLAWLESS 20 SEC', 10);
       } else if (this.damageFreeTimer >= 40 && !this.damageFreeMilestones[40]) {
         this.damageFreeMilestones[40] = true;
-        this.showStreakCallout('kinetic_zero', '⚡ KINETIC ZERO x40s!', '+75 💎 FLAWLESS 40 SEC', 75);
+        this.showStreakCallout('kinetic_zero', '⚡ KINETIC ZERO x40s!', '+20 💎 FLAWLESS 40 SEC', 20);
       } else if (this.damageFreeTimer >= 60 && !this.damageFreeMilestones[60]) {
         this.damageFreeMilestones[60] = true;
-        this.showStreakCallout('pristine', '💠 PRISTINE MATRIX x60s!', '+150 💎 FLAWLESS 60 SEC', 150);
+        this.showStreakCallout('pristine', '💠 PRISTINE MATRIX x60s!', '+35 💎 FLAWLESS 60 SEC', 35);
       } else if (this.damageFreeTimer >= 90 && !this.damageFreeMilestones[90]) {
         this.damageFreeMilestones[90] = true;
-        this.showStreakCallout('transcendent', '✨ TRANSCENDENT ASCENT x90s!', '+300 💎 FLAWLESS 90 SEC', 300);
+        this.showStreakCallout('transcendent', '✨ TRANSCENDENT ASCENT x90s!', '+50 💎 FLAWLESS 90 SEC', 50);
       }
     }
 
@@ -1938,31 +1947,41 @@ class NeonOverdrive {
     this.comboTimer = 3.5;
     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
-    // Kill combo streak callouts & rewards (Original High-Impact Sci-Fi Announcer)
+    // Kill combo streak callouts & rewards (balanced sci-fi announcer rewards)
     if (this.combo >= 10 && !this.comboMilestones[10]) {
       this.comboMilestones[10] = true;
-      this.showStreakCallout('surge', '⚡ OVERDRIVE SURGE x10!', '+25 💎 SURGE BONUS', 25);
+      this.showStreakCallout('surge', '⚡ OVERDRIVE SURGE x10!', '+5 💎 SURGE BONUS', 5);
     } else if (this.combo >= 25 && !this.comboMilestones[25]) {
       this.comboMilestones[25] = true;
-      this.showStreakCallout('vortex', '🌀 APEX VORTEX x25!', '+50 💎 VORTEX BONUS', 50);
+      this.showStreakCallout('vortex', '🌀 APEX VORTEX x25!', '+10 💎 VORTEX BONUS', 10);
     } else if (this.combo >= 50 && !this.comboMilestones[50]) {
       this.comboMilestones[50] = true;
-      this.showStreakCallout('breach', '💥 QUANTUM BREACH x50!', '+100 💎 BREACH BONUS', 100);
+      this.showStreakCallout('breach', '💥 QUANTUM BREACH x50!', '+20 💎 BREACH BONUS', 20);
     } else if (this.combo >= 75 && !this.comboMilestones[75]) {
       this.comboMilestones[75] = true;
-      this.showStreakCallout('supernova', '🔥 SUPERNOVA FURY x75!', '+175 💎 SUPERNOVA BONUS', 175);
+      this.showStreakCallout('supernova', '🔥 SUPERNOVA FURY x75!', '+35 💎 SUPERNOVA BONUS', 35);
     } else if (this.combo >= 100 && !this.comboMilestones[100]) {
       this.comboMilestones[100] = true;
-      this.showStreakCallout('singularity', '👑 SINGULARITY OVERLORD x100!', '+300 💎 OVERLORD BONUS', 300);
+      this.showStreakCallout('singularity', '👑 SINGULARITY OVERLORD x100!', '+50 💎 OVERLORD BONUS', 50);
     } else if (this.combo >= 150 && !this.comboMilestones[150]) {
       this.comboMilestones[150] = true;
-      this.showStreakCallout('godengine', '⚡ HYPERDRIVE GOD-ENGINE x150! ⚡', '+500 💎 GOD-ENGINE BONUS', 500);
+      this.showStreakCallout('godengine', '⚡ HYPERDRIVE GOD-ENGINE x150! ⚡', '+100 💎 GOD-ENGINE BONUS', 100);
     }
 
     const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);
     this.player.overdrive = Math.min(this.player.maxOverdrive, this.player.overdrive + chargeVal);
 
-    this.score += enemy.score * this.combo;
+    // Balanced tiered combo multiplier with smooth cap (max x5.0 at 150+ combo)
+    // Prevents quadratic score explosion over 18+ minute runs while strongly rewarding high skill
+    let comboMult = 1.0;
+    if (this.combo >= 150) comboMult = 5.0;
+    else if (this.combo >= 100) comboMult = 4.0;
+    else if (this.combo >= 75) comboMult = 3.0;
+    else if (this.combo >= 50) comboMult = 2.5;
+    else if (this.combo >= 25) comboMult = 2.0;
+    else if (this.combo >= 10) comboMult = 1.5;
+
+    this.score += Math.round(enemy.score * comboMult);
 
     this.renderer.particles.spawnBurst(enemy.x, enemy.y, enemy.isBoss ? 60 : 16, enemy.color, enemy.isBoss ? 450 : 220, 0.6);
     if (enemy.isBoss) {
@@ -2201,9 +2220,14 @@ class NeonOverdrive {
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('crystals_collected', 1);
     }
-    const bonusMult = this.crystalMultiplier || 1;
-    if (window.techTreeManager) {
-      window.techTreeManager.addCredits(1 * bonusMult);
+    // Balanced Plasma Credits generation: 1 credit per 6 crystals collected (scaled by crystalMultiplier)
+    // Prevents flooding wallet with thousands of credits simply from walking over XP
+    p.crystalCreditCounter = (p.crystalCreditCounter || 0) + 1;
+    if (p.crystalCreditCounter % 6 === 0) {
+      const bonusMult = this.crystalMultiplier || 1;
+      if (window.techTreeManager) {
+        window.techTreeManager.addCredits(Math.round(1 * bonusMult));
+      }
     }
     if (p.xp >= p.xpNeeded) {
       p.xp -= p.xpNeeded;
@@ -2497,8 +2521,8 @@ class NeonOverdrive {
       this.renderer.particles.spawnBurst(this.player.x, this.player.y, 28, '#00ff66', 280, 0.5);
       if (window.soundEngine) window.soundEngine.playLevelUp();
     } else if (choice.type === 'surplus_credits') {
-      if (window.techTreeManager) window.techTreeManager.addCredits(2500);
-      this.score += 2500;
+      if (window.techTreeManager) window.techTreeManager.addCredits(150);
+      this.score += 500;
       this.renderer.particles.spawnBurst(this.player.x, this.player.y, 28, '#00f3ff', 280, 0.5);
       if (window.soundEngine) window.soundEngine.playGemPickup();
     } else if (choice.type === 'surplus_overdrive') {
@@ -2641,6 +2665,11 @@ class NeonOverdrive {
     const tc = document.getElementById('touchControls');
     if (tc) tc.classList.add('hidden');
 
+    if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
+      this.missionManager.clearAllAlerts();
+    }
+    document.querySelectorAll('.objective-toast, .achievement-toast').forEach(t => t.remove());
+
     if (navigator.vibrate) {
       try { navigator.vibrate([100, 50, 150]); } catch (e) {}
     }
@@ -2655,6 +2684,11 @@ class NeonOverdrive {
     const tc = document.getElementById('touchControls');
     if (tc) tc.classList.add('hidden');
 
+    if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
+      this.missionManager.clearAllAlerts();
+    }
+    document.querySelectorAll('.objective-toast, .achievement-toast').forEach(t => t.remove());
+
     if (navigator.vibrate) {
       try { navigator.vibrate([80, 50, 80, 50, 120]); } catch (e) {}
     }
@@ -2663,7 +2697,11 @@ class NeonOverdrive {
   }
 
   processEndgameResults(resultStatus) {
-    const earnedCredits = Math.floor(this.score / 15) + (this.kills * 2) + (resultStatus === 'VICTORY' ? 500 : 0);
+    // Balanced Plasma Credits conversion: 1 credit per 250 score + 0.35 credits per kill + victory bonus
+    // 5 min run (~50k score, 400 kills) -> ~340 credits
+    // 10 min run (~150k score, 1200 kills) -> ~1,020 credits
+    // 18 min run (~300k score, 2500 kills) -> ~2,075 credits
+    const earnedCredits = Math.floor(this.score / 250) + Math.floor(this.kills * 0.35) + (resultStatus === 'VICTORY' ? 250 : 0);
 
     // Deposit earned credits to RPG tech tree wallet
     if (window.techTreeManager && earnedCredits > 0) {
