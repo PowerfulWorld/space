@@ -283,13 +283,13 @@
             </div>
             <select id="sectorSelector" class="lang-select sector-command-dropdown">
               <option value="sector_nexus">🏙️ Sector I: Neon Nexus (Cyber Core)</option>
-              <option value="sector_bio_void">🧬 Sector II: Bio-Void Scylla (Organic Swarm)</option>
+              <option value="sector_bio_void">🟢 Sector II: Bio-Void (Emerald Galaxy ✦ Изумрудная Галактика)</option>
               <option value="sector_singularity">🕳️ Sector III: Event Horizon (Singularity)</option>
               <option value="sector_solar_flare">☀️ Sector IV: Solar Tempest (Plasma Storm)</option>
               <option value="sector_absolute_zero">❄️ Sector V: Absolute Zero (Cryo Stasis)</option>
               <option value="sector_solar_forge">🔥 Sector VI: Solar Forge (Supernova Reactor)</option>
               <option value="sector_oblivion_rift">🌌 Sector VII: Oblivion Rift (Void Extinction)</option>
-              <option value="sector_omega_core">👑 Sector VIII: Omega Core (Cyber Singularity)</option>
+              <option value="sector_omega_core">👑 Sector VIII: Omega Core (Emerald Singularity ✦ Изумрудное Ядро)</option>
               <option value="sector_hyper_rift">🐉 Sector IX: Hyper-Rift (Cosmic Ouroboros)</option>
               <option value="sector_god_engine">⚡ Sector X: God-Engine (Chronos Deus Prime)</option>
             </select>
@@ -1394,14 +1394,16 @@
       document.getElementById('hangarModal').classList.add('hidden');
       document.getElementById('startMenu').classList.add('hidden');
       if (window.botAssistant) window.botAssistant.stopTour();
-      window.gameInstance.startNewGame();
+      const secSel = document.getElementById('sectorSelector');
+      window.gameInstance.startNewGame(secSel ? secSel.value : null);
     });
 
     document.getElementById('btnQuickLaunch').addEventListener('click', () => {
       if (window.soundEngine) window.soundEngine.playLevelUp();
       document.getElementById('startMenu').classList.add('hidden');
       if (window.botAssistant) window.botAssistant.stopTour();
-      window.gameInstance.startNewGame();
+      const secSel = document.getElementById('sectorSelector');
+      window.gameInstance.startNewGame(secSel ? secSel.value : null);
     });
 
     const btnOpenAcademy = document.getElementById('btnOpenAcademy');

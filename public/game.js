@@ -536,6 +536,12 @@ class NeonOverdrive {
     if (this.waveManager) {
       this.waveManager.activeSector = this.activeSector;
     }
+    if (this.missionManager && typeof GALAXY_SECTORS !== 'undefined') {
+      const idx = GALAXY_SECTORS.findIndex(s => s.id === this.activeSector);
+      if (idx !== -1) {
+        this.missionManager.initSector(idx);
+      }
+    }
 
     // Tutorial is non-mandatory and accessible via Flight Academy button anytime
     if (this.academy) {

@@ -299,6 +299,10 @@ class CanvasRenderer {
     this.galaxyBgImage = new Image();
     this.galaxyBgImage.src = 'assets/galaxy_bg.jpg';
 
+    // Preload Emerald Nebula Galaxy Panorama
+    this.emeraldNebulaImage = new Image();
+    this.emeraldNebulaImage.src = 'assets/emerald_nebula_bg.jpg';
+
     // Hyperspace Warp Streaks & Relativistic Speed Blur
     this.initHyperspaceStreaks();
 
@@ -349,6 +353,21 @@ class CanvasRenderer {
         baseVy: (Math.random() - 0.5) * 6
       });
     }
+
+    // 40 sparkling 4-point cross diffraction stars (✦)
+    this.crossStars = [];
+    for (let i = 0; i < 40; i++) {
+      this.crossStars.push({
+        x: Math.random() * arenaSize,
+        y: Math.random() * arenaSize,
+        size: 14 + Math.random() * 26,
+        alpha: 0.4 + Math.random() * 0.55,
+        twinkleSpeed: 1.5 + Math.random() * 2.5,
+        twinklePhase: Math.random() * Math.PI * 2,
+        driftVx: (Math.random() - 0.5) * 6,
+        driftVy: (Math.random() - 0.5) * 6
+      });
+    }
   }
 
   updateCosmicEffects(dt, arenaSize = 3400, player = null) {
@@ -380,6 +399,20 @@ class CanvasRenderer {
       if (d.y < 0) d.y += arenaSize;
       if (d.y > arenaSize) d.y -= arenaSize;
     });
+
+    // Update cross diffraction stars with celestial drift
+    if (this.crossStars) {
+      this.crossStars.forEach((cs) => {
+        cs.x += (cs.driftVx - pvx * 0.025) * dt;
+        cs.y += (cs.driftVy - pvy * 0.025) * dt;
+        cs.twinklePhase += cs.twinkleSpeed * dt;
+
+        if (cs.x < 0) cs.x += arenaSize;
+        if (cs.x > arenaSize) cs.x -= arenaSize;
+        if (cs.y < 0) cs.y += arenaSize;
+        if (cs.y > arenaSize) cs.y -= arenaSize;
+      });
+    }
 
     // Space lightning discharges
     this.lightningTimer -= dt;
@@ -443,20 +476,44 @@ class CanvasRenderer {
     const primaryColor = secCfg.color || '#00f3ff';
     const colors = secCfg.nebulaColors;
 
-    // 2. Ultra-HD Galactic Space Panorama with subtle celestial parallax and sector wash
-    if (this.galaxyBgImage && this.galaxyBgImage.complete && this.galaxyBgImage.naturalWidth > 0) {
+    // 2. Galactic Space Panorama with continuous drift, parallax and seamless multi-tile wrapping
+    const isEmeraldSector = (secCfg.bgType === 'emerald_galaxy' || this.activeSectorId === 'sector_bio_void' || this.activeSectorId === 'sector_omega_core');
+    const bgImg = (isEmeraldSector && this.emeraldNebulaImage && this.emeraldNebulaImage.complete && this.emeraldNebulaImage.naturalWidth > 0)
+      ? this.emeraldNebulaImage
+      : this.galaxyBgImage;
+
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.save();
-      ctx.globalAlpha = 0.28;
-      // Parallax coordinate offset
-      const px = (this.camera.x * 0.04) % viewW;
-      const py = (this.camera.y * 0.04) % viewH;
-      ctx.drawImage(this.galaxyBgImage, this.camera.x - viewW / 2 + px, this.camera.y - viewH / 2 + py, viewW, viewH);
+      ctx.globalAlpha = isEmeraldSector ? 0.88 : 0.28;
+
+      // Autonomous time drift + camera parallax
+      const nowSec = (typeof performance !== 'undefined' && performance.now) ? (performance.now() * 0.001) : (Date.now() * 0.001);
+      const driftSpeedX = isEmeraldSector ? 14 : 8;
+      const driftSpeedY = isEmeraldSector ? 7 : 4;
+      const parallaxFactor = isEmeraldSector ? 0.05 : 0.04;
+
+      const offsetX = this.camera.x * parallaxFactor + nowSec * driftSpeedX;
+      const offsetY = this.camera.y * parallaxFactor + nowSec * driftSpeedY;
+
+      const tileW = 1920;
+      const tileH = 1080;
+
+      const startX = Math.floor((minX - offsetX) / tileW) * tileW + offsetX;
+      const startY = Math.floor((minY - offsetY) / tileH) * tileH + offsetY;
+
+      for (let tx = startX; tx < maxX + tileW; tx += tileW) {
+        for (let ty = startY; ty < maxY + tileH; ty += tileH) {
+          ctx.drawImage(bgImg, tx, ty, tileW, tileH);
+        }
+      }
 
       // Ambient sector color infusion
-      ctx.globalCompositeOperation = 'screen';
-      ctx.fillStyle = primaryColor;
-      ctx.globalAlpha = 0.06;
-      ctx.fillRect(minX, minY, viewW, viewH);
+      if (!isEmeraldSector) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = primaryColor;
+        ctx.globalAlpha = 0.06;
+        ctx.fillRect(minX, minY, viewW, viewH);
+      }
       ctx.restore();
     }
 
@@ -520,6 +577,56 @@ class CanvasRenderer {
       }
     });
     ctx.restore();
+
+    // 4b. Sparkling 4-Point Cross Diffraction Stars (✦)
+    if (this.crossStars && this.crossStars.length > 0) {
+      ctx.save();
+      this.crossStars.forEach((cs) => {
+        if (cs.x < minX - 60 || cs.x > maxX + 60 || cs.y < minY - 60 || cs.y > maxY + 60) return;
+        const twinkle = 0.5 + 0.5 * Math.sin(cs.twinklePhase);
+        const a = cs.alpha * (0.65 + twinkle * 0.35);
+        const sz = cs.size * (0.8 + twinkle * 0.3);
+
+        ctx.save();
+        ctx.translate(cs.x, cs.y);
+        ctx.globalAlpha = a;
+
+        const starColor = isEmeraldSector ? 'rgba(0, 255, 180, ' : 'rgba(180, 230, 255, ';
+
+        // 4-point diffraction rays
+        const gradH = ctx.createLinearGradient(-sz, 0, sz, 0);
+        gradH.addColorStop(0, starColor + '0)');
+        gradH.addColorStop(0.5, '#ffffff');
+        gradH.addColorStop(1, starColor + '0)');
+        ctx.fillStyle = gradH;
+        ctx.fillRect(-sz, -1, sz * 2, 2);
+
+        const gradV = ctx.createLinearGradient(0, -sz, 0, sz);
+        gradV.addColorStop(0, starColor + '0)');
+        gradV.addColorStop(0.5, '#ffffff');
+        gradV.addColorStop(1, starColor + '0)');
+        ctx.fillStyle = gradV;
+        ctx.fillRect(-1, -sz, 2, sz * 2);
+
+        // Core bright center
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1.2, sz * 0.12), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft radial glow aura
+        const haloGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, sz * 0.55);
+        haloGrad.addColorStop(0, starColor + (0.35 * a).toFixed(2) + ')');
+        haloGrad.addColorStop(1, starColor + '0)');
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, sz * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      });
+      ctx.restore();
+    }
 
     // 5. Ambient Space Lightning Arcs
     if (this.spaceLightning) {

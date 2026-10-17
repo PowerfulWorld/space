@@ -22,9 +22,9 @@ const GALAXY_SECTORS = [
   {
     id: 'sector_bio_void',
     num: 2,
-    name: 'Sector II: Bio-Void Swarm',
-    sub: 'Organic Parasites & Hive Spores',
-    color: '#b700ff',
+    name: 'Sector II: Bio-Void (Emerald Galaxy)',
+    sub: 'Emerald Nebula & Hive Bio-Spores',
+    color: '#00ff88',
     bossName: 'Hive Queen Scylla',
     bossId: 'hive_queen_scylla',
     creditBonus: 150,
