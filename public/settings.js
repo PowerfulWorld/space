@@ -10,7 +10,7 @@ class SettingsManager {
       quality: 'high', // 'ultra', 'high', 'medium', 'low'
       bloom: true,
       scanlines: true,
-      screenShake: 1.0, // 0.0 to 1.5
+      screenShake: 0.5, // 0.0 to 1.5 (0.5 is comfortable, cinema-grade recoil)
       damageNumbers: true,
       dynamicLighting: true,
       fpsCounter: true,

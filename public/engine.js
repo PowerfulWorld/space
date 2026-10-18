@@ -202,17 +202,18 @@ class Camera {
     this.zoom = 1.0;
     this.targetZoom = 1.0;
 
-    // Trauma-based screen shake
+    // Trauma-based screen shake (Cinema-Grade Balanced)
     this.trauma = 0;
-    this.maxShakeAngle = 0.055;
-    this.maxShakeOffset = 26;
+    this.maxShakeAngle = 0.012; // Subtle rotational recoil (was 0.055)
+    this.maxShakeOffset = 10;   // Controlled displacement in px (was 26px)
     this.shakeOffsetX = 0;
     this.shakeOffsetY = 0;
     this.shakeAngle = 0;
   }
 
   addTrauma(amount) {
-    const mult = (window.settingsManager) ? window.settingsManager.get('screenShake') : 1.0;
+    const mult = (window.settingsManager) ? window.settingsManager.get('screenShake') : 0.5;
+    if (mult <= 0) return;
     this.trauma = Math.min(1.0, this.trauma + amount * mult);
   }
 
@@ -228,11 +229,13 @@ class Camera {
     this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-4 * dt));
 
     if (this.trauma > 0) {
-      const shake = this.trauma * this.trauma;
+      // Cubic trauma curve: low values are smooth and imperceptible, catastrophic impacts punch through
+      const shake = this.trauma * this.trauma * this.trauma;
       this.shakeOffsetX = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
       this.shakeOffsetY = (Math.random() * 2 - 1) * this.maxShakeOffset * shake;
       this.shakeAngle = (Math.random() * 2 - 1) * this.maxShakeAngle * shake;
-      this.trauma = Math.max(0, this.trauma - dt * 1.5);
+      // Snappy decay rate (3.2 vs 1.5): impacts feel crisp and punchy rather than dizzying wobbles
+      this.trauma = Math.max(0, this.trauma - dt * 3.2);
     } else {
       this.shakeOffsetX = 0;
       this.shakeOffsetY = 0;

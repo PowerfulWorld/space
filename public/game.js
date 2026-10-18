@@ -856,9 +856,7 @@ class NeonOverdrive {
     this.player.vx = Math.cos(dashAngle) * dashSpeed;
     this.player.vy = Math.sin(dashAngle) * dashSpeed;
 
-    this.renderer.camera.addTrauma(0.18);
-
-    // Haptic vibration feedback
+    // Haptic vibration feedback (no camera trauma on regular dash)
     if (navigator.vibrate) {
       try { navigator.vibrate(25); } catch (e) {}
     }
