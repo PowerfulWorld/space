@@ -67,7 +67,24 @@ class SoundEngine {
       pristine: { file: 'assets/audio/announcer_pristine.wav', text: 'PRISTINE MATRIX!' },
       transcendent: { file: 'assets/audio/announcer_transcendent.wav', text: 'TRANSCENDENT ASCENT!' },
       eradication: { file: 'assets/audio/announcer_eradication.wav', text: 'MASS ERADICATION!' },
-      max_surge: { file: 'assets/audio/announcer_max_surge.wav', text: 'MAXIMUM SURGE RELEASED!' }
+      max_surge: { file: 'assets/audio/announcer_max_surge.wav', text: 'MAXIMUM SURGE RELEASED!' },
+      chrono_freeze: { file: 'assets/audio/announcer_chrono_freeze.wav', text: 'CHRONO FREEZE!' },
+      victory: { file: 'assets/audio/announcer_victory.wav', text: 'VICTORY ACHIEVED! SECTOR CLEARED!' },
+      game_over: { file: 'assets/audio/announcer_game_over.wav', text: 'CRITICAL FAILURE! CHASSIS DESTROYED!' }
+    };
+
+    // Dedicated Boss Voice Map (WAV files recorded with accurate English phonetics)
+    this.bossAudioCache = {};
+    this.bossAudioMap = {
+      behemoth: 'assets/audio/boss_behemoth.wav',
+      scylla: 'assets/audio/boss_scylla.wav',
+      gorgon: 'assets/audio/boss_gorgon.wav',
+      colossus: 'assets/audio/boss_colossus.wav',
+      harbinger: 'assets/audio/boss_harbinger.wav',
+      overmind: 'assets/audio/boss_overmind.wav',
+      ouroboros: 'assets/audio/boss_ouroboros.wav',
+      chronos: 'assets/audio/boss_chronos_deus.wav',
+      generic: 'assets/audio/boss_generic.wav'
     };
 
     // Backward-compatible alias mapping
@@ -157,6 +174,13 @@ class SoundEngine {
         audio.src = item.file;
         audio.preload = 'auto';
         this.announcerAudioCache[key] = audio;
+      });
+      Object.keys(this.bossAudioMap).forEach((key) => {
+        const file = this.bossAudioMap[key];
+        const audio = new Audio();
+        audio.src = file;
+        audio.preload = 'auto';
+        this.bossAudioCache[key] = audio;
       });
     } catch (e) {
       console.warn('Announcer audio preload warning:', e);
@@ -1411,19 +1435,41 @@ class SoundEngine {
       klaxon.stop(t + offset + 0.23);
     });
 
-    // 4. Mortal Kombat Gruff Announcer Voice Callout
+    // 4. Studio WAV Boss Voice Callout with accurate English phonetics & pronunciation
     const cleanName = (name || 'BOSS').replace(/[-_]/g, ' ').toUpperCase();
-    const phrases = [
-      `WARNING! ${cleanName}! PREPARE TO DIE!`,
-      `WARNING! ${cleanName}! FIGHT!`,
-      `THREAT LEVEL EXTINCTION! ${cleanName}!`,
-      `APPROACHING BEHEMOTH! ${cleanName}!`
-    ];
-    const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+    const lower = cleanName.toLowerCase();
+    let bossKey = 'generic';
+    if (lower.includes('behemoth')) bossKey = 'behemoth';
+    else if (lower.includes('scylla')) bossKey = 'scylla';
+    else if (lower.includes('gorgon')) bossKey = 'gorgon';
+    else if (lower.includes('colossus')) bossKey = 'colossus';
+    else if (lower.includes('harbinger')) bossKey = 'harbinger';
+    else if (lower.includes('overmind')) bossKey = 'overmind';
+    else if (lower.includes('ouroboros')) bossKey = 'ouroboros';
+    else if (lower.includes('chrono') || lower.includes('leviathan') || lower.includes('deus')) bossKey = 'chronos';
+
+    const fallbackPhrase = `WARNING! ${cleanName}! PREPARE TO DIE!`;
 
     // Slight delay so the sub-boom hits first like MK
     setTimeout(() => {
-      this.speakGruff(phrase, 0.2, 0.78);
+      if (this.isMuted) return;
+      const cached = this.bossAudioCache[bossKey] || this.bossAudioCache['generic'];
+      if (cached) {
+        try {
+          cached.currentTime = 0;
+          cached.volume = Math.min(1.0, this.sfxVolume * 1.35);
+          const p = cached.play();
+          if (p !== undefined) {
+            p.catch(() => {
+              this.speakGruff(fallbackPhrase, 0.2, 0.78);
+            });
+          }
+        } catch (e) {
+          this.speakGruff(fallbackPhrase, 0.2, 0.78);
+        }
+      } else {
+        this.speakGruff(fallbackPhrase, 0.2, 0.78);
+      }
     }, 280);
   }
 

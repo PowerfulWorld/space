@@ -899,6 +899,7 @@ class NeonOverdrive {
     this.player.overdrive = 0;
     this.player.invulnerableTimer = this.player.overdriveDuration;
     this.overdriveActivations++;
+    this._overdriveReadyAnnounced = false;
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('overdrive_triggers', 1);
@@ -948,6 +949,22 @@ class NeonOverdrive {
     if (window.soundEngine) {
       window.soundEngine.playOverdrive();
       window.soundEngine.setCombatState('overdrive');
+    }
+  }
+
+  announceOverdriveReady() {
+    if (this._overdriveReadyAnnounced) return;
+    this._overdriveReadyAnnounced = true;
+    const assistant = window.ariaAssistant || window.botAssistant;
+    if (assistant && typeof assistant.say === 'function') {
+      const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') ||
+                   (localStorage.getItem('galaxy_selected_language') === 'ru');
+      assistant.say(
+        isRu ? 'Квантовая перегрузка готова к активации!' : 'Overdrive matrix fully charged! Unleash fury!',
+        isRu ? 'ПЕРЕГРУЗКА ГОТОВА' : 'OVERDRIVE READY',
+        3000,
+        'assets/audio/aria_overdrive_ready.wav'
+      );
     }
   }
 
@@ -2417,7 +2434,11 @@ class NeonOverdrive {
     }
 
     const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);
+    const prevOverdrive = this.player.overdrive;
     this.player.overdrive = Math.min(this.player.maxOverdrive, this.player.overdrive + chargeVal);
+    if (prevOverdrive < this.player.maxOverdrive && this.player.overdrive >= this.player.maxOverdrive) {
+      this.announceOverdriveReady();
+    }
 
     // Balanced tiered combo multiplier with smooth cap (max x5.0 at 150+ combo)
     // Prevents quadratic score explosion over 18+ minute runs while strongly rewarding high skill
@@ -2597,6 +2618,21 @@ class NeonOverdrive {
       this.renderer.camera.addTrauma(0.18);
       this.renderer.particles.spawnBurst(p.x, p.y, 20, '#00f3ff', 260, 0.4);
       if (window.soundEngine) window.soundEngine.playTeslaArc();
+
+      if (p.shieldCount === 0 && (!this._lastShieldWarningTime || (Date.now() - this._lastShieldWarningTime > 8000))) {
+        this._lastShieldWarningTime = Date.now();
+        const assistant = window.ariaAssistant || window.botAssistant;
+        if (assistant && typeof assistant.say === 'function') {
+          const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') ||
+                       (localStorage.getItem('galaxy_selected_language') === 'ru');
+          assistant.say(
+            isRu ? 'Внимание! Энергощит истощён! Корпус под угрозой!' : 'Warning! Kinetic shield depleted! Hull integrity endangered!',
+            isRu ? 'ЩИТ ИСТОЩЁН' : 'SHIELD DEPLETED',
+            3000,
+            'assets/audio/aria_shield_depleted.wav'
+          );
+        }
+      }
       return;
     }
 
@@ -2678,10 +2714,17 @@ class NeonOverdrive {
     });
     this.renderer.particles.spawnBurst(this.player.x, this.player.y, 45, '#00ffff', 420, 0.7);
 
-    if (window.ariaAssistant && typeof window.ariaAssistant.say === 'function') {
+    if (window.soundEngine && typeof window.soundEngine.playStreakAnnouncer === 'function') {
+      window.soundEngine.playStreakAnnouncer('chrono_freeze');
+    }
+
+    const assistant = window.ariaAssistant || window.botAssistant;
+    if (assistant && typeof assistant.say === 'function') {
       const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') ||
                    (localStorage.getItem('galaxy_selected_language') === 'ru');
-      window.ariaAssistant.say(isRu ? 'Хроно-сдвиг активен! Время заморожено!' : 'Chrono-Shift active! Time frozen!', 3500);
+      const text = isRu ? 'Хроно-сдвиг активен! Время заморожено!' : 'Temporal warp engaged! Space-time frozen!';
+      const file = isRu ? 'assets/audio/aria_chrono_freeze_ru.wav' : 'assets/audio/aria_chrono_freeze_en.wav';
+      assistant.say(text, isRu ? 'ХРОНО-ЗАМОРОЗКА' : 'CHRONO FREEZE', 3500, file);
     }
     if (window.soundEngine && typeof window.soundEngine.playTeslaArc === 'function') {
       window.soundEngine.playTeslaArc();
@@ -3614,7 +3657,12 @@ class NeonOverdrive {
     this.state = 'gameover';
     this.hasActiveRun = false;
     if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
-    if (window.soundEngine) window.soundEngine.stopMusic();
+    if (window.soundEngine) {
+      window.soundEngine.stopMusic();
+      if (typeof window.soundEngine.playStreakAnnouncer === 'function') {
+        window.soundEngine.playStreakAnnouncer('game_over');
+      }
+    }
 
     const tc = document.getElementById('touchControls');
     if (tc) tc.classList.add('hidden');
@@ -3637,7 +3685,12 @@ class NeonOverdrive {
     this.state = 'victory';
     this.hasActiveRun = false;
     if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
-    if (window.soundEngine) window.soundEngine.playLevelUp();
+    if (window.soundEngine) {
+      window.soundEngine.playLevelUp();
+      if (typeof window.soundEngine.playStreakAnnouncer === 'function') {
+        window.soundEngine.playStreakAnnouncer('victory');
+      }
+    }
 
     const tc = document.getElementById('touchControls');
     if (tc) tc.classList.add('hidden');

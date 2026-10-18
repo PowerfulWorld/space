@@ -73,6 +73,8 @@ class BotAssistant {
     this.synthVoices = [];
     this.sayTimeout = null;
     this.pendingSpeakTimeout = null;
+    this.voiceAudioElement = null;
+    this.audioCache = {};
 
     this.initAudioAndVoices();
 
@@ -83,55 +85,64 @@ class BotAssistant {
           elementId: 'startMenu',
           title: 'TACTICAL COMMAND NEXUS',
           text: 'Welcome to NEON OVERDRIVE 2088. I am A.R.I.A., your neural combat assistant. Allow me to guide you through your tactical command bridge.',
-          spotlight: null
+          spotlight: null,
+          audio: 'assets/audio/aria_tour_en_1.wav'
         },
         {
           elementId: 'sectorSelector',
           title: 'TARGET SECTOR & DIRECTIVES',
           text: 'Choose your combat sortie destination. The galaxy features 5 distinct sectors with bespoke enemy swarms, hazards, and boss behemoths.',
-          spotlight: 'sectorSelector'
+          spotlight: 'sectorSelector',
+          audio: 'assets/audio/aria_tour_en_2.wav'
         },
         {
           elementId: 'menuQuickChassisTabs',
           title: 'STARFIGHTER CHASSIS SELECTOR',
           text: 'Select your combat starfighter in 1-click right here: high-agility Vortex, armored Titan, stealth Phantom, or chrono-manipulating Valkyrie!',
-          spotlight: 'menuQuickChassisTabs'
+          spotlight: 'menuQuickChassisTabs',
+          audio: 'assets/audio/aria_tour_en_3.wav'
         },
         {
           elementId: 'menuShipSpecsGrid',
           title: 'STARFIGHTER TELEMETRY & STATS',
           text: 'Inspect your active chassis specifications: sub-light engine speed, reinforced hull HP, critical strike multiplier, and signature starting weapon.',
-          spotlight: 'menuShipSpecsGrid'
+          spotlight: 'menuShipSpecsGrid',
+          audio: 'assets/audio/aria_tour_en_4.wav'
         },
         {
           elementId: 'btnQuickLaunch',
           title: 'ENGAGE SORTIE (LAUNCH)',
           text: 'All systems calibrated and verified. Hit ENGAGE SORTIE to launch instantly into combat flight on the sector arena. Good hunting, Pilot!',
-          spotlight: 'btnQuickLaunch'
+          spotlight: 'btnQuickLaunch',
+          audio: 'assets/audio/aria_tour_en_5.wav'
         },
         {
           elementId: 'btnOpenHangar',
           title: 'HANGAR & PILOT TECH LAB',
           text: 'Access the full starfighter bay and the Quantum Neural Lab for permanent account-wide RPG stat enhancements funded by Plasma Credits.',
-          spotlight: 'btnOpenHangar'
+          spotlight: 'btnOpenHangar',
+          audio: 'assets/audio/aria_tour_en_6.wav'
         },
         {
           elementId: 'btnOpenAchievements',
           title: 'OPERATIONAL MISSIONS & BADGES',
           text: 'Track 22 tiered combat merits, defeat elite void overlords, and claim generous plasma credit rewards to fuel your fleet upgrades.',
-          spotlight: 'btnOpenAchievements'
+          spotlight: 'btnOpenAchievements',
+          audio: 'assets/audio/aria_tour_en_7.wav'
         },
         {
           elementId: 'btnOpenAcademy',
           title: 'PILOT CADET ACADEMY',
           text: 'Interactive flight course to master tactical thrusters, phase dashing, kinetic rams, radar tracking, and the ultimate Overdrive protocol.',
-          spotlight: 'btnOpenAcademy'
+          spotlight: 'btnOpenAcademy',
+          audio: 'assets/audio/aria_tour_en_8.wav'
         },
         {
           elementId: 'btnOpenSettings',
           title: 'SYSTEMS CONFIG & STORE',
           text: 'Configure graphics quality, CRT scanlines, neon bloom glow, audio synthesizer volumes, weapon synergy guide, and the Cyber Shop.',
-          spotlight: 'btnOpenSettings'
+          spotlight: 'btnOpenSettings',
+          audio: 'assets/audio/aria_tour_en_9.wav'
         }
       ],
       ru: [
@@ -139,55 +150,64 @@ class BotAssistant {
           elementId: 'startMenu',
           title: 'КОМАНДНЫЙ МОСТИК',
           text: 'Добро пожаловать в NEON OVERDRIVE 2088. Я — A.R.I.A., ваш квантовый бортовой ассистент. Проведём краткий инструктаж по командному центру.',
-          spotlight: null
+          spotlight: null,
+          audio: 'assets/audio/aria_tour_ru_1.wav'
         },
         {
           elementId: 'sectorSelector',
           title: 'ЦЕЛЕВОЙ СЕКТОР И ДИРЕКТИВЫ',
           text: 'Здесь выбирается сектор галактики для вылета. Доступно 5 уникальных секторов: от Неонового Нексуса до Био-Бездны Сциллы с боссами.',
-          spotlight: 'sectorSelector'
+          spotlight: 'sectorSelector',
+          audio: 'assets/audio/aria_tour_ru_2.wav'
         },
         {
           elementId: 'menuQuickChassisTabs',
           title: 'ВЫБОР БОЕВОГО САМОЛЁТА',
           text: 'Переключайте боевой корпус в один клик прямо здесь: манёвренный Vortex, бронированный Titan, скрытный Phantom или хроно-Valkyrie!',
-          spotlight: 'menuQuickChassisTabs'
+          spotlight: 'menuQuickChassisTabs',
+          audio: 'assets/audio/aria_tour_ru_3.wav'
         },
         {
           elementId: 'menuShipSpecsGrid',
           title: 'ХАРАКТЕРИСТИКИ КОРПУСА',
           text: 'Здесь отображаются реальные параметры выбранного звездолёта: скорость полёта, прочность корпуса (HP), шанс крита и стартовое оружие.',
-          spotlight: 'menuShipSpecsGrid'
+          spotlight: 'menuShipSpecsGrid',
+          audio: 'assets/audio/aria_tour_ru_4.wav'
         },
         {
           elementId: 'btnQuickLaunch',
           title: 'БОЕВОЙ ВЫЛЕТ (СТАРТ)',
           text: 'Все системы в норме! Нажмите «ENGAGE SORTIE» для моментального вылета прямо на боевую арену сектора. Удачной охоты, пилот!',
-          spotlight: 'btnQuickLaunch'
+          spotlight: 'btnQuickLaunch',
+          audio: 'assets/audio/aria_tour_ru_5.wav'
         },
         {
           elementId: 'btnOpenHangar',
           title: 'АНГАР И RPG-ЛАБОРАТОРИЯ',
           text: 'Разверните детальный ангар флота и квантовую лабораторию постоянных RPG-улучшений пилота за заработанные плазма-кредиты.',
-          spotlight: 'btnOpenHangar'
+          spotlight: 'btnOpenHangar',
+          audio: 'assets/audio/aria_tour_ru_6.wav'
         },
         {
           elementId: 'btnOpenAchievements',
           title: 'МИССИИ И ДОСТИЖЕНИЯ',
           text: 'Коллекция из 22 боевых медалей и жетонов. Уничтожайте боссов, держите комбо и забирайте награды кристаллами для прокачки!',
-          spotlight: 'btnOpenAchievements'
+          spotlight: 'btnOpenAchievements',
+          audio: 'assets/audio/aria_tour_ru_7.wav'
         },
         {
           elementId: 'btnOpenAcademy',
           title: 'ЛЁТНАЯ АКАДЕМИЯ',
           text: 'Интерактивный курс обучения манёврам, фазовому рывку, тарану и ультимативному квантовому режиму Overdrive.',
-          spotlight: 'btnOpenAcademy'
+          spotlight: 'btnOpenAcademy',
+          audio: 'assets/audio/aria_tour_ru_8.wav'
         },
         {
           elementId: 'btnOpenSettings',
           title: 'СИСТЕМЫ И МАГАЗИН',
           text: 'Тонкая настройка графики, неонового свечения, аудио, управления, кибер-магазин скинов и глобальная таблица рекордов Зала Славы.',
-          spotlight: 'btnOpenSettings'
+          spotlight: 'btnOpenSettings',
+          audio: 'assets/audio/aria_tour_ru_9.wav'
         }
       ],
       es: [
@@ -433,7 +453,7 @@ class BotAssistant {
         }
 
         if (!this.muted) {
-          this.speak(step.text);
+          this.speak(step.text, step.audio);
         }
       }
     } else if (nextBtn) {
@@ -441,7 +461,7 @@ class BotAssistant {
     }
   }
 
-  say(text, customTitle = null, autoHideMs = 6000) {
+  say(text, customTitle = null, autoHideMs = 6000, audioFile = null) {
     const strings = this.getStrings();
 
     const box = document.getElementById('ariaDialogBox');
@@ -459,7 +479,7 @@ class BotAssistant {
     if (counterEl) counterEl.textContent = 'COMMS';
     if (nextBtn) nextBtn.textContent = strings.closeTitle;
 
-    this.speak(text);
+    this.speak(text, audioFile);
 
     if (this.sayTimeout) clearTimeout(this.sayTimeout);
     if (autoHideMs > 0 && !this.inTour) {
@@ -560,8 +580,8 @@ class BotAssistant {
       }
     }
 
-    // Voice Speech Synthesis
-    this.speak(step.text);
+    // Voice Speech Synthesis or Pre-rendered Studio Audio
+    this.speak(step.text, step.audio);
   }
 
   clearSpotlight() {
@@ -573,10 +593,30 @@ class BotAssistant {
   speakCurrentStep() {
     const scripts = this.getScripts();
     const step = scripts[this.currentStep];
-    if (step) this.speak(step.text);
+    if (step) this.speak(step.text, step.audio);
   }
 
   initAudioAndVoices() {
+    // Preload studio-recorded WAV voice assets
+    const audioFiles = [
+      'assets/audio/aria_tour_en_1.wav', 'assets/audio/aria_tour_en_2.wav', 'assets/audio/aria_tour_en_3.wav',
+      'assets/audio/aria_tour_en_4.wav', 'assets/audio/aria_tour_en_5.wav', 'assets/audio/aria_tour_en_6.wav',
+      'assets/audio/aria_tour_en_7.wav', 'assets/audio/aria_tour_en_8.wav', 'assets/audio/aria_tour_en_9.wav',
+      'assets/audio/aria_tour_ru_1.wav', 'assets/audio/aria_tour_ru_2.wav', 'assets/audio/aria_tour_ru_3.wav',
+      'assets/audio/aria_tour_ru_4.wav', 'assets/audio/aria_tour_ru_5.wav', 'assets/audio/aria_tour_ru_6.wav',
+      'assets/audio/aria_tour_ru_7.wav', 'assets/audio/aria_tour_ru_8.wav', 'assets/audio/aria_tour_ru_9.wav',
+      'assets/audio/aria_chrono_freeze_en.wav', 'assets/audio/aria_chrono_freeze_ru.wav',
+      'assets/audio/aria_shield_depleted.wav', 'assets/audio/aria_overdrive_ready.wav'
+    ];
+    audioFiles.forEach((src) => {
+      try {
+        const a = new Audio();
+        a.src = src;
+        a.preload = 'auto';
+        this.audioCache[src] = a;
+      } catch (e) {}
+    });
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         this.synthVoices = window.speechSynthesis.getVoices() || [];
@@ -620,55 +660,80 @@ class BotAssistant {
     }
   }
 
-  speak(text) {
+  speak(text, audioFile = null) {
     if (this.muted) return;
+
+    // Determine target audio file if not explicitly passed
+    if (!audioFile) {
+      const scripts = this.getScripts();
+      const match = scripts.find(s => s.text === text);
+      if (match && match.audio) {
+        audioFile = match.audio;
+      }
+    }
 
     const box = document.getElementById('ariaDialogBox');
     const isBoxVisible = box && !box.classList.contains('hidden');
-    if (!this.inTour && !isBoxVisible) return;
+    if (!this.inTour && !isBoxVisible && !audioFile) return;
 
-    const startMenu = document.getElementById('startMenu');
-    if (startMenu && startMenu.classList.contains('hidden')) return;
-    if (window.gameInstance && window.gameInstance.state === 'playing') return;
+    if (this.inTour && window.gameInstance && window.gameInstance.state === 'playing') return;
 
-    // Clear any prior pending speech schedule
-    if (this.pendingSpeakTimeout) {
-      clearTimeout(this.pendingSpeakTimeout);
-      this.pendingSpeakTimeout = null;
-    }
+    // Clear any prior speech
+    this.stopSpeech();
 
-    // 1. Always play the futuristic communicator activation sound
+    // 1. Play futuristic communicator activation sound
     this.playCommunicatorSound();
 
     const widget = document.getElementById('ariaBotWidget');
     if (widget) widget.classList.add('speaking');
 
-    if (!('speechSynthesis' in window)) {
-      console.warn('SpeechSynthesis not supported on this platform.');
-      return;
+    // 2. Play high-quality studio WAV audio if available
+    if (audioFile) {
+      try {
+        const audio = this.audioCache[audioFile] || new Audio(audioFile);
+        audio.currentTime = 0;
+        audio.volume = 1.0;
+        this.voiceAudioElement = audio;
+
+        audio.onended = () => {
+          if (widget) widget.classList.remove('speaking');
+          this.voiceAudioElement = null;
+        };
+
+        audio.onerror = () => {
+          this.voiceAudioElement = null;
+          this.speakSynthesisFallback(text);
+        };
+
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            this.speakSynthesisFallback(text);
+          });
+        }
+        return;
+      } catch (e) {
+        console.warn('Audio play error, falling back to synthesis:', e);
+      }
     }
 
-    // Cancel prior speech and unstick paused state
+    // 3. Fallback to Web SpeechSynthesis for dynamic text or other languages
+    this.speakSynthesisFallback(text);
+  }
+
+  speakSynthesisFallback(text) {
+    if (this.muted) return;
+    if (!('speechSynthesis' in window)) return;
+
+    const widget = document.getElementById('ariaBotWidget');
+
     try {
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-      }
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
+      if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
     } catch (e) {}
 
-    // Small delay to allow Chrome speech engine to cleanly reset
     this.pendingSpeakTimeout = setTimeout(() => {
       this.pendingSpeakTimeout = null;
-      // Double check state before speaking
-      const curBox = document.getElementById('ariaDialogBox');
-      const boxOpen = curBox && !curBox.classList.contains('hidden');
-      if (!this.inTour && !boxOpen) return;
-      const curStartMenu = document.getElementById('startMenu');
-      if (curStartMenu && curStartMenu.classList.contains('hidden')) return;
-      if (window.gameInstance && window.gameInstance.state === 'playing') return;
-
       try {
         const locale = this.getCurrentLocale();
         const langCode = locale === 'ru' ? 'ru-RU' : (locale === 'es' ? 'es-ES' : (locale === 'zh' ? 'zh-CN' : 'en-US'));
@@ -683,7 +748,6 @@ class BotAssistant {
         utter.pitch = 1.12;
         utter.volume = 1.0;
 
-        // Try to find matching voice
         if (this.synthVoices.length > 0) {
           const match = this.synthVoices.find(v => v.lang.toLowerCase().startsWith(locale.toLowerCase())) ||
                         this.synthVoices.find(v => v.lang.toLowerCase().includes(locale.toLowerCase()));
@@ -695,17 +759,14 @@ class BotAssistant {
           this.currentUtterance = null;
         };
 
-        utter.onerror = (err) => {
+        utter.onerror = () => {
           if (widget) widget.classList.remove('speaking');
           this.currentUtterance = null;
         };
 
-        // Retain reference on instance to prevent Chromium garbage collection bug
         this.currentUtterance = utter;
-
         window.speechSynthesis.speak(utter);
 
-        // Resume immediately if stuck
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
@@ -717,6 +778,13 @@ class BotAssistant {
   }
 
   stopSpeech() {
+    if (this.voiceAudioElement) {
+      try {
+        this.voiceAudioElement.pause();
+        this.voiceAudioElement.currentTime = 0;
+      } catch (e) {}
+      this.voiceAudioElement = null;
+    }
     if (this.pendingSpeakTimeout) {
       clearTimeout(this.pendingSpeakTimeout);
       this.pendingSpeakTimeout = null;
@@ -734,3 +802,4 @@ class BotAssistant {
 
 // Global registry
 window.botAssistant = new BotAssistant();
+window.ariaAssistant = window.botAssistant;
