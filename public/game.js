@@ -57,6 +57,7 @@ class NeonOverdrive {
     this.pickups = [];
     this.cryoMines = [];
     this.teslaArcs = [];
+    this.worldObjects = [];
 
     // Weapons & Passives Inventories
     this.equippedWeapons = [];
@@ -199,11 +200,12 @@ class NeonOverdrive {
       // Leveling
       level: 1,
       xp: 0,
-      xpNeeded: 45,
+      xpNeeded: 130,
 
       // Visuals & Effects
       flashTimer: 0,
       invulnerableTimer: 0,
+      tachyonSpeedTimer: 0,
       pickupRadius: stats.pickupRadius,
 
       // Passives & Modifiers
@@ -600,6 +602,8 @@ class NeonOverdrive {
     this.pickups = [];
     this.cryoMines = [];
     this.teslaArcs = [];
+    this.worldObjects = [];
+    this.initWorldObjects();
     this.equippedWeapons = [];
     this.equippedPassives = [];
     this.damageStats = {};
@@ -759,6 +763,7 @@ class NeonOverdrive {
     this.enemyBullets = [];
     this.pickups = [];
     this.particles = [];
+    this.worldObjects = [];
 
     // Audio: stop battle soundtrack
     if (window.soundEngine) {
@@ -1143,6 +1148,7 @@ class NeonOverdrive {
     this.updatePickups(dt);
     this.updateCryoMines(dt);
     this.updateShockwaves(dt);
+    this.updateWorldObjects(dt);
 
     // Update Tesla Lightning Arcs
     if (this.teslaArcs && this.teslaArcs.length > 0) {
@@ -1474,13 +1480,18 @@ class NeonOverdrive {
         });
       }
 
-      // Solar Titan Ramming Damage
-      if (p.isRamming) {
-        for (let enemy of this.enemies) {
-          if (Math.hypot(enemy.x - p.x, enemy.y - p.y) < enemy.radius + p.radius + 10) {
-            this.damageEnemy(enemy, 320, true, 'ram');
-            enemy.applyKnockback(Math.cos(p.angle) * 750, Math.sin(p.angle) * 750);
-            this.renderer.particles.spawnBurst(enemy.x, enemy.y, 16, '#ffaa00', 300, 0.4);
+      // Universal Kinetic Dash Ramming Damage & Leech Dislodgement
+      const ramDmg = p.isRamming ? 320 : Math.round(115 * p.damageMult);
+      for (let enemy of this.enemies) {
+        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) < enemy.radius + p.radius + 12) {
+          this.damageEnemy(enemy, ramDmg, true, 'dash_ram');
+          const pushAng = Math.atan2(enemy.y - p.y, enemy.x - p.x);
+          enemy.applyKnockback(Math.cos(pushAng) * 650, Math.sin(pushAng) * 650);
+          this.renderer.particles.spawnBurst(enemy.x, enemy.y, 8, trailCol, 240, 0.25);
+          if (enemy.isClinging) {
+            enemy.isClinging = false;
+            this.damageEnemy(enemy, 999, true, 'purge');
+            this.renderer.particles.spawnBurst(enemy.x, enemy.y, 16, '#00f3ff', 300, 0.4);
           }
         }
       }
@@ -1499,6 +1510,18 @@ class NeonOverdrive {
           p.dashGhosts.splice(i, 1);
         }
       }
+    }
+
+    // Tachyon Slipstream Gate Acceleration Trail
+    if (p.tachyonSpeedTimer > 0) {
+      p.tachyonSpeedTimer -= dt;
+      this.renderer.particles.spawn(
+        p.x + (Math.random() - 0.5) * 24,
+        p.y + (Math.random() - 0.5) * 24,
+        -Math.cos(p.angle) * 180 + (Math.random() - 0.5) * 40,
+        -Math.sin(p.angle) * 180 + (Math.random() - 0.5) * 40,
+        2.8, '#00ffff', 0.25
+      );
     }
 
     if (p.isOverdrive) {
@@ -1551,8 +1574,9 @@ class NeonOverdrive {
         const len = Math.hypot(mx, my);
         if (len > 0) {
           const factor = (this.touchJoystick && this.touchJoystick.active) ? Math.min(1, len) : 1;
-          p.vx = (mx / len) * p.speed * factor;
-          p.vy = (my / len) * p.speed * factor;
+          const tachyonMult = (p.tachyonSpeedTimer > 0) ? 1.45 : 1.0;
+          p.vx = (mx / len) * p.speed * factor * tachyonMult;
+          p.vy = (my / len) * p.speed * factor * tachyonMult;
         } else {
           p.vx *= Math.pow(0.001, dt);
           p.vy *= Math.pow(0.001, dt);
@@ -1628,7 +1652,8 @@ class NeonOverdrive {
       return; // Weapons temporarily EMP jammed!
     }
 
-    const cooldownRate = p.isOverdrive ? 3.0 : (1.0 / p.cooldownMult);
+    const tachyonFireBoost = (p.tachyonSpeedTimer > 0) ? 1.4 : 1.0;
+    const cooldownRate = (p.isOverdrive ? 3.0 : (1.0 / p.cooldownMult)) * tachyonFireBoost;
 
     this.equippedWeapons.forEach((w) => {
       w.cooldownTimer -= dt * cooldownRate;
@@ -2059,6 +2084,27 @@ class NeonOverdrive {
         }
       }
 
+      // Check collision with destructible world objects (Salvage Pods & Singularity Cores)
+      if (!bulletDone && this.worldObjects && this.worldObjects.length > 0) {
+        for (let obj of this.worldObjects) {
+          if (obj.hp !== undefined && obj.hp > 0 && !obj.isTriggered) {
+            const odx = obj.x - bx;
+            const ody = obj.y - by;
+            const hitR = obj.radius + br;
+            if (odx * odx + ody * ody < hitR * hitR) {
+              this.damageWorldObject(obj, b.damage, b.weaponId);
+              b.pierce--;
+              this.renderer.particles.spawnBurst(bx, by, 5, '#00f3ff', 180, 0.2);
+              if (b.pierce <= 0) {
+                b.life = 0;
+                bulletDone = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+
       if (b.life <= 0 || b.x < 0 || b.x > this.arenaSize || b.y < 0 || b.y > this.arenaSize) {
         this.playerBullets.splice(i, 1);
       }
@@ -2475,6 +2521,22 @@ class NeonOverdrive {
       type: 'xp'
     });
 
+    // Elite Champion Defeat Rewards
+    if (enemy.isChampion) {
+      this.renderer.particles.spawnBurst(enemy.x, enemy.y, 36, enemy.championColor || '#ffe600', 380, 0.65, 4);
+      this.renderer.camera.addTrauma(0.22);
+      if (enemy.championModifier === 'bounty') {
+        if (window.techTreeManager) window.techTreeManager.addCredits(15);
+        this.score += 500;
+        this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'magnet' });
+      } else if (enemy.championModifier === 'juggernaut') {
+        this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'heal' });
+      } else if (enemy.championModifier === 'overcharged') {
+        this.detonateScreenEMP();
+      }
+      if (window.soundEngine) window.soundEngine.playExplosion(true);
+    }
+
     const roll = Math.random();
     if (roll < 0.035) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
@@ -2604,6 +2666,34 @@ class NeonOverdrive {
     const collectR = p.radius + 14;
     const collectRSq = collectR * collectR;
 
+    // High-performance Pickup Consolidation:
+    // If pickups exceed 200 items, merge 10 oldest small XP crystals into 1 dense Super-Cluster crystal
+    if (this.pickups.length > 200) {
+      let mergedVal = 0;
+      let sumX = 0;
+      let sumY = 0;
+      let mergedCount = 0;
+      for (let i = 0; i < this.pickups.length && mergedCount < 10; i++) {
+        const it = this.pickups[i];
+        if (it.type === 'xp' && it.val < 100) {
+          mergedVal += it.val;
+          sumX += it.x;
+          sumY += it.y;
+          this.pickups.splice(i, 1);
+          i--;
+          mergedCount++;
+        }
+      }
+      if (mergedCount > 0) {
+        this.pickups.push({
+          x: sumX / mergedCount,
+          y: sumY / mergedCount,
+          val: mergedVal,
+          type: 'xp'
+        });
+      }
+    }
+
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const item = this.pickups[i];
       const dx = px - item.x;
@@ -2669,11 +2759,340 @@ class NeonOverdrive {
         window.techTreeManager.addCredits(Math.round(1 * bonusMult));
       }
     }
+    // Finely tuned polynomial XP trajectory: ensures rewarding pacing matching sector boss encounters!
     if (p.xp >= p.xpNeeded) {
       p.xp -= p.xpNeeded;
       p.level++;
-      p.xpNeeded = Math.round(45 + Math.pow(p.level, 1.55) * 32);
+      p.xpNeeded = Math.round(65 + Math.pow(p.level, 1.82) * 45 + p.level * 20);
       this.triggerLevelUp();
+    }
+  }
+
+  // ==========================================
+  // INTERACTIVE SPACE WORLD ANOMALIES & SALVAGE
+  // ==========================================
+
+  initWorldObjects() {
+    this.worldObjects = [];
+    const count = 7;
+    for (let i = 0; i < count; i++) {
+      this.spawnSingleWorldObject(true);
+    }
+  }
+
+  spawnSingleWorldObject(initial = false) {
+    const p = this.player;
+    if (!p) return;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = initial ? (450 + Math.random() * 850) : (750 + Math.random() * 600);
+    const x = Math.max(250, Math.min(this.arenaSize - 250, p.x + Math.cos(ang) * dist));
+    const y = Math.max(250, Math.min(this.arenaSize - 250, p.y + Math.sin(ang) * dist));
+
+    const roll = Math.random();
+    let type = 'quantum_pod';
+    if (roll < 0.45) type = 'quantum_pod';
+    else if (roll < 0.75) type = 'singularity_core';
+    else type = 'tachyon_rift';
+
+    if (type === 'quantum_pod') {
+      this.worldObjects.push({
+        type: 'quantum_pod',
+        x, y,
+        radius: 22,
+        hp: 45,
+        maxHp: 45,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 1.2,
+        flashTimer: 0
+      });
+    } else if (type === 'singularity_core') {
+      this.worldObjects.push({
+        type: 'singularity_core',
+        x, y,
+        radius: 24,
+        hp: 25,
+        maxHp: 25,
+        rot: Math.random() * Math.PI * 2,
+        isTriggered: false,
+        triggerTimer: 0,
+        vortexTimer: 0,
+        flashTimer: 0
+      });
+    } else if (type === 'tachyon_rift') {
+      this.worldObjects.push({
+        type: 'tachyon_rift',
+        x, y,
+        radius: 34,
+        rechargeTimer: 0,
+        cooldown: 20,
+        pulsePhase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  damageWorldObject(obj, damage, weaponId) {
+    obj.hp -= damage;
+    obj.flashTimer = 0.1;
+    if (obj.hp <= 0) {
+      if (obj.type === 'quantum_pod') {
+        this.destroyQuantumPod(obj);
+      } else if (obj.type === 'singularity_core' && !obj.isTriggered) {
+        obj.isTriggered = true;
+        obj.triggerTimer = 0.9;
+        if (window.soundEngine && window.soundEngine.playBossAlarm) {
+          window.soundEngine.playBossAlarm();
+        }
+      }
+    }
+  }
+
+  destroyQuantumPod(pod) {
+    pod.isDestroyed = true;
+    this.renderer.camera.addTrauma(0.22);
+    this.renderer.particles.spawnBurst(pod.x, pod.y, 35, '#00f3ff', 350, 0.65, 4);
+    if (window.soundEngine) window.soundEngine.playExplosion(false);
+
+    this.pickups.push({
+      x: pod.x,
+      y: pod.y,
+      val: 65,
+      type: 'xp'
+    });
+
+    const puRoll = Math.random();
+    if (puRoll < 0.40) {
+      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'bomb' });
+    } else if (puRoll < 0.70) {
+      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'magnet' });
+    } else {
+      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'heal' });
+    }
+
+    if (window.techTreeManager) {
+      window.techTreeManager.addCredits(20);
+    }
+    this.score += 350;
+  }
+
+  updateWorldObjects(dt) {
+    const p = this.player;
+    if (!p) return;
+
+    if (this.worldObjects.length < 6 && Math.random() < dt * 0.5) {
+      this.spawnSingleWorldObject(false);
+    }
+
+    for (let i = this.worldObjects.length - 1; i >= 0; i--) {
+      const obj = this.worldObjects[i];
+      if (obj.flashTimer > 0) obj.flashTimer -= dt;
+
+      if (obj.type === 'quantum_pod') {
+        obj.rot += obj.rotSpeed * dt;
+        if (obj.isDestroyed) {
+          this.worldObjects.splice(i, 1);
+          continue;
+        }
+      } else if (obj.type === 'singularity_core') {
+        obj.rot += 1.5 * dt;
+        if (obj.isTriggered) {
+          if (obj.triggerTimer > 0) {
+            obj.triggerTimer -= dt;
+            if (Math.random() < 0.4) {
+              this.renderer.particles.spawn(
+                obj.x + (Math.random() - 0.5) * 30,
+                obj.y + (Math.random() - 0.5) * 30,
+                (Math.random() - 0.5) * 40,
+                (Math.random() - 0.5) * 40,
+                4, '#ff0055', 0.2
+              );
+            }
+            if (obj.triggerTimer <= 0) {
+              obj.vortexTimer = 3.6;
+              this.renderer.camera.addTrauma(0.35);
+              if (window.soundEngine && window.soundEngine.playExplosion) {
+                window.soundEngine.playExplosion(true);
+              }
+            }
+          } else if (obj.vortexTimer > 0) {
+            obj.vortexTimer -= dt;
+            const pullRadius = 460;
+            const pullForce = 380;
+
+            for (let e of this.enemies) {
+              const dx = obj.x - e.x;
+              const dy = obj.y - e.y;
+              const d = Math.hypot(dx, dy);
+              if (d < pullRadius && d > 15) {
+                const f = (1 - d / pullRadius) * pullForce * dt;
+                e.x += (dx / d) * f;
+                e.y += (dy / d) * f;
+                if (Math.random() < dt * 6) {
+                  this.damageEnemy(e, 25, false, 'singularity_pull');
+                }
+              }
+            }
+
+            const sa = Math.random() * Math.PI * 2;
+            const sr = 60 + Math.random() * 260;
+            this.renderer.particles.spawn(
+              obj.x + Math.cos(sa) * sr,
+              obj.y + Math.sin(sa) * sr,
+              -Math.sin(sa) * 260 - Math.cos(sa) * 120,
+              Math.cos(sa) * 260 - Math.sin(sa) * 120,
+              5, '#a020f0', 0.35
+            );
+
+            if (obj.vortexTimer <= 0) {
+              this.shockwaves.push({
+                x: obj.x, y: obj.y,
+                radius: 15, maxRadius: 420,
+                speed: 650, color: '#b700ff',
+                damage: 280, isEnemy: false
+              });
+              this.renderer.particles.spawnBurst(obj.x, obj.y, 45, '#bd00ff', 420, 0.7);
+              for (let e of this.enemies) {
+                if (Math.hypot(e.x - obj.x, e.y - obj.y) < 420 + e.radius) {
+                  this.damageEnemy(e, 280, true, 'singularity_implosion');
+                }
+              }
+              this.worldObjects.splice(i, 1);
+              continue;
+            }
+          }
+        }
+      } else if (obj.type === 'tachyon_rift') {
+        if (obj.rechargeTimer > 0) obj.rechargeTimer -= dt;
+        obj.pulsePhase += dt * 2.5;
+
+        const pdx = p.x - obj.x;
+        const pdy = p.y - obj.y;
+        if (Math.hypot(pdx, pdy) < obj.radius + p.radius) {
+          if (obj.rechargeTimer <= 0) {
+            obj.rechargeTimer = obj.cooldown;
+            p.tachyonSpeedTimer = 4.8;
+            p.invulnerableTimer = 1.2;
+            this.renderer.camera.addTrauma(0.2);
+            this.renderer.particles.spawnBurst(obj.x, obj.y, 35, '#00ffff', 360, 0.5);
+            if (window.soundEngine && window.soundEngine.playLevelUp) {
+              window.soundEngine.playLevelUp();
+            }
+            if (navigator.vibrate) try { navigator.vibrate([30, 40, 50]); } catch (_) {}
+          }
+        }
+      }
+    }
+  }
+
+  renderWorldObjects(ctx) {
+    if (!this.worldObjects || this.worldObjects.length === 0) return;
+
+    for (let obj of this.worldObjects) {
+      if (!this.isInsideViewport(obj.x, obj.y, obj.radius + 80)) continue;
+
+      ctx.save();
+      ctx.translate(obj.x, obj.y);
+
+      if (obj.type === 'quantum_pod') {
+        ctx.rotate(obj.rot);
+        const isFlash = obj.flashTimer > 0;
+        ctx.strokeStyle = isFlash ? '#ffffff' : '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = isFlash ? 20 : 10;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = 'rgba(6, 22, 38, 0.88)';
+
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          const hx = Math.cos(a) * obj.radius;
+          const hy = Math.sin(a) * obj.radius;
+          if (k === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe600';
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (obj.hp < obj.maxHp) {
+          ctx.restore();
+          ctx.save();
+          const bw = 32;
+          const bh = 4;
+          const pct = Math.max(0, obj.hp / obj.maxHp);
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(obj.x - bw/2, obj.y - obj.radius - 10, bw, bh);
+          ctx.fillStyle = '#00f3ff';
+          ctx.fillRect(obj.x - bw/2, obj.y - obj.radius - 10, bw * pct, bh);
+          ctx.restore();
+          continue;
+        }
+
+      } else if (obj.type === 'singularity_core') {
+        const isArming = obj.isTriggered && obj.triggerTimer > 0;
+        const isActive = obj.isTriggered && obj.vortexTimer > 0;
+        const coreCol = isArming ? '#ff0044' : (isActive ? '#bd00ff' : '#9900ff');
+
+        ctx.strokeStyle = coreCol;
+        ctx.shadowColor = coreCol;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.5;
+
+        ctx.rotate(obj.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, obj.radius * 1.3, obj.radius * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, obj.radius * 1.3, obj.radius * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0a0014';
+        ctx.beginPath();
+        ctx.arc(0, 0, obj.radius * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '700 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isArming ? '⚠️' : '🌀', 0, 0);
+
+      } else if (obj.type === 'tachyon_rift') {
+        const isReady = obj.rechargeTimer <= 0;
+        const riftCol = isReady ? '#00ffff' : 'rgba(0, 255, 255, 0.3)';
+        ctx.strokeStyle = riftCol;
+        ctx.shadowColor = riftCol;
+        ctx.shadowBlur = isReady ? 22 : 6;
+        ctx.lineWidth = 3.0;
+
+        const pulse = 1.0 + Math.sin(obj.pulsePhase) * 0.12;
+        ctx.beginPath();
+        ctx.arc(0, 0, obj.radius * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let k = 0; k < 4; k++) {
+          const a = obj.pulsePhase * 0.6 + (k * Math.PI / 2);
+          const px = Math.cos(a) * (obj.radius * 0.65);
+          const py = Math.sin(a) * (obj.radius * 0.65);
+          ctx.fillStyle = isReady ? '#ffffff' : '#006688';
+          ctx.beginPath();
+          ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.font = '700 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isReady ? '⚡' : '⏳', 0, 0);
+      }
+
+      ctx.restore();
     }
   }
 
@@ -3373,6 +3792,9 @@ class NeonOverdrive {
     if (this.teslaArcs && this.teslaArcs.length > 0 && this.renderer.renderTeslaLightningArcs) {
       this.renderer.renderTeslaLightningArcs(this.teslaArcs);
     }
+
+    // 4.8 Interactive Space World Objects (Salvage Pods, Singularity Cores, Tachyon Gates)
+    this.renderWorldObjects(ctx);
 
     // 5. Pickups & Gems (3D Faceted Crystal Prisms with Tractor Beam Tethers)
     for (let i = 0; i < this.pickups.length; i++) {

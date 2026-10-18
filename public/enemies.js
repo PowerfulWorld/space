@@ -11,7 +11,7 @@ const ENEMY_TYPES = {
     speed: 155,
     radius: 12,
     damage: 12,
-    xpVal: 10,
+    xpVal: 8,
     color: '#00f3ff',
     score: 50,
     shape: 'triangle'
@@ -23,7 +23,7 @@ const ENEMY_TYPES = {
     speed: 195,
     radius: 16,
     damage: 22,
-    xpVal: 25,
+    xpVal: 18,
     color: '#ff0055',
     score: 120,
     shape: 'diamond',
@@ -36,7 +36,7 @@ const ENEMY_TYPES = {
     speed: 85,
     radius: 28,
     damage: 35,
-    xpVal: 65,
+    xpVal: 55,
     color: '#ffaa00',
     score: 300,
     shape: 'hexagon',
@@ -49,7 +49,7 @@ const ENEMY_TYPES = {
     speed: 140,
     radius: 18,
     damage: 25,
-    xpVal: 40,
+    xpVal: 32,
     color: '#a020f0',
     score: 220,
     shape: 'star',
@@ -62,7 +62,7 @@ const ENEMY_TYPES = {
     speed: 95,
     radius: 17,
     damage: 40,
-    xpVal: 45,
+    xpVal: 35,
     color: '#ff0033',
     score: 260,
     shape: 'cross',
@@ -75,7 +75,7 @@ const ENEMY_TYPES = {
     speed: 215,
     radius: 15,
     damage: 50,
-    xpVal: 30,
+    xpVal: 24,
     color: '#ffff00',
     score: 150,
     shape: 'circle',
@@ -91,7 +91,7 @@ const ENEMY_TYPES = {
     speed: 260,
     radius: 11,
     damage: 10,
-    xpVal: 15,
+    xpVal: 10,
     color: '#b700ff',
     score: 80,
     shape: 'bio_leech'
@@ -106,7 +106,7 @@ const ENEMY_TYPES = {
     speed: 78,
     radius: 28,
     damage: 32,
-    xpVal: 85,
+    xpVal: 60,
     color: '#00e5ff',
     score: 420,
     shape: 'aegis_hex',
@@ -124,7 +124,7 @@ const ENEMY_TYPES = {
     speed: 55,
     radius: 36,
     damage: 65,
-    xpVal: 120,
+    xpVal: 45,
     color: '#ff7700',
     score: 250,
     shape: 'rock_polygon',
@@ -140,7 +140,7 @@ const ENEMY_TYPES = {
     speed: 110,
     radius: 19,
     damage: 18,
-    xpVal: 45,
+    xpVal: 35,
     color: '#0088ff',
     score: 220,
     shape: 'emp_ring'
@@ -155,7 +155,7 @@ const ENEMY_TYPES = {
     speed: 130,
     radius: 17,
     damage: 22,
-    xpVal: 50,
+    xpVal: 38,
     color: '#00ffcc',
     score: 240,
     shape: 'weaver_rhomb'
@@ -170,7 +170,7 @@ const ENEMY_TYPES = {
     speed: 140,
     radius: 15,
     damage: 10,
-    xpVal: 35,
+    xpVal: 26,
     color: '#00ff66',
     score: 180,
     shape: 'medic_cross'
@@ -185,7 +185,7 @@ const ENEMY_TYPES = {
     speed: 105,
     radius: 20,
     damage: 28,
-    xpVal: 55,
+    xpVal: 42,
     color: '#39ff14',
     score: 260,
     shape: 'acid_slug',
@@ -201,7 +201,7 @@ const ENEMY_TYPES = {
     speed: 80,
     radius: 30,
     damage: 34,
-    xpVal: 90,
+    xpVal: 65,
     color: '#9900ff',
     score: 420,
     shape: 'chitin_beetle'
@@ -216,7 +216,7 @@ const ENEMY_TYPES = {
     speed: 92,
     radius: 23,
     damage: 25,
-    xpVal: 75,
+    xpVal: 55,
     color: '#7b00ff',
     score: 360,
     shape: 'graviton_vortex',
@@ -232,7 +232,7 @@ const ENEMY_TYPES = {
     speed: 280,
     radius: 22,
     damage: 55,
-    xpVal: 65,
+    xpVal: 50,
     color: '#ff4400',
     score: 310,
     shape: 'solar_spear',
@@ -248,7 +248,7 @@ const ENEMY_TYPES = {
     speed: 98,
     radius: 22,
     damage: 26,
-    xpVal: 60,
+    xpVal: 45,
     color: '#70d6ff',
     score: 290,
     shape: 'cryo_spider',
@@ -266,7 +266,7 @@ const BOSS_CONFIGS = {
     speed: 72,
     radius: 58,
     damage: 55,
-    xpVal: 2500,
+    xpVal: 1800,
     color: '#ff007f',
     score: 8000,
     shape: 'boss_hex'
@@ -280,7 +280,7 @@ const BOSS_CONFIGS = {
     speed: 80,
     radius: 74,
     damage: 80,
-    xpVal: 7500,
+    xpVal: 3800,
     color: '#e000ff',
     score: 25000,
     shape: 'boss_scylla'
@@ -294,7 +294,7 @@ const BOSS_CONFIGS = {
     speed: 88,
     radius: 70,
     damage: 95,
-    xpVal: 12000,
+    xpVal: 6500,
     color: '#00f3ff',
     score: 45000,
     shape: 'boss_star'
@@ -308,7 +308,7 @@ const BOSS_CONFIGS = {
     speed: 85,
     radius: 88,
     damage: 120,
-    xpVal: 20000,
+    xpVal: 10000,
     color: '#ff003c',
     score: 90000,
     shape: 'boss_gorgon'
@@ -322,7 +322,7 @@ const BOSS_CONFIGS = {
     speed: 92,
     radius: 85,
     damage: 140,
-    xpVal: 35000,
+    xpVal: 18000,
     color: '#ffe600',
     score: 180000,
     shape: 'boss_nexus'
@@ -338,7 +338,7 @@ const BOSS_CONFIGS = {
     speed: 86,
     radius: 94,
     damage: 160,
-    xpVal: 50000,
+    xpVal: 25000,
     color: '#ff4400',
     score: 280000,
     shape: 'boss_colossus'
@@ -354,7 +354,7 @@ const BOSS_CONFIGS = {
     speed: 90,
     radius: 104,
     damage: 190,
-    xpVal: 80000,
+    xpVal: 35000,
     color: '#9900ff',
     score: 450000,
     shape: 'boss_harbinger'
@@ -370,7 +370,7 @@ const BOSS_CONFIGS = {
     speed: 96,
     radius: 118,
     damage: 220,
-    xpVal: 150000,
+    xpVal: 50000,
     color: '#00ffcc',
     score: 1000000,
     shape: 'boss_overmind'
@@ -386,7 +386,7 @@ const BOSS_CONFIGS = {
     speed: 104,
     radius: 128,
     damage: 260,
-    xpVal: 280000,
+    xpVal: 75000,
     color: '#ff00aa',
     score: 2200000,
     shape: 'boss_ouroboros'
@@ -402,7 +402,7 @@ const BOSS_CONFIGS = {
     speed: 110,
     radius: 142,
     damage: 320,
-    xpVal: 500000,
+    xpVal: 100000,
     color: '#ffe600',
     score: 5000000,
     shape: 'boss_chronos_deus'
@@ -527,7 +527,7 @@ const SECTORS_CONFIG = {
 };
 
 class Enemy {
-  constructor(arg1, arg2, arg3, waveMultiplier = 1.0) {
+  constructor(arg1, arg2, arg3, waveMultiplier = 1.0, championModifier = null) {
     let typeConfig, x, y;
     if (typeof arg1 === 'object' && arg1 !== null) {
       typeConfig = arg1;
@@ -562,6 +562,39 @@ class Enemy {
     this.isBoss = typeConfig.type === 'boss';
     this.bossId = typeConfig.id || null;
     this.subtitle = typeConfig.subtitle || '';
+
+    // Elite Champion Archetype Modifiers (Overcharged, Juggernaut, Bounty)
+    this.isChampion = false;
+    this.championModifier = null;
+    this.championColor = null;
+    if (championModifier && !this.isBoss && !typeConfig.isMeteor) {
+      this.isChampion = true;
+      this.championModifier = championModifier;
+      if (championModifier === 'overcharged') {
+        this.speed *= 1.35;
+        this.championColor = '#00f3ff';
+        this.name = '⚡ Overcharged ' + this.name;
+        this.xpVal = Math.round(this.xpVal * 2.5);
+        this.score = Math.round(this.score * 2.0);
+      } else if (championModifier === 'juggernaut') {
+        this.maxHp = Math.round(this.maxHp * 2.8);
+        this.hp = this.maxHp;
+        this.radius = Math.round(this.radius * 1.25);
+        this.damage = Math.round(this.damage * 1.35);
+        this.championColor = '#ff4400';
+        this.name = '🛡️ Vanguard ' + this.name;
+        this.xpVal = Math.round(this.xpVal * 3.2);
+        this.score = Math.round(this.score * 2.5);
+      } else if (championModifier === 'bounty') {
+        this.maxHp = Math.round(this.maxHp * 1.6);
+        this.hp = this.maxHp;
+        this.championColor = '#ffe600';
+        this.name = '👑 Golden ' + this.name;
+        this.xpVal = Math.round(this.xpVal * 4.5);
+        this.score = Math.round(this.score * 4.0);
+        this.isBounty = true;
+      }
+    }
 
     // Status effects
     this.frozenTimer = 0;
@@ -1971,6 +2004,7 @@ class WaveManager {
     this.gameTime = 0;
     this.currentWave = 1;
     this.spawnTimer = 0;
+    this.formationTimer = 0;
     this.meteorShowerTimer = 0;
     this.bossSpawned = false;
     this.currentBoss = null;
@@ -1990,6 +2024,7 @@ class WaveManager {
   update(dt, enemiesArray, player, arenaSize) {
     this.gameTime += dt;
     this.spawnTimer += dt;
+    this.formationTimer = (this.formationTimer || 0) + dt;
     this.meteorShowerTimer += dt;
 
     // Calculate wave intensity multiplier
@@ -1997,11 +2032,36 @@ class WaveManager {
     this.currentWave = 1 + Math.floor(this.gameTime / 45);
 
     // Dynamic spawn interval (gets faster as time progresses)
-    const spawnInterval = Math.max(0.18, 1.4 - (this.gameTime / 180) * 0.9);
+    const spawnInterval = Math.max(0.22, 1.35 - (this.gameTime / 180) * 0.85);
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
       this.spawnEnemyGroup(enemiesArray, player, arenaSize, waveMultiplier);
+    }
+
+    // Tactical Swarm Formations (Spearhead Wedge, Pincer Flank, Perimeter Trap, Heavy Escort)
+    if (this.formationTimer >= 11.5 && this.gameTime >= 15) {
+      this.formationTimer = 0;
+      this.spawnTacticalFormation(enemiesArray, player, arenaSize, waveMultiplier);
+    }
+
+    // Distant enemy recycler: repositions stranded stragglers (>2100px away) to active perimeter
+    if (enemiesArray && enemiesArray.length > 0 && Math.random() < 0.15) {
+      const maxDistSq = 2100 * 2100;
+      const px = player.x;
+      const py = player.y;
+      for (let i = 0; i < enemiesArray.length; i++) {
+        const e = enemiesArray[i];
+        if (e.isBoss || e.isMeteor) continue;
+        const dx = e.x - px;
+        const dy = e.y - py;
+        if (dx * dx + dy * dy > maxDistSq) {
+          const wrapAng = Math.random() * Math.PI * 2;
+          const wrapDist = 700 + Math.random() * 150;
+          e.x = Math.max(100, Math.min(arenaSize - 100, px + Math.cos(wrapAng) * wrapDist));
+          e.y = Math.max(100, Math.min(arenaSize - 100, py + Math.sin(wrapAng) * wrapDist));
+        }
+      }
     }
 
     // Periodic dynamic meteor showers every 70 seconds
@@ -2091,30 +2151,157 @@ class WaveManager {
   }
 
   spawnEnemyGroup(enemiesArray, player, arenaSize, waveMultiplier) {
+    // Solid 60 FPS cap: prevent runaway allocations during extreme late-game
+    if (enemiesArray.length >= 220) return;
+
     const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSector])
       ? SECTORS_CONFIG[this.activeSector]
       : { spawnTypes: ['neon_bit', 'cyber_stalker'] };
 
     const pool = secCfg.spawnTypes;
-    let typeKey = pool[0];
 
+    // Tactical pack sizing: scales from initial duos to intense 5-8 ship attack wings
+    let packSize = 1;
     if (this.gameTime < 25) {
-      typeKey = pool[0];
+      packSize = Math.random() < 0.65 ? 2 : 1;
+    } else if (this.gameTime < 75) {
+      packSize = 2 + Math.floor(Math.random() * 3); // 2-4
+    } else if (this.gameTime < 180) {
+      packSize = 3 + Math.floor(Math.random() * 4); // 3-6
     } else {
-      const maxAvailable = Math.min(pool.length, 2 + Math.floor(this.gameTime / 30));
-      const idx = Math.floor(Math.random() * maxAvailable);
-      typeKey = pool[idx];
+      packSize = 4 + Math.floor(Math.random() * 5); // 4-8
     }
 
-    const typeConfig = ENEMY_TYPES[typeKey] || ENEMY_TYPES.neon_bit;
+    // Center point of swarm cluster
+    const clusterAngle = Math.random() * Math.PI * 2;
+    const clusterDist = 680 + Math.random() * 180;
+    const cx = Math.max(120, Math.min(arenaSize - 120, player.x + Math.cos(clusterAngle) * clusterDist));
+    const cy = Math.max(120, Math.min(arenaSize - 120, player.y + Math.sin(clusterAngle) * clusterDist));
 
-    // Spawn outside player viewport
-    const spawnAngle = Math.random() * Math.PI * 2;
-    const spawnDist = 650 + Math.random() * 200;
-    const sx = Math.max(100, Math.min(arenaSize - 100, player.x + Math.cos(spawnAngle) * spawnDist));
-    const sy = Math.max(100, Math.min(arenaSize - 100, player.y + Math.sin(spawnAngle) * spawnDist));
+    for (let i = 0; i < packSize; i++) {
+      let typeKey = pool[0];
+      if (this.gameTime >= 25) {
+        const maxAvailable = Math.min(pool.length, 2 + Math.floor(this.gameTime / 30));
+        const idx = Math.floor(Math.random() * maxAvailable);
+        typeKey = pool[idx];
+      }
 
-    enemiesArray.push(new Enemy(typeConfig, sx, sy, waveMultiplier));
+      const typeConfig = ENEMY_TYPES[typeKey] || ENEMY_TYPES.neon_bit;
+
+      // Minor spread within cluster
+      const spread = 45;
+      const sx = Math.max(80, Math.min(arenaSize - 80, cx + (Math.random() - 0.5) * spread * 2));
+      const sy = Math.max(80, Math.min(arenaSize - 80, cy + (Math.random() - 0.5) * spread * 2));
+
+      // 10% chance to roll an Elite Champion
+      let champMod = null;
+      if (this.gameTime >= 20 && !typeConfig.isMeteor && Math.random() < 0.10) {
+        const mods = ['overcharged', 'juggernaut', 'bounty'];
+        champMod = mods[Math.floor(Math.random() * mods.length)];
+      }
+
+      enemiesArray.push(new Enemy(typeConfig, sx, sy, waveMultiplier, champMod));
+    }
+  }
+
+  // ⚡ TACTICAL SWARM FORMATIONS (Wedge, Pincer, Perimeter Ring, Heavy Escort)
+  spawnTacticalFormation(enemiesArray, player, arenaSize, waveMultiplier) {
+    if (enemiesArray.length >= 210) return;
+
+    const secCfg = (typeof SECTORS_CONFIG !== 'undefined' && SECTORS_CONFIG[this.activeSector])
+      ? SECTORS_CONFIG[this.activeSector]
+      : { spawnTypes: ['neon_bit', 'cyber_stalker'] };
+
+    const pool = secCfg.spawnTypes;
+    const fastType = pool[0] || 'neon_bit';
+    const mediumType = pool[1] || fastType;
+    const heavyType = pool.find(t => t === 'heavy_cruiser' || t === 'aegis_sentinel') || mediumType;
+
+    const formations = ['wedge', 'pincer', 'ring', 'escort'];
+    const chosenFormation = formations[Math.floor(Math.random() * formations.length)];
+
+    if (chosenFormation === 'wedge') {
+      // 1. Spearhead V-Wedge: 6 ships in arrowhead flight path
+      const baseAngle = Math.random() * Math.PI * 2;
+      const dist = 720;
+      const apexX = player.x + Math.cos(baseAngle) * dist;
+      const apexY = player.y + Math.sin(baseAngle) * dist;
+      const dirX = -Math.cos(baseAngle);
+      const dirY = -Math.sin(baseAngle);
+      const perpX = -dirY;
+      const perpY = dirX;
+
+      const wingSize = 3;
+      for (let w = 0; w < wingSize; w++) {
+        const stepDist = (w + 1) * 36;
+        const wingDist = (w + 1) * 32;
+
+        const leftX = Math.max(80, Math.min(arenaSize - 80, apexX - dirX * stepDist + perpX * wingDist));
+        const leftY = Math.max(80, Math.min(arenaSize - 80, apexY - dirY * stepDist + perpY * wingDist));
+        const rightX = Math.max(80, Math.min(arenaSize - 80, apexX - dirX * stepDist - perpX * wingDist));
+        const rightY = Math.max(80, Math.min(arenaSize - 80, apexY - dirY * stepDist - perpY * wingDist));
+
+        enemiesArray.push(new Enemy(ENEMY_TYPES[fastType] || ENEMY_TYPES.neon_bit, leftX, leftY, waveMultiplier));
+        enemiesArray.push(new Enemy(ENEMY_TYPES[fastType] || ENEMY_TYPES.neon_bit, rightX, rightY, waveMultiplier));
+      }
+      // Lead champion at apex
+      enemiesArray.push(new Enemy(ENEMY_TYPES[mediumType] || ENEMY_TYPES.neon_bit, apexX, apexY, waveMultiplier, 'overcharged'));
+
+    } else if (chosenFormation === 'pincer') {
+      // 2. Dual Pincer Flank: 2 strike wings converging from opposite angles (180 deg)
+      const angA = Math.random() * Math.PI * 2;
+      const angB = angA + Math.PI;
+
+      [angA, angB].forEach((ang) => {
+        const pincerDist = 700;
+        const cx = player.x + Math.cos(ang) * pincerDist;
+        const cy = player.y + Math.sin(ang) * pincerDist;
+        for (let k = 0; k < 4; k++) {
+          const ox = cx + (Math.random() - 0.5) * 60;
+          const oy = cy + (Math.random() - 0.5) * 60;
+          const isChamp = k === 0 && Math.random() < 0.35;
+          enemiesArray.push(new Enemy(
+            ENEMY_TYPES[mediumType] || ENEMY_TYPES.neon_bit,
+            Math.max(80, Math.min(arenaSize - 80, ox)),
+            Math.max(80, Math.min(arenaSize - 80, oy)),
+            waveMultiplier,
+            isChamp ? 'juggernaut' : null
+          ));
+        }
+      });
+
+    } else if (chosenFormation === 'ring') {
+      // 3. Perimeter Encirclement Ring: 10-12 enemies in a 360-degree perimeter closing in!
+      const ringCount = 10;
+      const ringDist = 720;
+      for (let i = 0; i < ringCount; i++) {
+        const a = (i * Math.PI * 2) / ringCount;
+        const rx = Math.max(80, Math.min(arenaSize - 80, player.x + Math.cos(a) * ringDist));
+        const ry = Math.max(80, Math.min(arenaSize - 80, player.y + Math.sin(a) * ringDist));
+        enemiesArray.push(new Enemy(ENEMY_TYPES[fastType] || ENEMY_TYPES.neon_bit, rx, ry, waveMultiplier));
+      }
+
+    } else if (chosenFormation === 'escort') {
+      // 4. Heavy Cruiser Escort Wing: 1 Capital Cruiser + 5 fighter screen
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 740;
+      const cx = Math.max(100, Math.min(arenaSize - 100, player.x + Math.cos(ang) * dist));
+      const cy = Math.max(100, Math.min(arenaSize - 100, player.y + Math.sin(ang) * dist));
+
+      // Leader
+      enemiesArray.push(new Enemy(
+        ENEMY_TYPES[heavyType] || ENEMY_TYPES.heavy_cruiser,
+        cx, cy, waveMultiplier, 'juggernaut'
+      ));
+
+      // Escorts in circle around leader
+      for (let k = 0; k < 5; k++) {
+        const ea = (k * Math.PI * 2) / 5;
+        const ex = Math.max(80, Math.min(arenaSize - 80, cx + Math.cos(ea) * 55));
+        const ey = Math.max(80, Math.min(arenaSize - 80, cy + Math.sin(ea) * 55));
+        enemiesArray.push(new Enemy(ENEMY_TYPES[fastType] || ENEMY_TYPES.neon_bit, ex, ey, waveMultiplier));
+      }
+    }
   }
 
   triggerMeteorShower(enemiesArray, player, arenaSize, count = 5) {

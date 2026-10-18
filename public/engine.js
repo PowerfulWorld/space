@@ -920,6 +920,23 @@ class CanvasRenderer {
 
     const r = enemy.radius;
 
+    // Elite Champion Pulsing Corona
+    if (enemy.isChampion) {
+      ctx.save();
+      const champPulse = 1.0 + Math.sin(performance.now() * 0.008) * 0.2;
+      const cCol = enemy.championColor || '#ffe600';
+      ctx.strokeStyle = cCol;
+      ctx.shadowColor = cCol;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = performance.now() * 0.02;
+      ctx.beginPath();
+      ctx.arc(0, 0, (r + 10) * champPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Telegraph Laser beam indicator
     if (enemy.isTelegraphing) {
       ctx.save();
@@ -1025,6 +1042,16 @@ class CanvasRenderer {
     }
 
     ctx.restore();
+
+    if (enemy.isChampion) {
+      ctx.save();
+      ctx.font = '700 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const crown = enemy.championModifier === 'overcharged' ? '⚡' : (enemy.championModifier === 'juggernaut' ? '🛡️' : '👑');
+      ctx.fillText(crown, enemy.x, enemy.y - enemy.radius - 12);
+      ctx.restore();
+    }
 
     if (enemy.isBoss) {
       this.renderBossWorldBar(enemy);
