@@ -49,6 +49,7 @@ const I18N_LOCALES = {
     backToMenu: 'ВЕРНУТЬСЯ В МЕНЮ',
     tapToLaunch: '⚡ НАЖМИТЕ В ЛЮБОМ МЕСТЕ ДЛЯ СТАРТА ⚡',
     btnFullscreen: '⛶',
+    ariaGuideTitle: 'Бортовой ассистент A.R.I.A. • Инструктаж',
     rotateTitle: 'ПОВЕРНИТЕ УСТРОЙСТВО',
     rotateDesc: 'Пожалуйста, поверните смартфон или планшет горизонтально.',
     rotateSub: 'ОПТИМИЗИРОВАНО ДЛЯ ШИРОКОФОРМАТНЫХ БОЕВ',
@@ -210,6 +211,7 @@ const I18N_LOCALES = {
     backToMenu: 'BACK TO MENU',
     tapToLaunch: '⚡ PRESS ANYWHERE TO LAUNCH ⚡',
     btnFullscreen: '⛶',
+    ariaGuideTitle: 'A.R.I.A. Tactical Assistant • Guided Tour',
     rotateTitle: 'ROTATE YOUR DEVICE',
     rotateDesc: 'Please rotate your smartphone or tablet to landscape orientation.',
     rotateSub: 'OPTIMIZED FOR WIDESCREEN COMBAT FLIGHT',
@@ -364,6 +366,7 @@ const I18N_LOCALES = {
     backToMenu: 'VOLVER AL MENÚ',
     tapToLaunch: '⚡ PULSA PARA INICIAR ⚡',
     btnFullscreen: '⛶',
+    ariaGuideTitle: 'Asistente A.R.I.A. Nano AI • Recorrido guiado',
     rotateTitle: 'GIRA TU DISPOSITIVO',
     rotateDesc: 'Por favor, gira tu dispositivo horizontalmente.',
     rotateSub: 'OPTIMIZADO PARA PANTALLA PANORÁMICA',
@@ -429,6 +432,7 @@ const I18N_LOCALES = {
     backToMenu: '返回机库',
     tapToLaunch: '⚡ 点击任意区域启动 ⚡',
     btnFullscreen: '⛶',
+    ariaGuideTitle: 'A.R.I.A. 纳米AI助理 • 交互式舰桥导览',
     rotateTitle: '请旋转您的设备',
     rotateDesc: '请将您的设备旋转至横向模式。',
     rotateSub: '专为宽屏空战优化',
@@ -575,6 +579,16 @@ class I18nManager {
         el.textContent = this.t(key);
       } else if (key && I18N_LOCALES.en[key]) {
         el.textContent = I18N_LOCALES.en[key];
+      }
+    });
+
+    // 1b. Update elements with data-i18n-title attribute
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key && (I18N_LOCALES[this.currentLocale] && I18N_LOCALES[this.currentLocale][key])) {
+        el.title = this.t(key);
+      } else if (key && I18N_LOCALES.en[key]) {
+        el.title = I18N_LOCALES.en[key];
       }
     });
 

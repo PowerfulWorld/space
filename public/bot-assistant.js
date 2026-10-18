@@ -5,6 +5,61 @@
 // Uses Web SpeechSynthesis API with fallback holographic audio waves
 // ============================================================================
 
+const ARIA_STRINGS = {
+  en: {
+    fullName: 'AUTONOMOUS RECONNAISSANCE & INTELLIGENCE ASSISTANT',
+    nameTag: 'A.R.I.A. • NANO AI TACTICAL ASSISTANT',
+    avatarTitle: 'A.R.I.A. Tactical Assistant • Click for bridge tour',
+    bridgeBtnTitle: 'A.R.I.A. Tactical Assistant • Guided Tour',
+    muteTitleMute: 'Mute Voice',
+    muteTitleUnmute: 'Unmute Voice',
+    closeTitle: 'Close Guide',
+    btnNext: 'NEXT STEP ⏩',
+    btnFinish: 'FINISH ✓',
+    greetings: 'GREETINGS, PILOT',
+    commsTitle: 'A.R.I.A. TRANSMISSION'
+  },
+  ru: {
+    fullName: 'АВТОНОМНЫЙ РАЗВЕДЫВАТЕЛЬНЫЙ И ИНТЕЛЛЕКТУАЛЬНЫЙ АССИСТЕНТ',
+    nameTag: 'A.R.I.A. • КВАНТОВЫЙ БОРТОВОЙ АССИСТЕНТ',
+    avatarTitle: 'Бортовой ассистент A.R.I.A. • Нажмите для инструктажа',
+    bridgeBtnTitle: 'Бортовой ассистент A.R.I.A. • Инструктаж',
+    muteTitleMute: 'Отключить голос',
+    muteTitleUnmute: 'Включить голос',
+    closeTitle: 'Закрыть гид',
+    btnNext: 'СЛЕДУЮЩИЙ ШАГ ⏩',
+    btnFinish: 'ЗАВЕРШИТЬ ✓',
+    greetings: 'ПРИВЕТСТВУЮ, ПИЛОТ',
+    commsTitle: 'СВЯЗЬ A.R.I.A.'
+  },
+  es: {
+    fullName: 'ASISTENTE AUTÓNOMA DE RECONOCIMIENTO E INTELIGENCIA',
+    nameTag: 'A.R.I.A. • ASISTENTE TÁCTICA NANO AI',
+    avatarTitle: 'A.R.I.A. Asistente Nano AI • Haz clic para iniciar el recorrido',
+    bridgeBtnTitle: 'Asistente A.R.I.A. Nano AI • Recorrido guiado',
+    muteTitleMute: 'Silenciar voz',
+    muteTitleUnmute: 'Activar voz',
+    closeTitle: 'Cerrar guía',
+    btnNext: 'SIGUIENTE PASO ⏩',
+    btnFinish: 'FINALIZAR ✓',
+    greetings: 'SALUDOS, PILOTO',
+    commsTitle: 'COMUNICACIÓN A.R.I.A.'
+  },
+  zh: {
+    fullName: '自主侦察与智能战术助理',
+    nameTag: 'A.R.I.A. • 纳米AI战术助理',
+    avatarTitle: 'A.R.I.A. 战术AI向导 • 点击开启舰桥导览',
+    bridgeBtnTitle: 'A.R.I.A. 纳米AI助理 • 交互式舰桥导览',
+    muteTitleMute: '静音语音',
+    muteTitleUnmute: '开启语音',
+    closeTitle: '关闭向导',
+    btnNext: '下一步 ⏩',
+    btnFinish: '完成 ✓',
+    greetings: '你好，飞行员',
+    commsTitle: 'A.R.I.A. 通讯'
+  }
+};
+
 class BotAssistant {
   constructor() {
     this.name = 'A.R.I.A.';
@@ -16,6 +71,8 @@ class BotAssistant {
     this.currentUtterance = null;
     this.audioCtx = null;
     this.synthVoices = [];
+    this.sayTimeout = null;
+    this.pendingSpeakTimeout = null;
 
     this.initAudioAndVoices();
 
@@ -248,6 +305,7 @@ class BotAssistant {
     };
 
     this.createUI();
+    this.updateLanguage();
   }
 
   createUI() {
@@ -256,7 +314,7 @@ class BotAssistant {
     widget.id = 'ariaBotWidget';
     widget.className = 'aria-bot-widget';
     widget.innerHTML = `
-      <div class="aria-avatar-circle" id="ariaAvatarBtn" title="A.R.I.A. Nano AI Guide / Нажмите для экскурсии">
+      <div class="aria-avatar-circle" id="ariaAvatarBtn">
         <div class="aria-hologram-glow"></div>
         <div class="aria-face">
           <img src="assets/aria_bot_nano.svg" alt="A.R.I.A. Nano Cyber-Bot" class="aria-bot-img" />
@@ -273,7 +331,7 @@ class BotAssistant {
         <div class="aria-header">
           <div class="aria-name-tag">
             <img src="assets/aria_bot_nano.svg" alt="A.R.I.A." class="aria-header-bot-icon" />
-            <span>A.R.I.A. • NANO AI БОРТОВОЙ АССИСТЕНТ</span>
+            <span id="ariaNameTagText">A.R.I.A. • NANO AI TACTICAL ASSISTANT</span>
           </div>
           <div class="aria-controls">
             <button class="aria-btn-icon" id="ariaBtnMute" title="Mute/Unmute Voice">🔊</button>
@@ -286,7 +344,7 @@ class BotAssistant {
         </div>
         <div class="aria-footer">
           <button class="aria-action-btn" id="ariaBtnNext">NEXT STEP ⏩</button>
-          <span class="aria-counter" id="ariaCounter">1 / 10</span>
+          <span class="aria-counter" id="ariaCounter">1 / 9</span>
         </div>
       </div>
     `;
@@ -311,6 +369,8 @@ class BotAssistant {
       this.muted = !this.muted;
       localStorage.setItem('neon_aria_muted', this.muted);
       muteBtn.textContent = this.muted ? '🔇' : '🔊';
+      const strings = this.getStrings();
+      muteBtn.title = this.muted ? strings.muteTitleUnmute : strings.muteTitleMute;
       if (this.muted) {
         this.stopSpeech();
       } else {
@@ -325,12 +385,98 @@ class BotAssistant {
     return (window.i18n && window.i18n.currentLocale) ? window.i18n.currentLocale : 'en';
   }
 
+  getStrings() {
+    const locale = this.getCurrentLocale();
+    return ARIA_STRINGS[locale] || ARIA_STRINGS.en;
+  }
+
   getScripts() {
     const locale = this.getCurrentLocale();
     return this.tourScripts[locale] || this.tourScripts.en;
   }
 
+  updateLanguage() {
+    const strings = this.getStrings();
+
+    const nameTagEl = document.getElementById('ariaNameTagText');
+    if (nameTagEl) nameTagEl.textContent = strings.nameTag;
+
+    const avatarBtn = document.getElementById('ariaAvatarBtn');
+    if (avatarBtn) avatarBtn.title = strings.avatarTitle;
+
+    const muteBtn = document.getElementById('ariaBtnMute');
+    if (muteBtn) {
+      muteBtn.title = this.muted ? strings.muteTitleUnmute : strings.muteTitleMute;
+    }
+
+    const closeBtn = document.getElementById('ariaBtnClose');
+    if (closeBtn) closeBtn.title = strings.closeTitle;
+
+    const bridgeTourBtn = document.getElementById('btnStartAriaTour');
+    if (bridgeTourBtn) bridgeTourBtn.title = strings.bridgeBtnTitle;
+
+    const nextBtn = document.getElementById('ariaBtnNext');
+
+    if (this.inTour) {
+      const scripts = this.getScripts();
+      const step = scripts[this.currentStep];
+      if (step) {
+        const titleEl = document.getElementById('ariaStepTitle');
+        const textEl = document.getElementById('ariaTextBubble');
+        const counterEl = document.getElementById('ariaCounter');
+
+        if (titleEl) titleEl.textContent = step.title;
+        if (textEl) textEl.textContent = step.text;
+        if (counterEl) counterEl.textContent = `${this.currentStep + 1} / ${scripts.length}`;
+        if (nextBtn) {
+          nextBtn.textContent = this.currentStep === scripts.length - 1 ? strings.btnFinish : strings.btnNext;
+        }
+
+        if (!this.muted) {
+          this.speak(step.text);
+        }
+      }
+    } else if (nextBtn) {
+      nextBtn.textContent = strings.btnNext;
+    }
+  }
+
+  say(text, customTitle = null, autoHideMs = 6000) {
+    const strings = this.getStrings();
+
+    const box = document.getElementById('ariaDialogBox');
+    if (box) box.classList.remove('hidden');
+    const widget = document.getElementById('ariaBotWidget');
+    if (widget) widget.classList.remove('hidden');
+
+    const titleEl = document.getElementById('ariaStepTitle');
+    const textEl = document.getElementById('ariaTextBubble');
+    const counterEl = document.getElementById('ariaCounter');
+    const nextBtn = document.getElementById('ariaBtnNext');
+
+    if (titleEl) titleEl.textContent = customTitle || strings.commsTitle;
+    if (textEl) textEl.textContent = text;
+    if (counterEl) counterEl.textContent = 'COMMS';
+    if (nextBtn) nextBtn.textContent = strings.closeTitle;
+
+    this.speak(text);
+
+    if (this.sayTimeout) clearTimeout(this.sayTimeout);
+    if (autoHideMs > 0 && !this.inTour) {
+      this.sayTimeout = setTimeout(() => {
+        if (!this.inTour && box && !box.classList.contains('hidden')) {
+          box.classList.add('hidden');
+          this.stopSpeech();
+        }
+      }, autoHideMs);
+    }
+  }
+
   startTour() {
+    if (this.sayTimeout) {
+      clearTimeout(this.sayTimeout);
+      this.sayTimeout = null;
+    }
     this.inTour = true;
     this.currentStep = 0;
     const box = document.getElementById('ariaDialogBox');
@@ -343,6 +489,10 @@ class BotAssistant {
 
   stopTour() {
     this.inTour = false;
+    if (this.sayTimeout) {
+      clearTimeout(this.sayTimeout);
+      this.sayTimeout = null;
+    }
     this.stopSpeech();
     this.clearSpotlight();
     const box = document.getElementById('ariaDialogBox');
@@ -366,7 +516,10 @@ class BotAssistant {
   }
 
   nextStep() {
-    if (!this.inTour) return;
+    if (!this.inTour) {
+      this.stopTour();
+      return;
+    }
     const scripts = this.getScripts();
     if (this.currentStep < scripts.length - 1) {
       this.currentStep++;
@@ -382,6 +535,8 @@ class BotAssistant {
     const step = scripts[idx];
     if (!step) return;
 
+    const strings = this.getStrings();
+
     // Update Text UI
     const titleEl = document.getElementById('ariaStepTitle');
     const textEl = document.getElementById('ariaTextBubble');
@@ -392,7 +547,7 @@ class BotAssistant {
     if (textEl) textEl.textContent = step.text;
     if (counterEl) counterEl.textContent = `${idx + 1} / ${scripts.length}`;
     if (nextBtn) {
-      nextBtn.textContent = idx === scripts.length - 1 ? 'FINISH ✓' : 'NEXT STEP ⏩';
+      nextBtn.textContent = idx === scripts.length - 1 ? strings.btnFinish : strings.btnNext;
     }
 
     // Spotlight Target Menu Button
@@ -466,7 +621,11 @@ class BotAssistant {
   }
 
   speak(text) {
-    if (this.muted || !this.inTour) return;
+    if (this.muted) return;
+
+    const box = document.getElementById('ariaDialogBox');
+    const isBoxVisible = box && !box.classList.contains('hidden');
+    if (!this.inTour && !isBoxVisible) return;
 
     const startMenu = document.getElementById('startMenu');
     if (startMenu && startMenu.classList.contains('hidden')) return;
@@ -502,8 +661,10 @@ class BotAssistant {
     // Small delay to allow Chrome speech engine to cleanly reset
     this.pendingSpeakTimeout = setTimeout(() => {
       this.pendingSpeakTimeout = null;
-      // Double check state before speaking: must still be in tour and in startMenu
-      if (!this.inTour) return;
+      // Double check state before speaking
+      const curBox = document.getElementById('ariaDialogBox');
+      const boxOpen = curBox && !curBox.classList.contains('hidden');
+      if (!this.inTour && !boxOpen) return;
       const curStartMenu = document.getElementById('startMenu');
       if (curStartMenu && curStartMenu.classList.contains('hidden')) return;
       if (window.gameInstance && window.gameInstance.state === 'playing') return;
