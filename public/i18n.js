@@ -72,6 +72,9 @@ const I18N_LOCALES = {
     settingDamageNumbers: 'Числа урона и критов',
     settingFps: 'Счетчик FPS в реальном времени',
     settingSoundtrack: 'Боевой саундтрек',
+    musicAmbient: '🌌 Спокойный космический эмбиент (10 треков)',
+    musicProcedural: '⚡ Процедурный Synthwave OST',
+    musicPhonk: '👑 Chess Edit Phonk (Featured Video)',
     settingMasterVol: 'Общая громкость',
     settingMusicVol: 'Громкость музыки',
     settingSfxVol: 'Громкость эффектов',
@@ -234,6 +237,9 @@ const I18N_LOCALES = {
     settingDamageNumbers: 'Floating Damage Numbers',
     settingFps: 'Real-Time FPS Counter',
     settingSoundtrack: 'Combat Soundtrack',
+    musicAmbient: '🌌 Space Ambient (10 Chill Tracks)',
+    musicProcedural: '⚡ Procedural Synthwave OST',
+    musicPhonk: '👑 Chess Edit Phonk (Featured Video)',
     settingMasterVol: 'Master Volume',
     settingMusicVol: 'Music Volume',
     settingSfxVol: 'SFX Volume',
@@ -614,6 +620,16 @@ class I18nManager {
       const activeBadge = document.getElementById('activeSectorBadge');
       if (activeBadge && sectorSel.value && SECTOR_TRANSLATIONS[sectorSel.value]) {
         activeBadge.textContent = isRu ? SECTOR_TRANSLATIONS[sectorSel.value].badgeRu : SECTOR_TRANSLATIONS[sectorSel.value].badgeEn;
+      }
+    }
+
+    // 3b. Update Music Track options
+    const musicTrackSel = document.getElementById('optMusicTrack');
+    if (musicTrackSel) {
+      for (const opt of musicTrackSel.options) {
+        if (opt.value === 'ambient_playlist') opt.textContent = isRu ? '🌌 Спокойный космический эмбиент (10 треков)' : '🌌 Space Ambient (10 Chill Tracks)';
+        if (opt.value === 'procedural') opt.textContent = isRu ? '⚡ Процедурный Synthwave OST' : '⚡ Procedural Synthwave OST';
+        if (opt.value === 'chess_phonk') opt.textContent = isRu ? '👑 Chess Edit Phonk' : '👑 Chess Edit Phonk (Featured Video)';
       }
     }
 

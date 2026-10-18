@@ -2027,8 +2027,11 @@ class WaveManager {
     this.formationTimer = (this.formationTimer || 0) + dt;
     this.meteorShowerTimer += dt;
 
-    // Calculate wave intensity multiplier
-    const waveMultiplier = 1.0 + (this.gameTime / 60) * 0.45;
+    // Calculate wave intensity multiplier (balanced for late game so enemies don't pop like bubbles)
+    const pLevel = (player && player.level) ? player.level : 1;
+    const levelFactor = 1.0 + Math.pow(Math.max(0, pLevel - 1), 1.25) * 0.085;
+    const timeFactor = 1.0 + Math.pow(this.gameTime / 60, 1.30) * 0.45;
+    const waveMultiplier = levelFactor * timeFactor;
     this.currentWave = 1 + Math.floor(this.gameTime / 45);
 
     // Dynamic spawn interval (gets faster as time progresses)
@@ -2182,7 +2185,16 @@ class WaveManager {
       let typeKey = pool[0];
       if (this.gameTime >= 25) {
         const maxAvailable = Math.min(pool.length, 2 + Math.floor(this.gameTime / 30));
-        const idx = Math.floor(Math.random() * maxAvailable);
+        const pLevel = (player && player.level) ? player.level : 1;
+        // As player levels up and time passes, weight higher-tier armored hostiles
+        const heavyBias = Math.min(0.82, 0.15 + (this.gameTime / 300) * 0.35 + (pLevel / 40) * 0.35);
+        let idx;
+        if (Math.random() < heavyBias && maxAvailable > 1) {
+          const mid = Math.floor(maxAvailable / 2);
+          idx = mid + Math.floor(Math.random() * (maxAvailable - mid));
+        } else {
+          idx = Math.floor(Math.random() * maxAvailable);
+        }
         typeKey = pool[idx];
       }
 
@@ -2193,9 +2205,11 @@ class WaveManager {
       const sx = Math.max(80, Math.min(arenaSize - 80, cx + (Math.random() - 0.5) * spread * 2));
       const sy = Math.max(80, Math.min(arenaSize - 80, cy + (Math.random() - 0.5) * spread * 2));
 
-      // 10% chance to roll an Elite Champion
+      // Scaling chance to roll an Elite Champion (from 8% early up to 24% late game)
       let champMod = null;
-      if (this.gameTime >= 20 && !typeConfig.isMeteor && Math.random() < 0.10) {
+      const pLevel = (player && player.level) ? player.level : 1;
+      const champChance = Math.min(0.24, 0.08 + (this.gameTime / 360) * 0.08 + (pLevel / 35) * 0.08);
+      if (this.gameTime >= 20 && !typeConfig.isMeteor && Math.random() < champChance) {
         const mods = ['overcharged', 'juggernaut', 'bounty'];
         champMod = mods[Math.floor(Math.random() * mods.length)];
       }

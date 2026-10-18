@@ -2476,6 +2476,40 @@ class CanvasRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillText('🧲', 0, 0);
       ctx.restore();
+    } else if (p.type === 'clock') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const now = performance.now() * 0.003;
+      // Pulsing Chrono Halo
+      const ringR = 14 + Math.sin(now * 4) * 2.5;
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 2.0;
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Outer radial minute markers
+      for (let m = 0; m < 4; m++) {
+        const ma = (Math.PI / 2) * m;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ma) * (ringR - 3), Math.sin(ma) * (ringR - 3));
+        ctx.lineTo(Math.cos(ma) * (ringR + 2), Math.sin(ma) * (ringR + 2));
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 18px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⏱️', 0, 0);
+
+      // Micro subtitle
+      ctx.fillStyle = '#00f3ff';
+      ctx.font = '900 9px "Orbitron", sans-serif';
+      ctx.fillText('FREEZE', 0, 20);
+      ctx.restore();
     } else if (p.type === 'equipment') {
       // Rare Boss Equipment Loot Artifact
       const cfg = (window.EQUIPMENT_DATABASE && p.itemId) ? window.EQUIPMENT_DATABASE[p.itemId] : null;
@@ -2537,8 +2571,8 @@ class CanvasRenderer {
 
       ctx.restore();
     } else {
-      // 3D FACETED CRYSTAL PRISM (Octahedral Gemstone)
-      const r = p.val >= 100 ? 11 : (p.val >= 30 ? 8.5 : 6.5);
+      // 3D FACETED CRYSTAL PRISM (Octahedral Gemstone) - 4 Scaled Tiers
+      const r = p.val >= 220 ? 13.5 : (p.val >= 80 ? 10.5 : (p.val >= 25 ? 8.2 : 6.0));
       const rot = performance.now() * 0.0028 + (p.x * 0.04 + p.y * 0.04);
       const cosR = Math.cos(rot);
       const sinR = Math.sin(rot);
@@ -2546,29 +2580,50 @@ class CanvasRenderer {
       // Soft ambient floor shadow underneath crystal
       ctx.save();
       ctx.scale(1, 0.38);
-      const shadowCol = p.val >= 100 ? 'rgba(255, 215, 0, 0.22)' : (p.val >= 30 ? 'rgba(0, 180, 255, 0.20)' : 'rgba(0, 255, 170, 0.20)');
+      const shadowCol = p.val >= 220 ? 'rgba(255, 0, 85, 0.28)' : (p.val >= 80 ? 'rgba(255, 215, 0, 0.22)' : (p.val >= 25 ? 'rgba(0, 180, 255, 0.20)' : 'rgba(0, 255, 170, 0.20)'));
       ctx.fillStyle = shadowCol;
       ctx.beginPath();
       ctx.arc(0, (r * 2.8) / 0.38, r * 1.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      // Coronal pulsing aura for Radiant Ruby Hyper-Prism
+      if (p.val >= 220) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const auraR = r * 1.6 + Math.sin(performance.now() * 0.005) * 3;
+        const auraGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, auraR);
+        auraGrad.addColorStop(0, 'rgba(255, 50, 100, 0.45)');
+        auraGrad.addColorStop(1, 'rgba(255, 0, 85, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Gemstone Shaded Palette
       let colors;
-      if (p.val >= 100) {
-        // Epic Sun Gold / Amber Citrine
+      if (p.val >= 220) {
+        // Tier 4: Radiant Ruby Hyper-Prism (Crimson Nova)
+        colors = {
+          top: '#ffe6ed', left: '#ff0055', right: '#d60047',
+          botLeft: '#990033', botRight: '#5e0020', edge: 'rgba(255, 180, 210, 0.95)'
+        };
+      } else if (p.val >= 80) {
+        // Tier 3: Epic Sun Gold / Amber Citrine
         colors = {
           top: '#fff8cc', left: '#ffd700', right: '#ffaa00',
           botLeft: '#cc7700', botRight: '#994400', edge: 'rgba(255, 240, 180, 0.85)'
         };
-      } else if (p.val >= 30) {
-        // Rare Sapphire Azure
+      } else if (p.val >= 25) {
+        // Tier 2: Rare Sapphire Azure
         colors = {
           top: '#d8f6ff', left: '#00d2ff', right: '#0099e6',
           botLeft: '#0066cc', botRight: '#003e8a', edge: 'rgba(180, 235, 255, 0.85)'
         };
       } else {
-        // Common Emerald Jade
+        // Tier 1: Common Emerald Jade
         colors = {
           top: '#e0ffe8', left: '#00ffaa', right: '#00d68f',
           botLeft: '#009966', botRight: '#005f3e', edge: 'rgba(180, 255, 220, 0.85)'

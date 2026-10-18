@@ -17,9 +17,9 @@ class SettingsManager {
 
       // Audio
       masterVolume: 0.8,
-      musicVolume: 0.55,
-      sfxVolume: 0.75,
-      musicTrack: 'chess_phonk', // 'chess_phonk', 'procedural'
+      musicVolume: 0.42,
+      sfxVolume: 0.70,
+      musicTrack: 'ambient_playlist', // 'ambient_playlist', 'procedural', 'chess_phonk'
       bassBoost: true,
 
       // Controls & Scaling

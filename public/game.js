@@ -58,6 +58,7 @@ class NeonOverdrive {
     this.cryoMines = [];
     this.teslaArcs = [];
     this.worldObjects = [];
+    this.timeFreezeTimer = 0;
 
     // Weapons & Passives Inventories
     this.equippedWeapons = [];
@@ -618,6 +619,7 @@ class NeonOverdrive {
     this.maxCombo = 1;
     this.gameTime = 0;
     this.overdriveActivations = 0;
+    this.timeFreezeTimer = 0;
 
     // Streaks and Flawless Combat Trackers
     this.damageFreeTimer = 0;
@@ -1087,6 +1089,10 @@ class NeonOverdrive {
 
   updateSimulation(dt) {
     this.gameTime += dt;
+    if (this.timeFreezeTimer > 0) {
+      this.timeFreezeTimer -= dt;
+      if (this.timeFreezeTimer < 0) this.timeFreezeTimer = 0;
+    }
 
     if (window.achievementsManager) {
       window.achievementsManager.recordMetric('survival_time_sec', Math.floor(this.gameTime), true);
@@ -1196,7 +1202,7 @@ class NeonOverdrive {
       this.academy.update(dt);
     }
 
-    this.waveManager.update(dt, this.enemies, this.player, this.arenaSize);
+    this.waveManager.update(this.timeFreezeTimer > 0 ? 0 : dt, this.enemies, this.player, this.arenaSize);
     this.renderer.particles.update(dt);
     this.renderer.camera.update(dt, this.player, this.mouse.worldX, this.mouse.worldY, this.arenaSize, this.renderer.width, this.renderer.height);
 
@@ -2110,15 +2116,19 @@ class NeonOverdrive {
 
     const px = p.x;
     const py = p.y;
+    const isFrozen = this.timeFreezeTimer > 0;
+    const enemyBulletDt = isFrozen ? 0 : dt;
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const b = this.enemyBullets[i];
-      b.life -= dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      if (enemyBulletDt > 0) {
+        b.life -= enemyBulletDt;
+        b.x += b.vx * enemyBulletDt;
+        b.y += b.vy * enemyBulletDt;
+      }
 
       const maxPR = p.radius + b.radius;
       const edx = px - b.x;
-      if (edx <= maxPR && edx >= -maxPR) {
+      if (!isFrozen && edx <= maxPR && edx >= -maxPR) {
         const edy = py - b.y;
         if (edy <= maxPR && edy >= -maxPR && (edx * edx + edy * edy < maxPR * maxPR)) {
           this.damagePlayer(b.damage);
@@ -2300,13 +2310,19 @@ class NeonOverdrive {
 
   updateEnemies(dt) {
     const p = this.player;
+    const isFrozen = this.timeFreezeTimer > 0;
+    const enemyDt = isFrozen ? 0 : dt;
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      e.update(dt, p, this.enemyBullets, this.shockwaves, this.enemies, this.arenaSize);
+      if (enemyDt > 0) {
+        e.update(enemyDt, p, this.enemyBullets, this.shockwaves, this.enemies, this.arenaSize);
+      } else {
+        if (e.flashTimer > 0) e.flashTimer -= dt;
+      }
 
       // Meteor crushing other enemies on collision
-      if (e.isMeteor) {
+      if (e.isMeteor && enemyDt > 0) {
         const er = e.radius;
         const ex = e.x;
         const ey = e.y;
@@ -2329,7 +2345,7 @@ class NeonOverdrive {
       const pmaxR = p.radius + e.radius;
       const pdx = p.x - e.x;
       const pdy = p.y - e.y;
-      if (pdx <= pmaxR && pdx >= -pmaxR && pdy <= pmaxR && pdy >= -pmaxR && (pdx * pdx + pdy * pdy < pmaxR * pmaxR)) {
+      if (!isFrozen && pdx <= pmaxR && pdx >= -pmaxR && pdy <= pmaxR && pdy >= -pmaxR && (pdx * pdx + pdy * pdy < pmaxR * pmaxR)) {
         if (e.type === 'void_leech') {
           // Attaches if not already attached
           if (!e.isClinging) {
@@ -2496,14 +2512,7 @@ class NeonOverdrive {
     }
 
     if (enemy.isMeteor) {
-      for (let m = 0; m < 5; m++) {
-        this.pickups.push({
-          x: enemy.x + (Math.random() - 0.5) * 45,
-          y: enemy.y + (Math.random() - 0.5) * 45,
-          val: Math.round(enemy.xpVal * 0.4),
-          type: 'xp'
-        });
-      }
+      this.dropXP(enemy.x, enemy.y, Math.round(enemy.xpVal * 2.2));
       this.renderer.particles.spawnBurst(enemy.x, enemy.y, 28, '#ff7700', 340, 0.6, 5);
       if (window.soundEngine) window.soundEngine.playExplosion(false);
     }
@@ -2512,12 +2521,7 @@ class NeonOverdrive {
       this.explodeBombDrone(enemy);
     }
 
-    this.pickups.push({
-      x: enemy.x,
-      y: enemy.y,
-      val: enemy.xpVal,
-      type: 'xp'
-    });
+    this.dropXP(enemy.x, enemy.y, enemy.xpVal);
 
     // Elite Champion Defeat Rewards
     if (enemy.isChampion) {
@@ -2536,12 +2540,14 @@ class NeonOverdrive {
     }
 
     const roll = Math.random();
-    if (roll < 0.035) {
+    if (roll < 0.032) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
-    } else if (roll < 0.055) {
+    } else if (roll < 0.052) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'bomb' });
-    } else if (roll < 0.075) {
+    } else if (roll < 0.072) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'magnet' });
+    } else if (roll < 0.096) {
+      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'clock' });
     }
 
     if (enemy.isBoss && enemy.bossId === 'nexus_architect') {
@@ -2655,6 +2661,107 @@ class NeonOverdrive {
     }
   }
 
+  activateTimeFreeze(duration = 5.5) {
+    this.timeFreezeTimer = Math.max(this.timeFreezeTimer, duration);
+    if (this.renderer && this.renderer.camera) {
+      this.renderer.camera.addTrauma(0.25);
+    }
+    // High-energy temporal shockwave
+    this.shockwaves.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: 10,
+      maxRadius: 1600,
+      speed: 1300,
+      color: '#00ffff',
+      damage: 0
+    });
+    this.renderer.particles.spawnBurst(this.player.x, this.player.y, 45, '#00ffff', 420, 0.7);
+
+    if (window.ariaAssistant && typeof window.ariaAssistant.say === 'function') {
+      const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') ||
+                   (localStorage.getItem('galaxy_selected_language') === 'ru');
+      window.ariaAssistant.say(isRu ? 'Хроно-сдвиг активен! Время заморожено!' : 'Chrono-Shift active! Time frozen!', 3500);
+    }
+    if (window.soundEngine && typeof window.soundEngine.playTeslaArc === 'function') {
+      window.soundEngine.playTeslaArc();
+    }
+  }
+
+  dropXP(x, y, val) {
+    if (!val || val <= 0) return null;
+
+    // 1. Proximity Merging (within 48px radius): merge with existing nearby crystal
+    for (let i = 0; i < this.pickups.length; i++) {
+      const it = this.pickups[i];
+      if (it.type === 'xp' && !it.isMagnetized) {
+        const dx = it.x - x;
+        const dy = it.y - y;
+        if (dx * dx + dy * dy < 48 * 48) {
+          it.val += val;
+          it.x = (it.x * 2 + x) / 3;
+          it.y = (it.y * 2 + y) / 3;
+          return it;
+        }
+      }
+    }
+
+    // 2. Bound total pickups count so arena never gets flooded with blue dots
+    if (this.pickups.length >= 55) {
+      this.consolidatePickups(14);
+    }
+
+    const item = { x, y, val, type: 'xp' };
+    this.pickups.push(item);
+    return item;
+  }
+
+  consolidatePickups(mergeCount = 16) {
+    if (this.pickups.length <= 25) return;
+    const px = this.player ? this.player.x : 0;
+    const py = this.player ? this.player.y : 0;
+
+    let candidates = [];
+    for (let i = 0; i < this.pickups.length; i++) {
+      const it = this.pickups[i];
+      if (it.type === 'xp' && !it.isMagnetized) {
+        const dx = it.x - px;
+        const dy = it.y - py;
+        candidates.push({ idx: i, item: it, distSq: dx * dx + dy * dy });
+      }
+    }
+
+    if (candidates.length < 4) return;
+
+    // Sort by distance descending (furthest away from player merged first)
+    candidates.sort((a, b) => b.distSq - a.distSq);
+
+    const toMerge = candidates.slice(0, Math.min(candidates.length - 1, mergeCount));
+    let totalVal = 0;
+    let sumX = 0;
+    let sumY = 0;
+
+    // Remove in descending index order
+    const removeIndices = toMerge.map(c => c.idx).sort((a, b) => b - a);
+    for (let idx of removeIndices) {
+      const item = this.pickups[idx];
+      totalVal += item.val || 10;
+      sumX += item.x;
+      sumY += item.y;
+      this.pickups.splice(idx, 1);
+    }
+
+    if (removeIndices.length > 0) {
+      const count = removeIndices.length;
+      this.pickups.push({
+        x: sumX / count,
+        y: sumY / count,
+        val: totalVal,
+        type: 'xp'
+      });
+    }
+  }
+
   updatePickups(dt) {
     const p = this.player;
     const px = p.x;
@@ -2664,32 +2771,10 @@ class NeonOverdrive {
     const collectR = p.radius + 14;
     const collectRSq = collectR * collectR;
 
-    // High-performance Pickup Consolidation:
-    // If pickups exceed 200 items, merge 10 oldest small XP crystals into 1 dense Super-Cluster crystal
-    if (this.pickups.length > 200) {
-      let mergedVal = 0;
-      let sumX = 0;
-      let sumY = 0;
-      let mergedCount = 0;
-      for (let i = 0; i < this.pickups.length && mergedCount < 10; i++) {
-        const it = this.pickups[i];
-        if (it.type === 'xp' && it.val < 100) {
-          mergedVal += it.val;
-          sumX += it.x;
-          sumY += it.y;
-          this.pickups.splice(i, 1);
-          i--;
-          mergedCount++;
-        }
-      }
-      if (mergedCount > 0) {
-        this.pickups.push({
-          x: sumX / mergedCount,
-          y: sumY / mergedCount,
-          val: mergedVal,
-          type: 'xp'
-        });
-      }
+    // High-performance Pickup Consolidation & Density Capping:
+    // Keep total items bounded to prevent cluttered map and ensure clear, crisp visibility
+    if (this.pickups.length > 55) {
+      this.consolidatePickups(16);
     }
 
     for (let i = this.pickups.length - 1; i >= 0; i--) {
@@ -2719,6 +2804,8 @@ class NeonOverdrive {
             this.detonateScreenEMP();
           } else if (item.type === 'magnet') {
             this.activateMagnetVacuum();
+          } else if (item.type === 'clock') {
+            this.activateTimeFreeze(5.5);
           } else if (item.type === 'equipment') {
             if (window.equipmentManager) {
               window.equipmentManager.addToInventory(item.itemId);
@@ -2850,17 +2937,14 @@ class NeonOverdrive {
     this.renderer.particles.spawnBurst(pod.x, pod.y, 35, '#00f3ff', 350, 0.65, 4);
     if (window.soundEngine) window.soundEngine.playExplosion(false);
 
-    this.pickups.push({
-      x: pod.x,
-      y: pod.y,
-      val: 65,
-      type: 'xp'
-    });
+    this.dropXP(pod.x, pod.y, 85);
 
     const puRoll = Math.random();
-    if (puRoll < 0.40) {
+    if (puRoll < 0.28) {
+      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'clock' });
+    } else if (puRoll < 0.52) {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'bomb' });
-    } else if (puRoll < 0.70) {
+    } else if (puRoll < 0.76) {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'magnet' });
     } else {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'heal' });
@@ -3063,7 +3147,7 @@ class NeonOverdrive {
 
       } else if (obj.type === 'tachyon_rift') {
         const isReady = obj.rechargeTimer <= 0;
-        const riftCol = isReady ? '#00ffff' : 'rgba(0, 255, 255, 0.3)';
+        const riftCol = isReady ? '#00ffff' : 'rgba(0, 255, 255, 0.35)';
         ctx.strokeStyle = riftCol;
         ctx.shadowColor = riftCol;
         ctx.shadowBlur = isReady ? 22 : 6;
@@ -3073,6 +3157,16 @@ class NeonOverdrive {
         ctx.beginPath();
         ctx.arc(0, 0, obj.radius * pulse, 0, Math.PI * 2);
         ctx.stroke();
+
+        // Radial recharge progress arc when on cooldown
+        if (!isReady && obj.cooldown > 0) {
+          const progress = Math.max(0, Math.min(1, 1 - (obj.rechargeTimer / obj.cooldown)));
+          ctx.strokeStyle = '#00f3ff';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, obj.radius * 0.76, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+          ctx.stroke();
+        }
 
         for (let k = 0; k < 4; k++) {
           const a = obj.pulsePhase * 0.6 + (k * Math.PI / 2);
@@ -3084,10 +3178,11 @@ class NeonOverdrive {
           ctx.fill();
         }
 
-        ctx.font = '700 14px sans-serif';
+        ctx.font = '700 14px "Orbitron", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isReady ? '⚡' : '⏳', 0, 0);
+        ctx.fillStyle = isReady ? '#00ffff' : 'rgba(0, 255, 255, 0.45)';
+        ctx.fillText(isReady ? '⚡' : '⏩', 0, 0);
       }
 
       ctx.restore();
@@ -3885,6 +3980,32 @@ class NeonOverdrive {
       const screenY = (this.player.y - cam.y) * zoom + this.renderer.height / 2;
       const secColor = (this.missionManager && this.missionManager.activeSector) ? this.missionManager.activeSector.color : '#00f3ff';
       this.renderer.renderHyperspaceMotionBlur(screenX, screenY, this.warpSurgeTimer / (this.warpSurgeDuration || 1), secColor);
+    }
+
+    // 10.8 Chrono-Freeze Temporal Distortion Vignette
+    if (this.timeFreezeTimer > 0) {
+      ctx.save();
+      const freezeAlpha = Math.min(0.28, this.timeFreezeTimer * 0.12);
+      const grad = ctx.createRadialGradient(
+        this.renderer.width / 2, this.renderer.height / 2, this.renderer.width * 0.25,
+        this.renderer.width / 2, this.renderer.height / 2, this.renderer.width * 0.75
+      );
+      grad.addColorStop(0, 'rgba(0, 240, 255, 0)');
+      grad.addColorStop(1, `rgba(0, 180, 255, ${freezeAlpha})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.renderer.width, this.renderer.height);
+
+      // Top-center Chrono Indicator
+      ctx.fillStyle = '#00f3ff';
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 12;
+      ctx.font = '700 16px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      const timeLeft = this.timeFreezeTimer.toFixed(1);
+      const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') || (localStorage.getItem('galaxy_selected_language') === 'ru');
+      const text = isRu ? `⏱️ ХРОНО-ЗАМОРОЗКА: ${timeLeft}с` : `⏱️ CHRONO-FREEZE: ${timeLeft}s`;
+      ctx.fillText(text, this.renderer.width / 2, 70);
+      ctx.restore();
     }
 
     // 11. CRT Scanlines & Post-Processing

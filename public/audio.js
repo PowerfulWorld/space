@@ -83,6 +83,21 @@ class SoundEngine {
       perfect: 'pristine'
     };
 
+    // 10 Space Ambient Calm Music Tracks (Kevin MacLeod / Incompetech - Royalty Free CC-BY 4.0)
+    this.ambientTracks = [
+      { id: 'space_1990_b', title: 'Space 1990-B', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Space%201990-B.mp3' },
+      { id: 'chill_wave', title: 'Chill Wave', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chill%20Wave.mp3' },
+      { id: 'airship_serenity', title: 'Airship Serenity', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Airship%20Serenity.mp3' },
+      { id: 'crypto', title: 'Crypto', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Crypto.mp3' },
+      { id: 'dream_culture', title: 'Dream Culture', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dream%20Culture.mp3' },
+      { id: 'equatorial_complex', title: 'Equatorial Complex', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Equatorial%20Complex.mp3' },
+      { id: 'unwritten_return', title: 'Unwritten Return', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unwritten%20Return.mp3' },
+      { id: 'jellyfish_in_space', title: 'Jellyfish in Space', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jellyfish%20in%20Space.mp3' },
+      { id: 'lightless_dawn', title: 'Lightless Dawn', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3' },
+      { id: 'tranquility_base', title: 'Tranquility Base', artist: 'Kevin MacLeod', url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Tranquility%20Base.mp3' }
+    ];
+    this.currentAmbientTrackIdx = 0;
+
     // Safely load initial volumes if settingsManager is available
     if (typeof window !== 'undefined' && window.settingsManager) {
       try {
@@ -206,29 +221,86 @@ class SoundEngine {
   playAudioFileTrack(url) {
     if (!this.audioElementTrack) {
       this.audioElementTrack = new Audio();
-      this.audioElementTrack.loop = true;
       this.audioElementTrack.preload = 'auto';
     }
     const fullUrl = url.startsWith('http') ? url : (window.location.origin + '/' + url.replace(/^\//, ''));
     if (!this.audioElementTrack.src || !this.audioElementTrack.src.endsWith(url)) {
-      this.audioElementTrack.src = url;
+      this.audioElementTrack.src = fullUrl;
     }
     this.audioElementTrack.volume = this.isMuted ? 0 : Math.max(0, Math.min(1, this.musicVolume));
 
-    // Try routing via Web Audio graph for real-time visualizer and filter integration
-    if (this.ctx && !this.mediaElementSource) {
+    // Try routing via Web Audio graph for local assets only; for cross-origin URLs keep direct audio to avoid CORS silence
+    const isRemote = url.startsWith('http');
+    if (this.ctx && !this.mediaElementSource && !isRemote) {
       try {
         this.mediaElementSource = this.ctx.createMediaElementSource(this.audioElementTrack);
         this.mediaElementSource.connect(this.musicGain);
         this.audioElementTrack.volume = 1.0;
       } catch (e) {
-        // Fallback to direct HTML5 audio volume
+        this.mediaElementSource = null;
       }
     }
 
     const p = this.audioElementTrack.play();
     if (p !== undefined) {
       p.catch(() => {});
+    }
+  }
+
+  playAmbientPlaylist(trackIndex = null) {
+    if (this.timerId) {
+      clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+    if (trackIndex !== null && typeof trackIndex === 'number') {
+      this.currentAmbientTrackIdx = (trackIndex + this.ambientTracks.length) % this.ambientTracks.length;
+    }
+    const track = this.ambientTracks[this.currentAmbientTrackIdx];
+    if (!track) return;
+
+    if (!this.audioElementTrack) {
+      this.audioElementTrack = new Audio();
+    }
+    this.audioElementTrack.loop = false; // Auto advance to next ambient track
+    this.audioElementTrack.onended = () => {
+      this.playNextAmbientTrack();
+    };
+    this.audioElementTrack.onerror = () => {
+      console.warn('Ambient track load error, advancing to next track:', track.title);
+      setTimeout(() => {
+        if (this.isPlayingMusic) this.playNextAmbientTrack();
+      }, 1000);
+    };
+
+    this.playAudioFileTrack(track.url);
+    this.updateTrackHUD(track);
+  }
+
+  playNextAmbientTrack() {
+    this.currentAmbientTrackIdx = (this.currentAmbientTrackIdx + 1) % this.ambientTracks.length;
+    this.playAmbientPlaylist();
+  }
+
+  playPrevAmbientTrack() {
+    this.currentAmbientTrackIdx = (this.currentAmbientTrackIdx - 1 + this.ambientTracks.length) % this.ambientTracks.length;
+    this.playAmbientPlaylist();
+  }
+
+  getCurrentTrack() {
+    return this.ambientTracks[this.currentAmbientTrackIdx] || null;
+  }
+
+  updateTrackHUD(track) {
+    if (typeof window === 'undefined') return;
+    const el = document.getElementById('currentTrackDisplay');
+    if (el && track) {
+      el.textContent = `${track.title} - ${track.artist}`;
+    }
+    const hudEl = document.getElementById('hudMusicTrack');
+    if (hudEl && track) {
+      hudEl.textContent = `🎵 ${track.title}`;
+      hudEl.style.opacity = '1';
+      setTimeout(() => { if (hudEl) hudEl.style.opacity = '0.5'; }, 4500);
     }
   }
 
@@ -257,11 +329,21 @@ class SoundEngine {
     if (this.isPlayingMusic && (this.timerId || (this.audioElementTrack && !this.audioElementTrack.paused))) return;
     this.isPlayingMusic = true;
 
-    const trackMode = (window.settingsManager && window.settingsManager.get('musicTrack')) || 'chess_phonk';
+    const trackMode = (window.settingsManager && window.settingsManager.get('musicTrack')) || 'ambient_playlist';
+
+    if (trackMode === 'ambient_playlist') {
+      this.playAmbientPlaylist();
+      return;
+    }
+
     if (trackMode === 'chess_phonk') {
       if (this.timerId) {
         clearTimeout(this.timerId);
         this.timerId = null;
+      }
+      if (this.audioElementTrack) {
+        this.audioElementTrack.loop = true;
+        this.audioElementTrack.onended = null;
       }
       this.playAudioFileTrack('assets/audio/chess_soundtrack.mp3');
       return;
