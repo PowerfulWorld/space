@@ -224,7 +224,7 @@
             <div id="commandPilotStatus" class="pilot-status-tag">ONLINE • FLEET ACTIVE</div>
           </div>
           <div class="bridge-wallet-pill">
-            <div class="wallet-stat best-score" title="Личный рекорд / Best Record">
+            <div class="wallet-stat best-score" title="Personal Best Record">
               <span class="stat-icon">🏆</span>
               <strong id="menuBestScoreDisplay">0</strong>
             </div>
@@ -242,8 +242,8 @@
         <div class="bridge-top-actions">
           <div class="lang-selector-container">
             <span style="font-size: 13px;">🌐</span>
-            <select id="langSelector" class="lang-select">
-              <option value="en" selected>🇺🇸 English</option>
+            <select id="langSelector" class="lang-select" title="Language / Язык">
+              <option value="en">🇬🇧 English</option>
               <option value="ru">🇷🇺 Русский</option>
               <option value="es">🇪🇸 Español</option>
               <option value="zh">🇨🇳 中文</option>
@@ -268,7 +268,7 @@
           <div class="card-corner-bracket bottom-right"></div>
 
           <div class="bridge-card-header">
-            <div class="header-tag">GALAXY SECTOR OPERATIONS</div>
+            <div class="header-tag" data-i18n="headerSectorOps">GALAXY SECTOR OPERATIONS</div>
             <div class="game-branding-row">
               <h1 class="bridge-brand-title">NEON OVERDRIVE</h1>
               <span class="bridge-version-chip">v2.088</span>
@@ -278,18 +278,18 @@
           <!-- Sector Selector Strip -->
           <div class="sector-command-strip">
             <div class="sector-strip-label">
-              <span>TARGET SECTOR:</span>
+              <span data-i18n="targetSectorLabel">TARGET SECTOR:</span>
               <span id="activeSectorBadge" class="sector-active-badge">SECTOR I</span>
             </div>
             <select id="sectorSelector" class="lang-select sector-command-dropdown">
               <option value="sector_nexus">🏙️ Sector I: Neon Nexus (Cyber Core)</option>
-              <option value="sector_bio_void">🟢 Sector II: Bio-Void (Emerald Galaxy ✦ Изумрудная Галактика)</option>
+              <option value="sector_bio_void">🟢 Sector II: Bio-Void (Emerald Galaxy)</option>
               <option value="sector_singularity">🕳️ Sector III: Event Horizon (Singularity)</option>
               <option value="sector_solar_flare">☀️ Sector IV: Solar Tempest (Plasma Storm)</option>
               <option value="sector_absolute_zero">❄️ Sector V: Absolute Zero (Cryo Stasis)</option>
               <option value="sector_solar_forge">🔥 Sector VI: Solar Forge (Supernova Reactor)</option>
               <option value="sector_oblivion_rift">🌌 Sector VII: Oblivion Rift (Void Extinction)</option>
-              <option value="sector_omega_core">👑 Sector VIII: Omega Core (Emerald Singularity ✦ Изумрудное Ядро)</option>
+              <option value="sector_omega_core">👑 Sector VIII: Omega Core (Emerald Singularity)</option>
               <option value="sector_hyper_rift">🐉 Sector IX: Hyper-Rift (Cosmic Ouroboros)</option>
               <option value="sector_god_engine">⚡ Sector X: God-Engine (Chronos Deus Prime)</option>
             </select>
@@ -297,10 +297,10 @@
 
           <!-- Live Sector Directives Preview -->
           <div class="sector-objectives-preview" id="menuSectorObjectives">
-            <div class="preview-title">SECTOR DIRECTIVES & OBJECTIVES</div>
-            <div class="directive-item"><span class="obj-bullet">🎯</span> Hostile Drones Interception (60)</div>
-            <div class="directive-item"><span class="obj-bullet">💎</span> Harvest Plasma Energy Crystals (250)</div>
-            <div class="directive-item boss-target"><span class="obj-bullet">⚠️</span> Neutralize Giga-Behemoth Prime</div>
+            <div class="preview-title" data-i18n="previewTitle">SECTOR DIRECTIVES & OBJECTIVES</div>
+            <div class="directive-item" id="directiveDrones"><span class="obj-bullet">🎯</span> Hostile Drones Interception (60)</div>
+            <div class="directive-item" id="directiveCrystals"><span class="obj-bullet">💎</span> Harvest Plasma Energy Crystals (250)</div>
+            <div class="directive-item boss-target" id="directiveBoss"><span class="obj-bullet">⚠️</span> Neutralize Colossal Sector Boss</div>
           </div>
 
           <!-- In-Flight Resume Button (Visible when paused / returning to bridge during sortie) -->
@@ -308,8 +308,8 @@
             <div class="launch-btn-glow" style="background: radial-gradient(circle, rgba(0, 255, 136, 0.5), transparent);"></div>
             <span class="launch-btn-icon" style="color: #00ff88;">▶️</span>
             <div class="launch-btn-texts">
-              <span class="btn-main-text" style="color: #00ff88;" data-i18n="resumeCombatSortie">ВЕРНУТЬСЯ В БОЙ</span>
-              <span class="btn-sub-text" style="color: #00f3ff;" id="resumeSortieSubText">ПРОДОЛЖИТЬ ТЕКУЩИЙ ВЫЛЕТ</span>
+              <span class="btn-main-text" style="color: #00ff88;" data-i18n="resumeCombatSortie">RESUME SORTIE</span>
+              <span class="btn-sub-text" style="color: #00f3ff;" id="resumeSortieSubText">CONTINUE ACTIVE COMBAT</span>
             </div>
             <span class="launch-btn-icon" style="color: #00ff88;">▶️</span>
           </button>
@@ -319,8 +319,8 @@
             <div class="launch-btn-glow"></div>
             <span class="launch-btn-icon">⚡</span>
             <div class="launch-btn-texts">
-              <span class="btn-main-text">ENGAGE SORTIE</span>
-              <span class="btn-sub-text">COMMENCE HYPERSPACE COMBAT</span>
+              <span class="btn-main-text" data-i18n="btnQuickLaunchMain">ENGAGE SORTIE</span>
+              <span class="btn-sub-text" data-i18n="btnQuickLaunchSub">COMMENCE HYPERSPACE COMBAT</span>
             </div>
             <span class="launch-btn-icon">⚡</span>
           </button>
@@ -334,7 +334,7 @@
           <div class="card-corner-bracket bottom-right"></div>
 
           <div class="bridge-card-header">
-            <div class="header-tag">ACTIVE COMBAT CHASSIS</div>
+            <div class="header-tag" data-i18n="headerActiveChassis">ACTIVE COMBAT CHASSIS</div>
             <div class="ship-header-info">
               <h2 id="menuActiveShipName" class="active-ship-name">VORTEX APEX</h2>
               <span id="menuActiveShipClass" class="active-ship-class">MK.VII INTERCEPTOR</span>
@@ -351,15 +351,15 @@
           <!-- Quick Chassis Stats Specs Bar -->
           <div class="ship-specs-mini-grid" id="menuShipSpecsGrid">
             <div class="spec-mini-item">
-              <span class="spec-label">SPEED</span>
+              <span class="spec-label" data-i18n="specSpeed">SPEED</span>
               <strong id="menuSpecSpeed" class="spec-val">325</strong>
             </div>
             <div class="spec-mini-item">
-              <span class="spec-label">HULL HP</span>
+              <span class="spec-label" data-i18n="specHp">HULL HP</span>
               <strong id="menuSpecHp" class="spec-val">100 HP</strong>
             </div>
             <div class="spec-mini-item">
-              <span class="spec-label">CRIT</span>
+              <span class="spec-label" data-i18n="specCrit">CRIT</span>
               <strong id="menuSpecCrit" class="spec-val">14% (1.6x)</strong>
             </div>
             <div class="spec-mini-item">
@@ -417,15 +417,15 @@
         <button class="dock-tab-btn" id="btnOpenEquipmentDock">
           <span class="dock-tab-icon">🛡️</span>
           <div class="dock-tab-texts">
-            <span class="dock-tab-title">СНАРЯЖЕНИЕ</span>
-            <span class="dock-tab-desc">3 СЛОТА & ПРОДАЖА (💎)</span>
+            <span class="dock-tab-title" data-i18n="cmdEquipment">EQUIPMENT</span>
+            <span class="dock-tab-desc">3 SLOTS & SELL (💎)</span>
           </div>
         </button>
 
         <button class="dock-tab-btn relative-badge-btn" id="btnOpenAchievements">
           <span class="dock-tab-icon">🏆</span>
           <div class="dock-tab-texts">
-            <span class="dock-tab-title">MISSIONS & BADGES</span>
+            <span class="dock-tab-title" data-i18n="cmdAchievements">MISSIONS & BADGES</span>
             <span class="dock-tab-desc">22 CARDS & REWARDS</span>
           </div>
           <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
@@ -442,7 +442,7 @@
         <button class="dock-tab-btn" id="btnOpenSettings">
           <span class="dock-tab-icon">⚙️</span>
           <div class="dock-tab-texts">
-            <span class="dock-tab-title">SYSTEMS & STORE</span>
+            <span class="dock-tab-title" data-i18n="cmdSettings">SYSTEMS & STORE</span>
             <span class="dock-tab-desc">SETTINGS, SHOP & PILOT</span>
           </div>
         </button>
@@ -456,7 +456,7 @@
       <div class="hangar-modal-tabs">
         <button id="tabHangarShips" class="secondary-btn active-tab">🚀 STARFIGHTER FLEET</button>
         <button id="tabHangarTechLab" class="secondary-btn">🧬 PILOT TECH LAB (RPG UPGRADES)</button>
-        <button id="tabHangarEquipment" class="secondary-btn">🛡️ СНАРЯЖЕНИЕ & МОДУЛИ (3 СЛОТА)</button>
+        <button id="tabHangarEquipment" class="secondary-btn">🛡️ EQUIPMENT & MODULES (3 SLOTS)</button>
         <button class="secondary-btn icon-only-btn" id="btnCloseHangarTop" style="margin-left: auto;">✕</button>
       </div>
 
@@ -495,8 +495,8 @@
       <div id="hangarEquipmentContainer" class="hidden">
         <div class="tech-lab-header">
           <div class="tech-lab-intro">
-            <h3>🛰️ СНАРЯЖЕНИЕ & МОДУЛИ КОРАБЛЯ</h3>
-            <p>Уникальные модули брони, реакторов и орудий, выбитые с боссов. Надевайте на корабль или продавайте за Алмазы 💎.</p>
+            <h3>🛰️ SHIP EQUIPMENT & MODULES</h3>
+            <p>Unique armor, reactor, and weapon modules dropped by sector bosses. Equip to starfighter or sell for Diamonds 💎.</p>
           </div>
           <div class="tech-lab-wallet">
             <span class="wallet-badge" id="equipmentDiamondBalance">💎 0</span>
@@ -505,7 +505,7 @@
 
         <!-- 3 Active Equipment Slots -->
         <div class="eq-slots-overview-header">
-          <span class="eq-slots-tag">УСТАНОВЛЕННЫЕ МОДУЛИ КОРАБЛЯ (3 СЛОТА)</span>
+          <span class="eq-slots-tag">EQUIPPED SHIP MODULES (3 SLOTS)</span>
           <div class="eq-summary-stats" id="eqSummaryStats"></div>
         </div>
 
@@ -520,19 +520,19 @@
 
         <!-- Filter bar for inventory -->
         <div class="eq-inventory-header">
-          <h4>📦 СКЛАД СНАРЯЖЕНИЯ (ИНВЕНТАРЬ)</h4>
+          <h4>📦 EQUIPMENT VAULT (INVENTORY)</h4>
           <div class="eq-filter-tabs" id="eqFilterTabs">
-            <button class="secondary-btn active-tab" data-filter="all">ВСЕ</button>
-            <button class="secondary-btn" data-filter="armor">🛡️ БРОНЯ</button>
-            <button class="secondary-btn" data-filter="reactor">⚡ РЕАКТОРЫ</button>
-            <button class="secondary-btn" data-filter="weapon">🔫 ОРУДИЯ</button>
+            <button class="secondary-btn active-tab" data-filter="all">ALL</button>
+            <button class="secondary-btn" data-filter="armor">🛡️ ARMOR</button>
+            <button class="secondary-btn" data-filter="reactor">⚡ REACTORS</button>
+            <button class="secondary-btn" data-filter="weapon">🔫 WEAPONS</button>
           </div>
         </div>
 
         <div class="eq-inventory-grid" id="eqInventoryGrid"></div>
 
         <div class="menu-options" style="margin-top: 15px;">
-          <button class="secondary-btn" id="btnCloseEquipment">НАЗАД НА МОСТИК</button>
+          <button class="secondary-btn" id="btnCloseEquipment">BACK TO BRIDGE</button>
         </div>
       </div>
     </div>
@@ -543,7 +543,7 @@
     <div class="modal-content" style="max-width: 860px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseLeaderboardTop" title="Close">✕</button>
       <h2 class="game-title" style="font-size: 32px;">HALL OF FAME</h2>
-      <div class="game-subtitle">ТАБЛИЦА РЕКОРДОВ ПИЛОТОВ</div>
+      <div class="game-subtitle">PILOT LEADERBOARDS & HIGH RECORDS</div>
 
       <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;">
         <button class="secondary-btn active-tab" data-filter="all">ALL PILOTS</button>
@@ -583,8 +583,19 @@
   <div id="settingsModal" class="modal-overlay hidden">
     <div class="modal-content" style="max-width: 780px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseSettingsTop" title="Close">✕</button>
-      <h2 class="game-title" style="font-size: 30px;">SYSTEM SETTINGS</h2>
-      <div class="game-subtitle">HARDWARE & GAMEPLAY CONFIGURATION</div>
+      <h2 class="game-title" style="font-size: 30px;" data-i18n="settingsTitle">SYSTEM SETTINGS</h2>
+      <div class="game-subtitle" data-i18n="settingsSub">HARDWARE & GAMEPLAY CONFIGURATION</div>
+
+      <!-- Quick Language Bar in Settings -->
+      <div style="background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.3); border-radius: 8px; padding: 10px 16px; margin: 12px 0 16px 0; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-weight: 700; color: var(--neon-cyan); font-family: 'Orbitron', sans-serif; font-size: 13px;" data-i18n="settingLanguage">🌐 INTERFACE LANGUAGE / ЯЗЫК:</span>
+        <select class="setting-select" id="optLanguage" style="width: auto; padding: 6px 14px; font-weight: 700; border-color: var(--neon-cyan); background: rgba(5, 10, 25, 0.9);">
+          <option value="en">🇬🇧 English</option>
+          <option value="ru">🇷🇺 Русский</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="zh">🇨🇳 中文</option>
+        </select>
+      </div>
 
       <div class="settings-grid">
         <!-- Graphics Settings -->
@@ -629,9 +640,9 @@
         <div class="settings-group">
           <h3>🔊 AUDIO SYNTHESIZER</h3>
           <div class="setting-row">
-            <span>Soundtrack / Саундтрек</span>
+            <span>Combat Soundtrack</span>
             <select class="setting-select" id="optMusicTrack">
-              <option value="chess_phonk" selected>👑 Chess Edit Phonk (из видео)</option>
+              <option value="chess_phonk" selected>👑 Chess Edit Phonk (Featured Video)</option>
               <option value="procedural">⚡ Procedural Synthwave OST</option>
             </select>
           </div>
@@ -662,17 +673,17 @@
             </select>
           </div>
           <div class="setting-row">
-            <span>Масштаб на телефоне (Mobile Scale)</span>
+            <span>Mobile Viewport Scale</span>
             <select class="setting-select" id="optMobileScale">
-              <option value="auto" selected>Авто • Оптимальный (0.68x)</option>
-              <option value="compact">Компактный обзор (0.60x)</option>
-              <option value="standard">Стандартный мобильный (0.75x)</option>
-              <option value="pc">Без уменьшения • ПК (1.0x)</option>
+              <option value="auto" selected>Auto • Optimal (0.68x)</option>
+              <option value="compact">Compact Field of View (0.60x)</option>
+              <option value="standard">Standard Mobile (0.75x)</option>
+              <option value="pc">Native 1:1 Scale • PC (1.0x)</option>
             </select>
           </div>
           <div class="setting-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0, 240, 255, 0.2);">
-            <span>Xbox геймпад и клавиши</span>
-            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 НАСТРОЙКА КНОПОК</button>
+            <span>Xbox Gamepad & Key Bindings</span>
+            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 CONFIGURE CONTROLS</button>
           </div>
         </div>
       </div>
@@ -727,11 +738,11 @@
       <div class="menu-options">
         <button class="start-btn" id="btnResume" style="padding: 12px 36px; font-size: 16px;">RESUME</button>
         <button class="secondary-btn" id="btnRestart">RESTART RUN</button>
-        <button class="secondary-btn" id="btnPauseEquipment" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">🛡️ СНАРЯЖЕНИЕ</button>
+        <button class="secondary-btn" id="btnPauseEquipment" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">🛡️ EQUIPMENT</button>
         <button class="secondary-btn" id="btnPauseSettings">SETTINGS</button>
         <button class="secondary-btn" id="btnPauseControls">🎮 CONTROLS</button>
         <button class="secondary-btn" id="btnPauseAccount">ACCOUNT</button>
-        <button class="secondary-btn" id="btnPauseMainMenu" style="border-color: rgba(255, 60, 90, 0.7); color: #ff5577; font-weight: 700;">ВЫЙТИ В МЕНЮ</button>
+        <button class="secondary-btn" id="btnPauseMainMenu" style="border-color: rgba(255, 60, 90, 0.7); color: #ff5577; font-weight: 700;">ABORT TO MENU</button>
       </div>
     </div>
   </div>
@@ -739,7 +750,7 @@
   <!-- Game Over / Victory Modal -->
   <div id="gameOverModal" class="modal-overlay hidden">
     <div class="modal-content">
-      <h1 class="game-title" id="gameOverTitle">БОЙ ЗАВЕРШЕН</h1>
+      <h1 class="game-title" id="gameOverTitle">SORTIE TERMINATED</h1>
       <div class="game-subtitle" id="highScoreNotice">MISSION METRICS</div>
 
       <div class="stats-summary-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
@@ -784,45 +795,45 @@
       <button class="modal-close-icon-btn" id="btnCloseGuideTop" title="Close">✕</button>
       <h2 class="game-title" style="font-size: 28px;">WEAPON EVOLUTION RECIPES</h2>
       <div class="guide-text">
-        <p>Для создания <strong>ЛЕГЕНДАРНОЙ ЭВОЛЮЦИИ</strong> прокачайте оружие до 5 уровня и возьмите соответствующий пассивный модуль хотя бы 1 уровня:</p>
+        <p>To forge a <strong>LEGENDARY EVOLUTION</strong>, upgrade a weapon to Level 5 and acquire the corresponding passive module at Level 1 minimum:</p>
         
         <div class="synergy-item">
           <strong>⚡ Pulse Blaster + ⏱️ Overclock Module = 🌟 Tachyon Gatling</strong>
-          <br>Превращает бластер в высокоскоростной лазерный пулемет с пробитием сквозь всю толпу.
+          <br>Transforms blaster into a hyper-velocity laser minigun piercing through all swarms.
         </div>
         
         <div class="synergy-item">
           <strong>🔮 Plasma Orbs + ⚛️ Quantum Core = 🌟 Singularity Vortex</strong>
-          <br>Орбитальные сферы превращаются в черные дыры, притягивающие и расплющивающие врагов.
+          <br>Orbital spheres transform into black holes that pull in and crush enemies.
         </div>
         
         <div class="synergy-item">
           <strong>🚀 Void Missiles + 🎯 Critical Matrix = 🌟 Apocalypse Cluster</strong>
-          <br>Ракеты при взрыве распадаются на 4 вторичные кассетные боеголовки с цепной реакцией.
+          <br>Missiles detonate into 4 secondary cluster warheads with chain reaction.
         </div>
         
         <div class="synergy-item">
           <strong>🌩️ Tesla Arc + 🧲 Magnetron Array = 🌟 Storm God</strong>
-          <br>Создает постоянное грозовое поле, бьющее молниями по 24 целям одновременно.
+          <br>Emits continuous lightning storm striking up to 24 targets simultaneously.
         </div>
 
         <div class="synergy-item">
           <strong>❄️ Cryo Mines + 🛡️ Titanium Hull = 🌟 Absolute Zero</strong>
-          <br>Экранные волны абсолютного нуля. Замороженные враги взрываются осколками при смерти.
+          <br>Full-screen absolute zero shockwaves. Frozen hostiles shatter into deadly ice shards upon destruction.
         </div>
 
         <div class="synergy-item">
           <strong>⚔️ Neon Blade + 💨 Hyper Thrusters = 🌟 Chrono Storm</strong>
-          <br>Двойные вращающиеся световые лезвия, непрерывно отражающие все вражеские пули!
+          <br>Twin spinning light blades continuously deflecting incoming enemy projectiles!
         </div>
 
-        <h3>УПРАВЛЕНИЕ</h3>
-        <p><strong>WASD / Стрелки</strong>: Движение корабля<br>
-        <strong>Мышь</strong>: Прицеливание (или включите автоприцел)<br>
-        <strong>ПРОБЕЛ / Правая кнопка мыши</strong>: Фазовый рывок (Dash с неуязвимостью)<br>
-        <strong>Кнопка [E] / [F]</strong>: Активация режима OVERDRIVE (супер-скорость, урон, замедление врагов)<br>
-        <strong>ESC / P</strong>: Тактическая пауза<br>
-        <strong>Геймпад</strong>: Полная поддержка любого контроллера Xbox / PlayStation!</p>
+        <h3>CONTROLS</h3>
+        <p><strong>WASD / Arrow Keys</strong>: Starfighter Movement<br>
+        <strong>Mouse</strong>: Aiming (or enable Auto-Aim in Settings)<br>
+        <strong>SPACE / Right Mouse Click</strong>: Phase Dash (invulnerability window)<br>
+        <strong>Key [E] / [F]</strong>: Activate OVERDRIVE protocol (speed, damage surge, bullet time)<br>
+        <strong>ESC / P</strong>: Tactical Pause<br>
+        <strong>Gamepad</strong>: Full native support for Xbox / PlayStation controllers!</p>
       </div>
 
       <button class="secondary-btn" id="btnCloseGuide">CLOSE GUIDE</button>
@@ -842,7 +853,7 @@
     <div class="modal-content" style="max-width: 580px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseAccountTop" title="Close">✕</button>
       <h2 class="game-title" style="font-size: 28px;">PILOT IDENTIFICATION</h2>
-      <div class="game-subtitle">СИНХРОНИЗАЦИЯ ПРОФИЛЯ ПИЛОТА</div>
+      <div class="game-subtitle">PILOT PROFILE CLOUD SYNC</div>
 
       <!-- Guest / Auth Forms -->
       <div id="authGuestView">
@@ -909,7 +920,7 @@
         </div>
 
         <div style="font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.5; margin-bottom: 16px; background: rgba(0, 243, 255, 0.05); padding: 10px; border-radius: 6px; border: 1px solid rgba(0, 243, 255, 0.2);">
-          ☁️ <strong>Кроссплатформенная синхронизация активна:</strong> Вы можете продолжать игру с того же места на смартфоне или планшете. Все разблокированные корабли и кредиты сохраняются в облачной базе данных.
+          ☁️ <strong>Cross-platform cloud sync active:</strong> Continue your progression seamlessly across desktop, tablet, and mobile. All unlocked starfighters, cosmetic skins, and plasma credits sync automatically.
         </div>
 
         <button class="secondary-btn" id="btnLogout" style="color: #ff0055; border-color: #ff0055; width: 100%;">LOGOUT FROM THIS DEVICE</button>
@@ -923,12 +934,12 @@
   <div id="shopModal" class="modal-overlay hidden" style="z-index: 100;">
     <div class="modal-content" style="max-width: 840px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseShopTop" title="Close">✕</button>
-      <h2 class="game-title" style="font-size: 28px; margin-bottom: 4px;" data-i18n="shopTitle">КИБЕРНЕТИЧЕСКИЙ АРСЕНАЛ</h2>
-      <div class="game-subtitle" style="margin-bottom: 12px;" data-i18n="shopSubtitle">КАСТОМИЗАЦИЯ КОРПУСА И СТИЛЬ • БЕЗ PAY-TO-WIN</div>
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 4px;" data-i18n="shopTitle">CYBERNETIC ARSENAL</h2>
+      <div class="game-subtitle" style="margin-bottom: 12px;" data-i18n="shopSubtitle">CHASSIS CUSTOMIZATION & STYLE • ZERO PAY-TO-WIN</div>
 
       <!-- Currency Switcher Bar -->
       <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px;" id="shopCurrencySelector">
-        <span style="font-size: 11px; letter-spacing: 1px; color: var(--neon-cyan);" data-i18n="currencyLabel">ВАЛЮТА:</span>
+        <span style="font-size: 11px; letter-spacing: 1px; color: var(--neon-cyan);" data-i18n="currencyLabel">CURRENCY:</span>
         <button class="secondary-btn active-tab" data-currency="USD" style="padding: 4px 12px; font-size: 11px;">$ USD</button>
         <button class="secondary-btn" data-currency="EUR" style="padding: 4px 12px; font-size: 11px;">€ EUR</button>
         <button class="secondary-btn" data-currency="RUB" style="padding: 4px 12px; font-size: 11px;">₽ RUB</button>
@@ -939,8 +950,8 @@
       <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;" id="shopCategoryTabs">
         <button class="secondary-btn active-tab" data-tab="skins" data-i18n="tabSkins">🎨 SHIP SKINS</button>
         <button class="secondary-btn" data-tab="trails" data-i18n="tabTrails">⚡ ENGINE TRAILS</button>
-        <button class="secondary-btn" data-tab="boosters">🚀 БОЕВЫЕ БУСТЕРЫ</button>
-        <button class="secondary-btn" data-tab="warps">🔮 ВАРП-ЯДРА</button>
+        <button class="secondary-btn" data-tab="boosters">🚀 COMBAT BOOSTERS</button>
+        <button class="secondary-btn" data-tab="warps">🔮 WARP CORES</button>
         <button class="secondary-btn" data-tab="passes" data-i18n="tabPass">🎟️ CYBER PASS & CREDITS</button>
       </div>
 
@@ -959,15 +970,15 @@
       <button class="modal-close-icon-btn" id="btnCloseAchievementsTop" title="Close">✕</button>
       <div class="ach-modal-header">
         <div class="ach-header-left">
-          <h2 class="ach-header-title">🏆 КОЛЛЕКЦИЯ ДОСТИЖЕНИЙ</h2>
-          <div class="ach-header-sub">БОЕВЫЕ ЗАСЛУГИ И СЕКТОРНЫЕ ИСПЫТАНИЯ • НАГРАДЫ В ПЛАЗМЕ</div>
+          <h2 class="ach-header-title">🏆 MISSION BADGES & MERITS</h2>
+          <div class="ach-header-sub">COMBAT MERITS & SECTOR OPERATIONS • PLASMA REWARDS</div>
         </div>
         <div class="ach-header-right">
-          <div class="ach-stat-chip">Начато: <strong id="achStatStarted">0/21</strong></div>
-          <div class="ach-stat-chip">Собрано: <strong id="achStatCollected">0/21</strong></div>
-          <div class="ach-stat-chip highlight">Доступно: <strong id="achStatClaimable">0</strong> 💎</div>
-          <button class="primary-btn ach-claim-all-btn" id="btnClaimAllRewards" style="display: none; padding: 6px 14px; font-size: 11px; background: linear-gradient(135deg, #00f0ff, #00ffaa); color: #020813; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 0 15px rgba(0, 255, 170, 0.5); animation: pulseGlow 1.5s infinite alternate;">💎 ЗАБРАТЬ ВСЁ</button>
-          <button class="secondary-btn" id="btnMarkAllSeen" style="padding: 4px 10px; font-size: 11px;">ПРОСМОТРЕНО ✓</button>
+          <div class="ach-stat-chip">Started: <strong id="achStatStarted">0/21</strong></div>
+          <div class="ach-stat-chip">Completed: <strong id="achStatCollected">0/21</strong></div>
+          <div class="ach-stat-chip highlight">Claimable: <strong id="achStatClaimable">0</strong> 💎</div>
+          <button class="primary-btn ach-claim-all-btn" id="btnClaimAllRewards" style="display: none; padding: 6px 14px; font-size: 11px; background: linear-gradient(135deg, #00f0ff, #00ffaa); color: #020813; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 0 15px rgba(0, 255, 170, 0.5); animation: pulseGlow 1.5s infinite alternate;">💎 CLAIM ALL</button>
+          <button class="secondary-btn" id="btnMarkAllSeen" style="padding: 4px 10px; font-size: 11px;">MARK ALL VIEWED ✓</button>
         </div>
       </div>
 
@@ -977,10 +988,10 @@
       </div>
 
       <div class="ach-footer-disclaimer">
-        💡 Плазма-кредиты за достижения начисляются сразу на баланс пилота и доступны для покупок в Кибер-Магазине.
+        💡 Plasma credits earned from operational merits are immediately credited to your balance and available in the Cyber Store.
       </div>
 
-      <button class="secondary-btn" id="btnCloseAchievements" style="margin-top: 14px; width: 100%;">ВЕРНУТЬСЯ В МЕНЮ</button>
+      <button class="secondary-btn" id="btnCloseAchievements" style="margin-top: 14px; width: 100%;">BACK TO BRIDGE</button>
     </div>
   </div>
 
@@ -988,12 +999,12 @@
   <div id="controlsModal" class="modal-overlay hidden">
     <div class="modal-content controls-config-modal" style="max-width: 820px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseControlsTop" title="Close">✕</button>
-      <h2 class="game-title" style="font-size: 28px;">🎮 НАСТРОЙКА УПРАВЛЕНИЯ</h2>
+      <h2 class="game-title" style="font-size: 28px;">🎮 CONTROLS & KEYBINDINGS</h2>
       <div class="game-subtitle">XBOX GAMEPAD & KEYBOARD CUSTOMIZATION</div>
 
       <!-- Gamepad Connection Badge -->
       <div id="gamepadConnectionBadge" class="gamepad-badge disconnected">
-        ⚪ ГЕЙМПАД НЕ ОБНАРУЖЕН (ПОДКЛЮЧИТЕ XBOX ЧЕРЕЗ USB / BLUETOOTH)
+        ⚪ GAMEPAD NOT DETECTED (CONNECT XBOX CONTROLLER VIA USB / BLUETOOTH)
       </div>
 
       <!-- Rebind In-Progress Banner -->
@@ -1001,30 +1012,30 @@
 
       <!-- Visual Xbox Layout Helper -->
       <div class="controller-visual-guide">
-        <div class="guide-item">🕹️ <strong>Левый стик / D-Pad:</strong> Перемещение корабля 360°</div>
-        <div class="guide-item">🎯 <strong>Правый стик:</strong> Прицеливание 360° (Twin-Stick)</div>
-        <div class="guide-item">⚡ <strong>Кнопка A / LB / RT:</strong> Гипер-Рывок (Dash)</div>
-        <div class="guide-item">🔥 <strong>Кнопка X / Y / RB / LT:</strong> Overdrive протокол</div>
-        <div class="guide-item">⏸️ <strong>Кнопка Start (☰):</strong> Пауза / Меню</div>
-        <div class="guide-item">🃏 <strong>Кнопки A, X, Y:</strong> Выбор карт улучшений при Level Up</div>
+        <div class="guide-item">🕹️ <strong>Left Stick / D-Pad:</strong> 360° Starfighter Maneuvers</div>
+        <div class="guide-item">🎯 <strong>Right Stick:</strong> 360° Twin-Stick Aiming</div>
+        <div class="guide-item">⚡ <strong>Button A / LB / RT:</strong> Tactical Phase Dash</div>
+        <div class="guide-item">🔥 <strong>Button X / Y / RB / LT:</strong> Overdrive Protocol</div>
+        <div class="guide-item">⏸️ <strong>Start Button (☰):</strong> Tactical Pause / Menu</div>
+        <div class="guide-item">🃏 <strong>Buttons A, X, Y:</strong> Upgrade Card Selection on Level Up</div>
       </div>
 
       <!-- Controller Settings: Vibration & Deadzone -->
       <div class="controller-settings-row">
         <div class="setting-item">
-          <label for="optGamepadVibration">📳 Виброотклик геймпада (Haptic Rumble):</label>
+          <label for="optGamepadVibration">📳 Gamepad Vibration (Haptic Rumble):</label>
           <input type="checkbox" id="optGamepadVibration" checked>
         </div>
         <div class="setting-item">
-          <label for="optGamepadDeadzone">🎯 Мертвая зона стика:</label>
+          <label for="optGamepadDeadzone">🎯 Stick Deadzone Threshold:</label>
           <input type="range" id="optGamepadDeadzone" min="0.05" max="0.35" step="0.01" value="0.16">
           <span id="optGamepadDeadzoneVal" style="font-family: 'Orbitron'; color: var(--neon-cyan); font-weight: bold; min-width: 38px;">16%</span>
         </div>
-        <button class="secondary-btn" id="btnTestVibration" style="padding: 5px 12px; font-size: 11px;">📳 ТЕСТ ВИБРАЦИИ</button>
+        <button class="secondary-btn" id="btnTestVibration" style="padding: 5px 12px; font-size: 11px;">📳 TEST VIBRATION</button>
       </div>
 
       <div style="font-size: 12px; color: rgba(255, 255, 255, 0.6); margin: 10px 0 6px 0; text-align: left;">
-        💡 <em>Нажмите на кнопку действия ниже, чтобы переназначить клавишу клавиатуры или кнопку геймпада Xbox.</em>
+        💡 <em>Click any action binding below to map a keyboard key or Xbox controller button.</em>
       </div>
 
       <!-- Action Mapping List Generated Dynamically -->
@@ -1034,18 +1045,18 @@
 
       <!-- Modal Footer Action Buttons -->
       <div class="menu-options" style="margin-top: 15px;">
-        <button class="secondary-btn" id="btnResetControls" style="border-color: #ff3366; color: #ff3366;">СБРОС ПО УМОЛЧАНИЮ</button>
-        <button class="start-btn" id="btnCloseControls" style="padding: 10px 32px; font-size: 14px;">СОХРАНИТЬ И ЗАКРЫТЬ</button>
+        <button class="secondary-btn" id="btnResetControls" style="border-color: #ff3366; color: #ff3366;">RESET TO DEFAULTS</button>
+        <button class="start-btn" id="btnCloseControls" style="padding: 10px 32px; font-size: 14px;">SAVE & CLOSE</button>
       </div>
     </div>
   </div>
 
   <!-- Floating Gamepad Navigation HUD Prompt -->
   <div id="gamepadNavPromptBar" class="gamepad-nav-prompt-bar hidden">
-    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-stick">🕹️ СТИК / D-PAD</span> <span>НАВИГАЦИЯ</span></div>
-    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-a">A</span> <span>ВЫБРАТЬ</span></div>
-    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-b">B</span> <span>НАЗАД</span></div>
-    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-bumper">LB / RB</span> <span>ВКЛАДКИ</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-stick">🕹️ STICK / D-PAD</span> <span>NAVIGATE</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-a">A</span> <span>SELECT</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-b">B</span> <span>BACK</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-bumper">LB / RB</span> <span>TABS</span></div>
   </div>
 
   <!-- Game Scripts in Strict Load Order -->
@@ -1143,7 +1154,7 @@
           const isSkinActive = activeSkin && activeSkin.id === sk.id;
           const isSkinUnlocked = (idx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(shipKey, sk.id) : true);
           const skinPrice = 350;
-          const title = `${sk.nameRu || sk.name} (${sk.name})${!isSkinUnlocked ? ` — [🔒 💎 ${skinPrice}]` : ''}`;
+          const title = `${sk.name}${!isSkinUnlocked ? ` — [🔒 💎 ${skinPrice}]` : ''}`;
           swatchesHtml += `
             <button type="button" 
                     class="skin-swatch-btn ${isSkinActive ? 'active' : ''} ${!isSkinUnlocked ? 'locked-skin' : ''}" 
@@ -1174,8 +1185,8 @@
           <!-- Cosmetic Skins Selector Strip (Identical gameplay stats, unique cosmetic styles) -->
           <div class="ship-skins-section">
             <div class="skin-meta-row">
-              <span class="skin-meta-label">СКИH:</span>
-              <span class="skin-active-name" id="skinActiveName_${shipKey}">${activeSkin ? (activeSkin.nameRu || activeSkin.name) : 'Стандарт'}</span>
+              <span class="skin-meta-label">SKIN:</span>
+              <span class="skin-active-name" id="skinActiveName_${shipKey}">${activeSkin ? activeSkin.name : 'Default'}</span>
             </div>
             <div class="skin-swatches-strip">
               ${swatchesHtml}
@@ -1183,26 +1194,26 @@
           </div>
 
           <div class="ship-stats">
-            <div class="stat-line"><span>Speed:</span> <strong>${effectiveSpeed}${speedBonus > 0 ? ` (+${speedBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>Hull:</span> <strong>${effectiveHp} HP${hpBonus > 0 ? ` (+${hpBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>Crit:</span> <strong>${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)</strong></div>
-            <div class="stat-line"><span>Weapon:</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
+            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Скорость:' : 'Speed:'}</span> <strong>${effectiveSpeed}${speedBonus > 0 ? ` (+${speedBonus})` : ''}</strong></div>
+            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Корпус:' : 'Hull:'}</span> <strong>${effectiveHp} HP${hpBonus > 0 ? ` (+${hpBonus})` : ''}</strong></div>
+            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Крит:' : 'Crit:'}</span> <strong>${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)</strong></div>
+            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Оружие:' : 'Weapon:'}</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${(window.i18n && window.i18n.currentLocale === 'ru' && WEAPONS_CONFIG[ship.startingWeapon].nameRu) ? WEAPONS_CONFIG[ship.startingWeapon].nameRu : WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
           </div>
           <div class="ship-trait">
-            <strong>${ship.traitName}</strong>: ${ship.traitDesc}
+            <strong>${(window.i18n && window.i18n.currentLocale === 'ru' && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}</strong>: ${(window.i18n && window.i18n.currentLocale === 'ru' && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
           </div>
-          ${ship.ultimateNameRu ? `
+          ${ship.ultimateName ? `
           <div class="ship-ultimate-info" style="margin-top: 6px; padding: 6px 8px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 6px; font-size: 11px; color: #e2e8f0;">
             <div style="color: var(--neon-cyan); font-weight: 800; font-family: 'Orbitron', sans-serif; display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>${ship.ultimateIcon || '🌀'} ${ship.ultimateNameRu} [Q] / [X]</span>
-              <span style="color: #94a3b8; font-size: 10px;">CD: ${ship.ultimateCooldown}s</span>
+              <span>${ship.ultimateIcon || '🌀'} ${(window.i18n && window.i18n.currentLocale === 'ru' && ship.ultimateNameRu) ? ship.ultimateNameRu : (ship.ultimateName || ship.name)} [Q] / [X]</span>
+              <span style="color: #94a3b8; font-size: 10px;">${(window.i18n && window.i18n.currentLocale === 'ru') ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
             </div>
-            <div style="font-size: 10px; line-height: 1.35; color: #cbd5e1;">${ship.ultimateDesc}</div>
+            <div style="font-size: 10px; line-height: 1.35; color: #cbd5e1;">${(window.i18n && window.i18n.currentLocale === 'ru' && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
           </div>
           ` : ''}
           ${!isUnlocked ? `
           <button type="button" class="start-btn btn-unlock-ship" data-ship="${shipKey}" style="width: 100%; margin-top: 8px; background: linear-gradient(135deg, #00e5ff, #0077ff); font-size: 11px; padding: 8px 12px; font-family: 'Orbitron', sans-serif; font-weight: 800; border-radius: 6px;">
-            💎 КУПИТЬ КОРАБЛЬ (💎 ${shipPrice.toLocaleString()})
+            💎 ${(window.i18n && window.i18n.currentLocale === 'ru') ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK SHIP'} (💎 ${shipPrice.toLocaleString()})
           </button>
           ` : ''}
         `;
@@ -1233,7 +1244,7 @@
 
             const chosenSkin = skins.find(s => s.id === skinId) || skins[0];
             const nameEl = document.getElementById('skinActiveName_' + shipKey);
-            if (nameEl) nameEl.textContent = chosenSkin.nameRu || chosenSkin.name;
+            if (nameEl) nameEl.textContent = chosenSkin.name;
 
             // Update in-game player if active
             if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === shipKey) {
@@ -1410,12 +1421,14 @@
       const imgEl = document.getElementById('menuShipRenderImg');
       if (imgEl && ship.image) imgEl.src = ship.image;
 
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
       const nameEl = document.getElementById('menuActiveShipName');
-      if (nameEl) nameEl.textContent = ship.name.toUpperCase();
+      if (nameEl) nameEl.textContent = ((isRu && ship.nameRu) ? ship.nameRu : ship.name).toUpperCase();
 
       const classEl = document.getElementById('menuActiveShipClass');
       const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(shipId) : null;
-      const skinBadge = activeSkin ? ` • [${activeSkin.nameRu || activeSkin.name}]` : '';
+      const skinName = activeSkin ? ((isRu && activeSkin.nameRu) ? activeSkin.nameRu : activeSkin.name) : '';
+      const skinBadge = activeSkin ? ` • [${skinName}]` : '';
       if (classEl) classEl.textContent = `${ship.class} • ${ship.padId}${skinBadge}`;
 
       const spdEl = document.getElementById('menuSpecSpeed');
@@ -1429,7 +1442,9 @@
 
       const wpnEl = document.getElementById('menuSpecWeapon');
       if (wpnEl && WEAPONS_CONFIG[ship.startingWeapon]) {
-        wpnEl.textContent = `${WEAPONS_CONFIG[ship.startingWeapon].icon} ${WEAPONS_CONFIG[ship.startingWeapon].name}`;
+        const wpnCfg = WEAPONS_CONFIG[ship.startingWeapon];
+        const wName = (isRu && wpnCfg.nameRu) ? wpnCfg.nameRu : wpnCfg.name;
+        wpnEl.textContent = `${wpnCfg.icon} ${wName}`;
       }
 
       // Update active button state
@@ -1445,6 +1460,11 @@
         }
       }
     }
+
+    window.updateBridgeActiveShipDisplay = function() {
+      const sId = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+      updateBridgeShipShowcase(sId);
+    };
 
     // Quick Chassis switcher clicks on main bridge
     document.querySelectorAll('#menuQuickChassisTabs .quick-chassis-btn').forEach(btn => {
@@ -1688,7 +1708,7 @@
           const badge = document.getElementById('activeSectorBadge');
           if (badge && typeof SECTORS_CONFIG !== 'undefined') {
             const sec = SECTORS_CONFIG[e.target.value];
-            badge.textContent = sec ? (sec.nameRu ? sec.nameRu.split(':')[0] : 'СЕКТОР') : 'СЕКТОР';
+            badge.textContent = sec ? (sec.name ? sec.name.split(':')[0] : 'SECTOR') : 'SECTOR';
             badge.style.color = sec ? sec.color : 'var(--neon-gold)';
           }
         }
@@ -2150,16 +2170,124 @@
       });
     });
 
-    // Language Selector
+    // Language Selectors (Bridge Top Bar & Settings Modal)
     const langSelector = document.getElementById('langSelector');
+    const optLanguage = document.getElementById('optLanguage');
+
+    const handleLangChange = (newLocale) => {
+      if (window.i18n) {
+        window.i18n.setLocale(newLocale);
+        if (langSelector) langSelector.value = newLocale;
+        if (optLanguage) optLanguage.value = newLocale;
+        if (typeof updateBridgeShipShowcase === 'function') {
+          const curShip = window.gameInstance ? window.gameInstance.selectedShipId : (localStorage.getItem('neon_selected_ship') || 'vortex_apex');
+          updateBridgeShipShowcase(curShip);
+        }
+        if (typeof renderHangarCards === 'function') renderHangarCards();
+        if (typeof updateSynergiesGuideText === 'function') updateSynergiesGuideText();
+      }
+    };
+
     if (langSelector) {
       langSelector.value = window.i18n ? window.i18n.currentLocale : 'ru';
-      langSelector.addEventListener('change', (e) => {
-        if (window.i18n) {
-          window.i18n.setLocale(e.target.value);
-        }
-      });
+      langSelector.addEventListener('change', (e) => handleLangChange(e.target.value));
     }
+    if (optLanguage) {
+      optLanguage.value = window.i18n ? window.i18n.currentLocale : 'ru';
+      optLanguage.addEventListener('change', (e) => handleLangChange(e.target.value));
+    }
+
+    // Synergies Guide Bilingual Content Updater
+    window.updateSynergiesGuideText = function() {
+      const guideBody = document.querySelector('#guideModal .guide-text');
+      if (!guideBody) return;
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+      if (isRu) {
+        guideBody.innerHTML = `
+          <p>Для создания <strong>ЛЕГЕНДАРНОЙ ЭВОЛЮЦИИ</strong> прокачайте оружие до 5 уровня и возьмите соответствующий пассивный модуль хотя бы 1 уровня:</p>
+          
+          <div class="synergy-item">
+            <strong>⚡ Импульсный бластер + ⏱️ Модуль разгона = 🌟 Тахионный пулемет</strong>
+            <br>Превращает бластер в высокоскоростной лазерный пулемет с пробитием сквозь всю толпу.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🔮 Плазменные сферы + ⚛️ Квантовое ядро = 🌟 Вортекс Сингулярности</strong>
+            <br>Орбитальные сферы превращаются в черные дыры, притягивающие и расплющивающие врагов.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🚀 Ракеты Бездны + 🎯 Критическая матрица = 🌟 Кассетный Апокалипсис</strong>
+            <br>Ракеты при взрыве распадаются на 4 вторичные кассетные боеголовки с цепной реакцией.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🌩️ Дуга Теслы + 🧲 Магнетронный массив = 🌟 Повелитель Бури</strong>
+            <br>Создает постоянное грозовое поле, бьющее молниями по 24 целям одновременно.
+          </div>
+
+          <div class="synergy-item">
+            <strong>❄️ Крио-мины + 🛡️ Титановый корпус = 🌟 Абсолютный Ноль</strong>
+            <br>Экранные волны абсолютного нуля. Замороженные враги взрываются осколками при смерти.
+          </div>
+
+          <div class="synergy-item">
+            <strong>⚔️ Неоновый клинок + 💨 Гипердвигатели = 🌟 Хроно-Шторм</strong>
+            <br>Двойные вращающиеся световые лезвия, непрерывно отражающие все вражеские пули!
+          </div>
+
+          <h3>УПРАВЛЕНИЕ</h3>
+          <p><strong>WASD / Стрелки</strong>: Движение корабля<br>
+          <strong>Мышь</strong>: Прицеливание (или включите автоприцел)<br>
+          <strong>ПРОБЕЛ / Правая кнопка мыши</strong>: Фазовый рывок (Dash с неуязвимостью)<br>
+          <strong>Кнопка [E] / [F]</strong>: Активация режима OVERDRIVE (супер-скорость, урон, замедление врагов)<br>
+          <strong>ESC / P</strong>: Тактическая пауза<br>
+          <strong>Геймпад</strong>: Полная поддержка любого контроллера Xbox / PlayStation!</p>
+        `;
+      } else {
+        guideBody.innerHTML = `
+          <p>To forge a <strong>LEGENDARY EVOLUTION</strong>, upgrade a weapon to Level 5 and acquire the corresponding passive module at Level 1 minimum:</p>
+          
+          <div class="synergy-item">
+            <strong>⚡ Pulse Blaster + ⏱️ Overclock Module = 🌟 Tachyon Gatling</strong>
+            <br>Transforms blaster into a hyper-velocity laser minigun piercing through all swarms.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🔮 Plasma Orbs + ⚛️ Quantum Core = 🌟 Singularity Vortex</strong>
+            <br>Orbital spheres transform into black holes that pull in and crush enemies.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🚀 Void Missiles + 🎯 Critical Matrix = 🌟 Apocalypse Cluster</strong>
+            <br>Missiles detonate into 4 secondary cluster warheads with chain reaction.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🌩️ Tesla Arc + 🧲 Magnetron Array = 🌟 Storm God</strong>
+            <br>Emits continuous lightning storm striking up to 24 targets simultaneously.
+          </div>
+
+          <div class="synergy-item">
+            <strong>❄️ Cryo Mines + 🛡️ Titanium Hull = 🌟 Absolute Zero</strong>
+            <br>Full-screen absolute zero shockwaves. Frozen hostiles shatter into deadly ice shards upon destruction.
+          </div>
+
+          <div class="synergy-item">
+            <strong>⚔️ Neon Blade + 💨 Hyper Thrusters = 🌟 Chrono Storm</strong>
+            <br>Twin spinning light blades continuously deflecting incoming enemy projectiles!
+          </div>
+
+          <h3>CONTROLS</h3>
+          <p><strong>WASD / Arrow Keys</strong>: Starfighter Movement<br>
+          <strong>Mouse</strong>: Aiming (or enable Auto-Aim in Settings)<br>
+          <strong>SPACE / Right Mouse Click</strong>: Phase Dash (invulnerability window)<br>
+          <strong>Key [E] / [F]</strong>: Activate OVERDRIVE protocol (speed, damage surge, bullet time)<br>
+          <strong>ESC / P</strong>: Tactical Pause<br>
+          <strong>Gamepad</strong>: Full native support for Xbox / PlayStation controllers!</p>
+        `;
+      }
+    };
 
     // Edition Switcher Button (Commercial vs Creator Sandbox)
     const btnSwitchEdition = document.getElementById('btnSwitchEdition');

@@ -33,10 +33,10 @@ const SHIPS_CONFIG = {
     traitName: 'Tachyon Phase Blink',
     traitDesc: '2 Dash charges. Dash leaves an electric shockwave at departure point.',
     ultimateName: 'Vortex Overcharge Singularity',
-    ultimateNameRu: 'Вортекс Сингулярность',
+    ultimateNameRu: 'Vortex Overcharge Singularity',
     ultimateIcon: '🌀',
     ultimateCooldown: 28,
-    ultimateDesc: 'Развертывает сверхгравитационную сингулярность, притягивающую врагов и детонирующую с 850 плазменного урона.',
+    ultimateDesc: 'Deploys a super-gravitational singularity that pulls in hostiles and detonates for 850 plasma damage.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00f3ff';
       game.shockwaves.push({
@@ -104,10 +104,10 @@ const SHIPS_CONFIG = {
     traitName: 'Kinetic Ram',
     traitDesc: '+80% Max HP. Dash deals 320 contact ram damage to enemies.',
     ultimateName: 'Prometheus Solar Fortress',
-    ultimateNameRu: 'Солнечная Крепость Прометей',
+    ultimateNameRu: 'Prometheus Solar Fortress',
     ultimateIcon: '🛡️',
     ultimateCooldown: 32,
-    ultimateDesc: '6 сек. абсолютной неуязвимости, 4 вращающиеся солнечные сферы (180 урона) и 3x урон от тарана.',
+    ultimateDesc: '6s of absolute invulnerability, 4 rotating solar shields (180 damage), and 3x collision ram damage.',
     onDash: (game, player) => {
       player.isRamming = true;
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffaa00';
@@ -153,10 +153,10 @@ const SHIPS_CONFIG = {
     traitName: 'Holographic Decoy',
     traitDesc: 'High crit rate (2.2x dmg). Dash leaves an explosive decoy clone.',
     ultimateName: 'Shadow Phantom Armageddon',
-    ultimateNameRu: 'Фантомный Армагеддон',
+    ultimateNameRu: 'Shadow Phantom Armageddon',
     ultimateIcon: '👁️',
     ultimateCooldown: 26,
-    ultimateDesc: 'Создает 4 голографических дрона, непрерывно поражающих цели лазерами в течение 7 секунд.',
+    ultimateDesc: 'Deploys 4 holographic stealth drones that continuously strike hostiles with lasers for 7 seconds.',
     onDash: (game, player) => {
       const decoyX = player.x;
       const decoyY = player.y;
@@ -238,10 +238,10 @@ const SHIPS_CONFIG = {
     traitName: 'Temporal Singularity',
     traitDesc: '+30% Pickup radius. Dash emits a chronal field slowing all enemies by 65%.',
     ultimateName: 'Chrono Stasis Horizon',
-    ultimateNameRu: 'Хроно-Стазис Горизонт',
+    ultimateNameRu: 'Chrono Stasis Horizon',
     ultimateIcon: '⏳',
     ultimateCooldown: 30,
-    ultimateDesc: 'Останавливает время для всех врагов на 4.5 секунды с нанесением 350 урона темпорального разлома.',
+    ultimateDesc: 'Freezes time for all hostiles for 4.5 seconds and inflicts 350 temporal rift damage.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
       game.shockwaves.push({
@@ -316,10 +316,10 @@ const SHIPS_CONFIG = {
     traitName: 'Supernova Flare Swarm',
     traitDesc: 'Dash releases 8 thermal plasma seeker flares that track nearby hostiles and detonate in burning AOE bursts.',
     ultimateName: 'Orbital Supernova Barrage',
-    ultimateNameRu: 'Орбитальная Супернова',
+    ultimateNameRu: 'Orbital Supernova Barrage',
     ultimateIcon: '💥',
     ultimateCooldown: 25,
-    ultimateDesc: 'Вызывает 16 сокрушительных орбитальных плазменных ударов по области (420 урона каждый).',
+    ultimateDesc: 'Calls down 16 devastating orbital plasma strikes across the combat zone (420 damage each).',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff1a53';
       game.renderer.camera.addTrauma(0.2);
@@ -404,10 +404,10 @@ const SHIPS_CONFIG = {
     traitName: 'Absolute Glacial Frost Nova',
     traitDesc: 'Dash emits an instant 260px Frost Nova freezing all hostiles solid for 3.5s and inflicting 120 shatter damage.',
     ultimateName: 'Absolute Zero Glacial Domain',
-    ultimateNameRu: 'Абсолютный Ноль',
+    ultimateNameRu: 'Absolute Zero Glacial Domain',
     ultimateIcon: '❄️',
     ultimateCooldown: 27,
-    ultimateDesc: 'Окутывает поле боя ледяной бурей на 6 секунд, замораживая врагов и раскалывая их на осколки.',
+    ultimateDesc: 'Envelops the arena in an absolute zero blizzard for 6 seconds, freezing hostiles and shattering them on death.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#4df0ff';
       game.renderer.camera.addTrauma(0.22);
@@ -494,10 +494,10 @@ const SHIPS_CONFIG = {
     traitName: 'Hyperion Drone Swarm',
     traitDesc: '+120% Max HP. Dash deploys 6 autonomous hunter-drones that seek out and shred nearest enemies for 160 damage.',
     ultimateName: 'Siege Dreadnought Hyper-Beam',
-    ultimateNameRu: 'Осадный Гипер-Луч',
+    ultimateNameRu: 'Siege Dreadnought Hyper-Beam',
     ultimateIcon: '⚡',
     ultimateCooldown: 34,
-    ultimateDesc: 'Активирует титанический 1200px пробивающий луч на 4 секунды, испепеляющий все на своем векторе.',
+    ultimateDesc: 'Unleashes a titanic 1200px piercing beam for 4 seconds, disintegrating everything along its vector.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ff6b00';
       game.renderer.camera.addTrauma(0.35);
@@ -563,10 +563,10 @@ const SHIPS_CONFIG = {
     traitName: 'Shadow Decapitation',
     traitDesc: 'Supersonic speed & 2.6x Crits. Dash slices through enemies, executing non-bosses under 25% HP and dealing 220 damage.',
     ultimateName: 'Void Reaper Dance',
-    ultimateNameRu: 'Танец Жнеца Бездны',
+    ultimateNameRu: 'Void Reaper Dance',
     ultimateIcon: '🗡️',
     ultimateCooldown: 24,
-    ultimateDesc: '8 мгновенных телепорт-ударов по врагам с критическим уроном (450) и казнью целей ниже 40% HP.',
+    ultimateDesc: '8 rapid teleport strikes against enemies with critical damage (450) and executes targets below 40% HP.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#9d00ff';
       game.renderer.camera.addTrauma(0.24);
@@ -641,10 +641,10 @@ const SHIPS_CONFIG = {
     traitName: 'Tesla Overload Discharge',
     traitDesc: 'Dash discharges stored static electricity, chaining lightning bolts across up to 10 targets within 450px for 130 damage.',
     ultimateName: 'Mjolnir Storm Cataclysm',
-    ultimateNameRu: 'Катаклизм Мьёльнира',
+    ultimateNameRu: 'Mjolnir Storm Cataclysm',
     ultimateIcon: '🌩️',
     ultimateCooldown: 28,
-    ultimateDesc: 'Вызывает 24 каскадных удара молний, непрерывно поражающих врагов по всему экрану (340 урона).',
+    ultimateDesc: 'Calls down 24 cascading lightning strikes continuously striking hostiles across the screen (340 damage).',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#ffe600';
       game.renderer.camera.addTrauma(0.2);
@@ -720,10 +720,10 @@ const SHIPS_CONFIG = {
     traitName: 'Singularity Nanite Vacuum',
     traitDesc: 'Passive +2.5 HP/sec nanite repair. Dash creates an emerald gravity well pulling all XP crystals and enemies inward while dealing 150 crush damage.',
     ultimateName: 'Genesis Singularity Rebirth',
-    ultimateNameRu: 'Возрождение Генезиса',
+    ultimateNameRu: 'Genesis Singularity Rebirth',
     ultimateIcon: '🌌',
     ultimateCooldown: 35,
-    ultimateDesc: 'Восстанавливает 100% HP, притягивает все кристаллы на карте и превращает пули врагов в кристаллы XP.',
+    ultimateDesc: 'Restores 100% HP, vacuums all energy crystals across the arena, and converts enemy fire into XP crystals.',
     onDash: (game, player) => {
       const trailCol = (player.customSkin && player.customSkin.trailColor) || '#00ffaa';
       game.renderer.camera.addTrauma(0.3);
@@ -817,7 +817,6 @@ const SHIP_SKINS = {
     {
       id: 'default',
       name: 'Cyber Core',
-      nameRu: 'Кибер-Ядро',
       color: '#00f3ff',
       secondaryColor: '#ffffff',
       accentColor: '#0066ff',
@@ -827,7 +826,6 @@ const SHIP_SKINS = {
     {
       id: 'crimson_void',
       name: 'Crimson Strike',
-      nameRu: 'Багровый Удар',
       color: '#ff0055',
       secondaryColor: '#2b0010',
       accentColor: '#ffea00',
@@ -837,7 +835,6 @@ const SHIP_SKINS = {
     {
       id: 'apex_gold',
       name: 'Celestial Sovereign',
-      nameRu: 'Золотой Владыка',
       color: '#ffd700',
       secondaryColor: '#ffffff',
       accentColor: '#ffe600',
@@ -847,7 +844,6 @@ const SHIP_SKINS = {
     {
       id: 'toxic_venom',
       name: 'Acid Viper',
-      nameRu: 'Кислотный Змей',
       color: '#39ff14',
       secondaryColor: '#0a2e0a',
       accentColor: '#00ffcc',
@@ -857,7 +853,6 @@ const SHIP_SKINS = {
     {
       id: 'phantom_stealth',
       name: 'Ghost Shadow',
-      nameRu: 'Призрачная Тень',
       color: '#a855f7',
       secondaryColor: '#1e1b4b',
       accentColor: '#e879f9',
@@ -870,7 +865,6 @@ const SHIP_SKINS = {
     {
       id: 'default',
       name: 'Solar Prominence',
-      nameRu: 'Солнечный Шторм',
       color: '#ffaa00',
       secondaryColor: '#ff5500',
       accentColor: '#ffe600',
@@ -880,7 +874,6 @@ const SHIP_SKINS = {
     {
       id: 'glacial_fortress',
       name: 'Glacial Aegis',
-      nameRu: 'Ледяной Оплот',
       color: '#00f0ff',
       secondaryColor: '#0f2942',
       accentColor: '#ffffff',
@@ -890,7 +883,6 @@ const SHIP_SKINS = {
     {
       id: 'dark_matter',
       name: 'Obsidian Dread',
-      nameRu: 'Обсидиановый Дредноут',
       color: '#8b5cf6',
       secondaryColor: '#09090b',
       accentColor: '#38bdf8',
@@ -900,7 +892,6 @@ const SHIP_SKINS = {
     {
       id: 'blood_warforge',
       name: 'Blood Titan',
-      nameRu: 'Кровавый Титан',
       color: '#ef4444',
       secondaryColor: '#450a0a',
       accentColor: '#f97316',
@@ -910,7 +901,6 @@ const SHIP_SKINS = {
     {
       id: 'divine_radiance',
       name: 'Aegis of Olympus',
-      nameRu: 'Эгида Олимпа',
       color: '#fbbf24',
       secondaryColor: '#ffffff',
       accentColor: '#fef08a',
@@ -923,7 +913,6 @@ const SHIP_SKINS = {
     {
       id: 'default',
       name: 'Neon Eclipse',
-      nameRu: 'Неоновое Затмение',
       color: '#ff00aa',
       secondaryColor: '#bd00ff',
       accentColor: '#ffffff',
@@ -933,7 +922,6 @@ const SHIP_SKINS = {
     {
       id: 'cyber_spectre',
       name: 'Cyber Spectre',
-      nameRu: 'Кибер-Спектр',
       color: '#06b6d4',
       secondaryColor: '#082f49',
       accentColor: '#38bdf8',
@@ -943,7 +931,6 @@ const SHIP_SKINS = {
     {
       id: 'venomous_shade',
       name: 'Toxic Shadow',
-      nameRu: 'Токсичная Тень',
       color: '#22c55e',
       secondaryColor: '#052e16',
       accentColor: '#4ade80',
@@ -953,7 +940,6 @@ const SHIP_SKINS = {
     {
       id: 'crimson_assassin',
       name: 'Red Lotus',
-      nameRu: 'Красный Лотос',
       color: '#f43f5e',
       secondaryColor: '#2a0815',
       accentColor: '#fda4af',
@@ -963,7 +949,6 @@ const SHIP_SKINS = {
     {
       id: 'void_monarch',
       name: 'Abyssal Sovereign',
-      nameRu: 'Владычица Бездны',
       color: '#eab308',
       secondaryColor: '#18181b',
       accentColor: '#facc15',
@@ -976,7 +961,6 @@ const SHIP_SKINS = {
     {
       id: 'default',
       name: 'Chronite Prism',
-      nameRu: 'Хронитовая Призма',
       color: '#00ffaa',
       secondaryColor: '#ffe600',
       accentColor: '#00f3ff',
@@ -986,7 +970,6 @@ const SHIP_SKINS = {
     {
       id: 'temporal_void',
       name: 'Tachyon Singularity',
-      nameRu: 'Тахионная Сингулярность',
       color: '#818cf8',
       secondaryColor: '#1e1b4b',
       accentColor: '#c084fc',
@@ -996,7 +979,6 @@ const SHIP_SKINS = {
     {
       id: 'solar_chronos',
       name: 'Coronal Chronomancer',
-      nameRu: 'Солнечный Хрономант',
       color: '#f97316',
       secondaryColor: '#431407',
       accentColor: '#facc15',
@@ -1006,7 +988,6 @@ const SHIP_SKINS = {
     {
       id: 'quantum_emerald',
       name: 'Quantum Emerald',
-      nameRu: 'Квантовый Изумруд',
       color: '#10b981',
       secondaryColor: '#022c22',
       accentColor: '#6ee7b7',
@@ -1016,7 +997,6 @@ const SHIP_SKINS = {
     {
       id: 'divine_eternity',
       name: 'Infinite God-Engine',
-      nameRu: 'Вечный Бог-Двигатель',
       color: '#fbbf24',
       secondaryColor: '#ffffff',
       accentColor: '#ffffff',
@@ -1025,46 +1005,46 @@ const SHIP_SKINS = {
     }
   ],
   nova_valkyrie: [
-    { id: 'default', name: 'Crimson Valkyrie', nameRu: 'Багровая Валькирия', color: '#ff1a53', secondaryColor: '#ffffff', accentColor: '#ffea00', trailColor: '#ff1a53', swatch: '#ff1a53' },
-    { id: 'solar_flare', name: 'Solar Prominence', nameRu: 'Солнечная Вспышка', color: '#ffaa00', secondaryColor: '#2b0c00', accentColor: '#ffe600', trailColor: '#ffaa00', swatch: '#ffaa00' },
-    { id: 'cyber_neon', name: 'Cyberpunk Violet', nameRu: 'Кибернетический Фиолет', color: '#bd00ff', secondaryColor: '#0a0024', accentColor: '#00f3ff', trailColor: '#bd00ff', swatch: '#bd00ff' },
-    { id: 'pure_apex', name: 'Titanium Angel', nameRu: 'Титановый Ангел', color: '#ffffff', secondaryColor: '#ff1a53', accentColor: '#00f3ff', trailColor: '#ffffff', swatch: '#ffffff' },
-    { id: 'gold_glory', name: 'Valkyrie Sovereign', nameRu: 'Златая Валькирия', color: '#ffd700', secondaryColor: '#422800', accentColor: '#ffffff', trailColor: '#ffd700', swatch: '#ffd700' }
+    { id: 'default', name: 'Crimson Valkyrie', color: '#ff1a53', secondaryColor: '#ffffff', accentColor: '#ffea00', trailColor: '#ff1a53', swatch: '#ff1a53' },
+    { id: 'solar_flare', name: 'Solar Prominence', color: '#ffaa00', secondaryColor: '#2b0c00', accentColor: '#ffe600', trailColor: '#ffaa00', swatch: '#ffaa00' },
+    { id: 'cyber_neon', name: 'Cyberpunk Violet', color: '#bd00ff', secondaryColor: '#0a0024', accentColor: '#00f3ff', trailColor: '#bd00ff', swatch: '#bd00ff' },
+    { id: 'pure_apex', name: 'Titanium Angel', color: '#ffffff', secondaryColor: '#ff1a53', accentColor: '#00f3ff', trailColor: '#ffffff', swatch: '#ffffff' },
+    { id: 'gold_glory', name: 'Valkyrie Sovereign', color: '#ffd700', secondaryColor: '#422800', accentColor: '#ffffff', trailColor: '#ffd700', swatch: '#ffd700' }
   ],
   aurora_spectre: [
-    { id: 'default', name: 'Glacial Aurora', nameRu: 'Ледяная Аврора', color: '#4df0ff', secondaryColor: '#b388ff', accentColor: '#ffffff', trailColor: '#4df0ff', swatch: '#4df0ff' },
-    { id: 'frozen_abyss', name: 'Deep Frost Abyss', nameRu: 'Морозная Бездна', color: '#0077ff', secondaryColor: '#031633', accentColor: '#00ffff', trailColor: '#0077ff', swatch: '#0077ff' },
-    { id: 'plasma_pink', name: 'Neon Rose', nameRu: 'Неоновая Роза', color: '#ff007f', secondaryColor: '#2e0018', accentColor: '#ffffff', trailColor: '#ff007f', swatch: '#ff007f' },
-    { id: 'ghost_matrix', name: 'Phantom Ghost', nameRu: 'Призрачный Фантом', color: '#e2e8f0', secondaryColor: '#1e293b', accentColor: '#38bdf8', trailColor: '#e2e8f0', swatch: '#e2e8f0' },
-    { id: 'arctic_emerald', name: 'Boreal Emerald', nameRu: 'Бореальный Изумруд', color: '#10b981', secondaryColor: '#022c22', accentColor: '#6ee7b7', trailColor: '#10b981', swatch: '#10b981' }
+    { id: 'default', name: 'Glacial Aurora', color: '#4df0ff', secondaryColor: '#b388ff', accentColor: '#ffffff', trailColor: '#4df0ff', swatch: '#4df0ff' },
+    { id: 'frozen_abyss', name: 'Deep Frost Abyss', color: '#0077ff', secondaryColor: '#031633', accentColor: '#00ffff', trailColor: '#0077ff', swatch: '#0077ff' },
+    { id: 'plasma_pink', name: 'Neon Rose', color: '#ff007f', secondaryColor: '#2e0018', accentColor: '#ffffff', trailColor: '#ff007f', swatch: '#ff007f' },
+    { id: 'ghost_matrix', name: 'Phantom Ghost', color: '#e2e8f0', secondaryColor: '#1e293b', accentColor: '#38bdf8', trailColor: '#e2e8f0', swatch: '#e2e8f0' },
+    { id: 'arctic_emerald', name: 'Boreal Emerald', color: '#10b981', secondaryColor: '#022c22', accentColor: '#6ee7b7', trailColor: '#10b981', swatch: '#10b981' }
   ],
   hyperion_behemoth: [
-    { id: 'default', name: 'Molten Hazard', nameRu: 'Огненный Рубеж', color: '#ff6b00', secondaryColor: '#1c1f2b', accentColor: '#ffaa00', trailColor: '#ff6b00', swatch: '#ff6b00' },
-    { id: 'dread_obsidian', name: 'Obsidian Dread', nameRu: 'Обсидиановый Дред', color: '#64748b', secondaryColor: '#020617', accentColor: '#f97316', trailColor: '#f97316', swatch: '#64748b' },
-    { id: 'toxic_warforge', name: 'Acid Warforge', nameRu: 'Кислотный Ковчег', color: '#22c55e', secondaryColor: '#052e16', accentColor: '#84cc16', trailColor: '#22c55e', swatch: '#22c55e' },
-    { id: 'nuclear_cyan', name: 'Cobalt Fortress', nameRu: 'Кобальтовая Крепость', color: '#0284c7', secondaryColor: '#082f49', accentColor: '#38bdf8', trailColor: '#0284c7', swatch: '#0284c7' },
-    { id: 'gold_behemoth', name: 'Golden Leviathan', nameRu: 'Золотой Левиафан', color: '#eab308', secondaryColor: '#422006', accentColor: '#fef08a', trailColor: '#eab308', swatch: '#eab308' }
+    { id: 'default', name: 'Molten Hazard', color: '#ff6b00', secondaryColor: '#1c1f2b', accentColor: '#ffaa00', trailColor: '#ff6b00', swatch: '#ff6b00' },
+    { id: 'dread_obsidian', name: 'Obsidian Dread', color: '#64748b', secondaryColor: '#020617', accentColor: '#f97316', trailColor: '#f97316', swatch: '#64748b' },
+    { id: 'toxic_warforge', name: 'Acid Warforge', color: '#22c55e', secondaryColor: '#052e16', accentColor: '#84cc16', trailColor: '#22c55e', swatch: '#22c55e' },
+    { id: 'nuclear_cyan', name: 'Cobalt Fortress', color: '#0284c7', secondaryColor: '#082f49', accentColor: '#38bdf8', trailColor: '#0284c7', swatch: '#0284c7' },
+    { id: 'gold_behemoth', name: 'Golden Leviathan', color: '#eab308', secondaryColor: '#422006', accentColor: '#fef08a', trailColor: '#eab308', swatch: '#eab308' }
   ],
   shadow_reaper: [
-    { id: 'default', name: 'Void Scythe', nameRu: 'Жнец Бездны', color: '#9d00ff', secondaryColor: '#0d021f', accentColor: '#ff007f', trailColor: '#9d00ff', swatch: '#9d00ff' },
-    { id: 'blood_reaper', name: 'Crimson Assassin', nameRu: 'Багровый Ассасин', color: '#dc2626', secondaryColor: '#450a0a', accentColor: '#f87171', trailColor: '#dc2626', swatch: '#dc2626' },
-    { id: 'cyber_cyan', name: 'Ghost Cyberblade', nameRu: 'Киберклинок Тени', color: '#06b6d4', secondaryColor: '#083344', accentColor: '#67e8f9', trailColor: '#06b6d4', swatch: '#06b6d4' },
-    { id: 'monochrome', name: 'Stealth Carbon', nameRu: 'Карбоновый Стелс', color: '#f1f5f9', secondaryColor: '#0f172a', accentColor: '#a855f7', trailColor: '#f1f5f9', swatch: '#f1f5f9' },
-    { id: 'royal_phantom', name: 'Crown Shadow', nameRu: 'Королевская Тень', color: '#facc15', secondaryColor: '#1e1b4b', accentColor: '#c084fc', trailColor: '#facc15', swatch: '#facc15' }
+    { id: 'default', name: 'Void Scythe', color: '#9d00ff', secondaryColor: '#0d021f', accentColor: '#ff007f', trailColor: '#9d00ff', swatch: '#9d00ff' },
+    { id: 'blood_reaper', name: 'Crimson Assassin', color: '#dc2626', secondaryColor: '#450a0a', accentColor: '#f87171', trailColor: '#dc2626', swatch: '#dc2626' },
+    { id: 'cyber_cyan', name: 'Ghost Cyberblade', color: '#06b6d4', secondaryColor: '#083344', accentColor: '#67e8f9', trailColor: '#06b6d4', swatch: '#06b6d4' },
+    { id: 'monochrome', name: 'Stealth Carbon', color: '#f1f5f9', secondaryColor: '#0f172a', accentColor: '#a855f7', trailColor: '#f1f5f9', swatch: '#f1f5f9' },
+    { id: 'royal_phantom', name: 'Crown Shadow', color: '#facc15', secondaryColor: '#1e1b4b', accentColor: '#c084fc', trailColor: '#facc15', swatch: '#facc15' }
   ],
   tempest_stormbringer: [
-    { id: 'default', name: 'Static Tempest', nameRu: 'Грозовой Шторм', color: '#ffe600', secondaryColor: '#0077ff', accentColor: '#ffffff', trailColor: '#ffe600', swatch: '#ffe600' },
-    { id: 'thunder_cyan', name: 'Ion Surge', nameRu: 'Ионный Всплеск', color: '#00f3ff', secondaryColor: '#031f47', accentColor: '#fef08a', trailColor: '#00f3ff', swatch: '#00f3ff' },
-    { id: 'overload_red', name: 'Plasma Overload', nameRu: 'Плазменный Разряд', color: '#ef4444', secondaryColor: '#1e1b4b', accentColor: '#facc15', trailColor: '#ef4444', swatch: '#ef4444' },
-    { id: 'volt_violet', name: 'Superconductor', nameRu: 'Сверхпроводник', color: '#c084fc', secondaryColor: '#170529', accentColor: '#67e8f9', trailColor: '#c084fc', swatch: '#c084fc' },
-    { id: 'lightning_white', name: 'Pure Ball Lightning', nameRu: 'Шаровая Молния', color: '#ffffff', secondaryColor: '#0284c7', accentColor: '#fde047', trailColor: '#ffffff', swatch: '#ffffff' }
+    { id: 'default', name: 'Static Tempest', color: '#ffe600', secondaryColor: '#0077ff', accentColor: '#ffffff', trailColor: '#ffe600', swatch: '#ffe600' },
+    { id: 'thunder_cyan', name: 'Ion Surge', color: '#00f3ff', secondaryColor: '#031f47', accentColor: '#fef08a', trailColor: '#00f3ff', swatch: '#00f3ff' },
+    { id: 'overload_red', name: 'Plasma Overload', color: '#ef4444', secondaryColor: '#1e1b4b', accentColor: '#facc15', trailColor: '#ef4444', swatch: '#ef4444' },
+    { id: 'volt_violet', name: 'Superconductor', color: '#c084fc', secondaryColor: '#170529', accentColor: '#67e8f9', trailColor: '#c084fc', swatch: '#c084fc' },
+    { id: 'lightning_white', name: 'Pure Ball Lightning', color: '#ffffff', secondaryColor: '#0284c7', accentColor: '#fde047', trailColor: '#ffffff', swatch: '#ffffff' }
   ],
   ouroboros_genesis: [
-    { id: 'default', name: 'Eternal Chronite', nameRu: 'Вечный Хронит', color: '#00ffaa', secondaryColor: '#ffffff', accentColor: '#ffd700', trailColor: '#00ffaa', swatch: '#00ffaa' },
-    { id: 'solar_genesis', name: 'Solar Genesis', nameRu: 'Солнечный Генезис', color: '#f59e0b', secondaryColor: '#451a03', accentColor: '#fde047', trailColor: '#f59e0b', swatch: '#f59e0b' },
-    { id: 'celestial_white', name: 'Transcendent Light', nameRu: 'Трансцендентный Свет', color: '#f8fafc', secondaryColor: '#00ffaa', accentColor: '#38bdf8', trailColor: '#f8fafc', swatch: '#f8fafc' },
-    { id: 'void_ouroboros', name: 'Singularity Zero', nameRu: 'Сингулярный Ноль', color: '#a855f7', secondaryColor: '#0f051d', accentColor: '#00ffaa', trailColor: '#a855f7', swatch: '#a855f7' },
-    { id: 'emperor_gold', name: 'God-Emperor Core', nameRu: 'Божественный Император', color: '#ffd700', secondaryColor: '#ffffff', accentColor: '#00ffaa', trailColor: '#ffd700', swatch: '#ffd700' }
+    { id: 'default', name: 'Eternal Chronite', color: '#00ffaa', secondaryColor: '#ffffff', accentColor: '#ffd700', trailColor: '#00ffaa', swatch: '#00ffaa' },
+    { id: 'solar_genesis', name: 'Solar Genesis', color: '#f59e0b', secondaryColor: '#451a03', accentColor: '#fde047', trailColor: '#f59e0b', swatch: '#f59e0b' },
+    { id: 'celestial_white', name: 'Transcendent Light', color: '#f8fafc', secondaryColor: '#00ffaa', accentColor: '#38bdf8', trailColor: '#f8fafc', swatch: '#f8fafc' },
+    { id: 'void_ouroboros', name: 'Singularity Zero', color: '#a855f7', secondaryColor: '#0f051d', accentColor: '#00ffaa', trailColor: '#a855f7', swatch: '#a855f7' },
+    { id: 'emperor_gold', name: 'God-Emperor Core', color: '#ffd700', secondaryColor: '#ffffff', accentColor: '#00ffaa', trailColor: '#ffd700', swatch: '#ffd700' }
   ]
 };
 

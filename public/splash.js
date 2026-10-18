@@ -118,8 +118,8 @@
     const percent = document.getElementById('splashProgressPercent');
     const telemetry = document.getElementById('splashTelemetry');
     const launchBtn = document.getElementById('splashLaunchBtn');
-    const lang = (window.i18n && window.i18n.currentLocale === 'en') ? 'en' : 'ru';
-    const lines = lang === 'en' ? TELEMETRY_EN : TELEMETRY_RU;
+    const lang = (window.i18n && window.i18n.currentLocale === 'ru') ? 'ru' : 'en';
+    const lines = lang === 'ru' ? TELEMETRY_RU : TELEMETRY_EN;
 
     const startTime = performance.now();
     const duration = 2000; // 2 seconds smooth loading
@@ -144,9 +144,9 @@
         // Loading Complete!
         isLoaded = true;
         if (telemetry) {
-          telemetry.textContent = lang === 'en' 
-            ? '⚡ ALL SYSTEMS ONLINE. PRESS ANYWHERE TO LAUNCH' 
-            : '⚡ ВСЕ СИСТЕМЫ В НОРМЕ. НАЖМИТЕ ДЛЯ СТАРТА';
+          telemetry.textContent = lang === 'ru'
+            ? '⚡ ВСЕ СИСТЕМЫ В НОРМЕ. НАЖМИТЕ ДЛЯ СТАРТА'
+            : '⚡ ALL SYSTEMS ONLINE. PRESS ANYWHERE TO LAUNCH';
         }
         if (launchBtn) {
           launchBtn.classList.remove('hidden');

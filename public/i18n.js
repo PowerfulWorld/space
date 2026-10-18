@@ -6,27 +6,146 @@
 
 const I18N_LOCALES = {
   ru: {
-    // Top Bar & Modes
+    // Mode badges
     modeCommercial: '🌐 КОММЕРЧЕСКАЯ ВЕРСИЯ',
     modeSandbox: '🛠️ РЕЖИМ СОЗДАТЕЛЯ (ПЕСОЧНИЦА)',
     modeSandboxNotice: 'ВСЁ ОТКРЫТО • ТОЛЬКО NPC И БОССЫ',
     modeCommercialNotice: 'ОФИЦИАЛЬНАЯ ВЕРСИЯ • ОБЛАЧНОЕ СОХРАНЕНИЕ',
-    
-    // Main Menu
+
+    // Bridge Deck & Brand
     gameTitle: 'NEON OVERDRIVE',
     gameSubtitle: 'CYBER SURVIVOR 2088',
-    selectStarfighter: 'ВЫБРАТЬ ЗВЕЗДОЛЕТ',
-    quickLaunch: 'БЫСТРЫЙ СТАРТ',
-    leaderboard: '🏆 РЕКОРДЫ',
-    settings: '⚙️ НАСТРОЙКИ',
-    synergiesGuide: 'СИНЕРГИИ И ГАЙД',
-    pilotAccount: '👤 АККАУНТ ПИЛОТА',
-    cyberShop: '🛒 КИБЕР-МАГАЗИН',
+    headerSectorOps: 'ОПЕРАЦИИ В СЕКТОРАХ ГАЛАКТИКИ',
+    targetSectorLabel: 'ЦЕЛЕВОЙ СЕКТОР:',
+    previewTitle: 'ЗАДАЧИ И ДИРЕКТИВЫ СЕКТОРА',
+    directiveDrones: '🎯 Перехват дронов противника (60)',
+    directiveCrystals: '💎 Сбор плазменных энергокристаллов (250)',
+    directiveBoss: '⚠️ Нейтрализация босса сектора',
+    btnQuickLaunchMain: 'В БОЙ',
+    btnQuickLaunchSub: 'НАЧАТЬ ВЫЛЕТ В ГИПЕРПРОСТРАНСТВО',
+    resumeCombatSortie: 'ВЕРНУТЬСЯ В БОЙ',
+    resumeSortieSub: 'ПРОДОЛЖИТЬ АКТИВНОЕ СРАЖЕНИЕ',
+    headerActiveChassis: 'АКТИВНЫЙ БОЕВОЙ КОРПУС',
+    specSpeed: 'СКОРОСТЬ',
+    specHp: 'КОРПУС HP',
+    specCrit: 'КРИТ',
+    specDash: 'РЫВКИ',
+    specPerk: 'ОСОБЕННОСТЬ КОРПУСА',
+    specUltimate: 'СВЕРХСПОСОБНОСТЬ',
+    btnOpenHangar: '🚀 ОТКРЫТЬ АНГАР КОРАБЛЕЙ',
+
+    // Bottom Navigation Bar
+    cmdHangar: '🚀 АНГАР',
+    cmdTechLab: '🧬 ТЕХ-ЛАБОРАТОРИЯ',
+    cmdShop: '🛒 КИБЕР-МАГАЗИН',
+    cmdEquipment: '🛡️ ДОК СНАРЯЖЕНИЯ',
+    cmdAchievements: '🏆 ДОСТИЖЕНИЯ',
+    cmdRecords: '📊 РЕКОРДЫ ПИЛОТА',
+    cmdSettings: '⚙️ НАСТРОЙКИ',
+    cmdGuide: '⚡ СИНЕРГИИ И ГАЙД',
+
+    // Modals
+    close: 'ЗАКРЫТЬ',
+    backToMenu: 'ВЕРНУТЬСЯ В МЕНЮ',
+    tapToLaunch: '⚡ НАЖМИТЕ В ЛЮБОМ МЕСТЕ ДЛЯ СТАРТА ⚡',
+    btnFullscreen: '⛶',
+    rotateTitle: 'ПОВЕРНИТЕ УСТРОЙСТВО',
+    rotateDesc: 'Пожалуйста, поверните смартфон или планшет горизонтально.',
+    rotateSub: 'ОПТИМИЗИРОВАНО ДЛЯ ШИРОКОФОРМАТНЫХ БОЕВ',
+    victoryTitle: 'ПОБЕДА • НЕКСУС ОСВОБОЖДЕН',
+    defeatTitle: 'ПОРАЖЕНИЕ • КОРПУС УНИЧТОЖЕН',
     switchModeBtn: '🛠️ РЕЖИМ ПЕСОЧНИЦЫ',
     switchCommercialBtn: '🌐 КОММЕРЧЕСКИЙ РЕЖИМ',
-    resumeCombatSortie: 'ВЕРНУТЬСЯ В БОЙ',
 
-    // HUD
+    // Settings
+    settingsTitle: '⚙️ ТАКТИЧЕСКИЕ НАСТРОЙКИ',
+    settingsSub: 'КОНФИГУРАЦИЯ ГРАФИКИ, ЗВУКА И УПРАВЛЕНИЯ',
+    settingsGraphics: '🖥️ ГРАФИКА И ДИСПЛЕЙ',
+    settingsAudio: '🔊 АУДИО СИНТЕЗАТОР',
+    settingsControls: '🕹️ УПРАВЛЕНИЕ И ПРИЦЕЛ',
+    settingLanguage: 'Язык интерфейса',
+    settingBloom: 'Неоновое свечение (Bloom)',
+    settingScanlines: 'CRT-сканлинии и виньетка',
+    settingDynamicLights: 'Динамическое освещение',
+    settingScreenShake: 'Тряска экрана при взрывах',
+    settingDamageNumbers: 'Числа урона и критов',
+    settingFps: 'Счетчик FPS в реальном времени',
+    settingSoundtrack: 'Боевой саундтрек',
+    settingMasterVol: 'Общая громкость',
+    settingMusicVol: 'Громкость музыки',
+    settingSfxVol: 'Громкость эффектов',
+    settingAutoAim: 'Помощь автоприцеливания',
+    settingCrosshair: 'Стиль прицела мыши',
+    settingMobileScale: 'Масштаб экрана',
+    btnConfigureControls: '🎮 НАСТРОЙКА КЛАВИШ И ГЕЙМПАДА',
+    btnSaveSettings: 'СОХРАНИТЬ',
+    btnResetSettings: 'СБРОС ПО УМОЛЧАНИЮ',
+
+    // Equipment Dock Modal
+    equipmentTitle: '🛡️ ДОК СНАРЯЖЕНИЯ И МАТРИЦА МОДУЛЕЙ',
+    equipmentSub: 'УСТАНАВЛИВАЙТЕ НАЙДЕННЫЕ ТЕХНОЛОГИИ И АРТЕФАКТЫ',
+    equipmentInventory: 'ИНВЕНТАРЬ МОДУЛЕЙ:',
+    slotPrimary: 'СЛОТ I: ОСНОВНОЕ ЯДРО',
+    slotShield: 'СЛОТ II: ГЕНЕРАТОР ЩИТА',
+    slotThruster: 'СЛОТ III: МАРШЕВЫЙ ДВИГАТЕЛЬ',
+    slotTactical: 'СЛОТ IV: ТАКТИЧЕСКИЙ МОДУЛЬ',
+    slotEmpty: 'СЛОТ ПУСТ',
+    emptySlotPrompt: 'Выберите модуль из инвентаря справа для установки',
+    sellValueLabel: 'Стоимость продажи:',
+    btnEquip: 'ЭКИПИРОВАТЬ',
+    btnUnequip: 'СНЯТЬ',
+    btnSell: 'ПРОДАТЬ ЗА',
+
+    // Hangar Modal
+    hangarTitle: '🚀 АНГАР ЗВЕЗДОЛЕТОВ ПИЛОТА',
+    hangarSub: 'ВЫБОР БОЕВОГО КРАФТА И КАСТОМИЗАЦИЯ КОРПУСА',
+    btnSelectShip: 'ВЫБРАТЬ ЗВЕЗДОЛЕТ',
+    shipSelected: 'АКТИВЕН ✓',
+    shipLocked: 'ЗАКРЫТО',
+
+    // Tech Lab Modal
+    techLabTitle: '🧬 КВАНТОВАЯ ТЕХ-ЛАБОРАТОРИЯ',
+    techLabSub: 'ПОСТОЯННЫЕ АПГРЕЙДЫ ХАРАКТЕРИСТИК ЗА ПЛАЗМА-КРЕДИТЫ',
+    techUpgradeBtn: 'ПРОКАЧАТЬ',
+    techMaxed: 'МАКС. УРОВЕНЬ',
+
+    // Shop Modal
+    shopTitle: '🛒 КИБЕРНЕТИЧЕСКИЙ АРСЕНАЛ',
+    shopSubtitle: 'КАСТОМИЗАЦИЯ КОРПУСА И СТИЛЬ • БЕЗ PAY-TO-WIN',
+    tabSkins: '🎨 СКИНЫ КОРПУСА',
+    tabTrails: '⚡ ШЛЕЙФЫ ДВИГАТЕЛЕЙ',
+    tabPass: '🎟️ КИБЕР-ПРОПУСК',
+    tabCredits: '💎 ПЛАЗМА-КРЕДИТЫ',
+    btnBuy: 'КУПИТЬ',
+    btnEquipped: 'ЭКИПИРОВАНО ✓',
+    checkoutSuccess: 'Оплата прошла успешно! Скин добавлен в ваш ангар.',
+    currencyLabel: 'ВАЛЮТА:',
+
+    // Achievements Modal
+    achievementsTitle: '🏆 ДОСТИЖЕНИЯ И МИССИИ ПИЛОТА',
+    achievementsSub: 'ВЫПОЛНЯЙТЕ БОЕВЫЕ ЗАДАЧИ И ЗАБИРАЙТЕ 💎 КРЕДИТЫ',
+    btnClaimAll: 'ЗАБРАТЬ ВСЁ',
+    achInProgress: 'В ПРОЦЕССЕ',
+    achClaim: 'ЗАБРАТЬ НАГРАДУ',
+    achCompleted: 'ВЫПОЛНЕНО ✓',
+
+    // Pilot Records Modal
+    recordsTitle: '📊 БОЕВОЕ ДОСЬЕ ПИЛОТА',
+    recordsSub: 'ТЕЛЕМЕТРИЯ ВЫЛЕТОВ, РЕКОРДЫ И СТАТИСТИКА',
+    statTotalKills: 'Всего уничтожено врагов:',
+    statBossesDefeated: 'Боссов повержено:',
+    statCreditsEarned: 'Заработано кредитов:',
+    statMaxWave: 'Максимальная волна:',
+    statBestScore: 'Лучший личный счет:',
+
+    // Weapon Synergies Guide Modal
+    synergiesTitle: '⚡ КОДЕКС ЭВОЛЮЦИИ И СИНЕРГИЙ ОРУЖИЯ',
+    synergiesSub: 'ОРУЖИЕ (УР 5) + ПАССИВНЫЙ МОДУЛЬ = ЛЕГЕНДАРНАЯ ЭВОЛЮЦИЯ',
+    synergiesDesc: 'Для синтеза ЛЕГЕНДАРНОЙ ЭВОЛЮЦИИ прокачайте оружие до 5 уровня и возьмите соответствующий пассивный модуль хотя бы 1 уровня:',
+    controlsTitle: 'ТАКТИЧЕСКОЕ УПРАВЛЕНИЕ ПОЛЕТОМ',
+    controlsBody: 'WASD / Стрелки: Движение корабля<br>Мышь: Прицеливание (или включите автоприцел)<br>ПРОБЕЛ / ПКМ: Фазовый рывок (Dash с неуязвимостью)<br>Кнопка [E] / [F]: Режим OVERDRIVE<br>ESC / P: Тактическая пауза<br>Геймпад: Полная поддержка любого контроллера Xbox / PlayStation!',
+
+    // HUD & In-Game
     hullIntegrity: 'ПРОЧНОСТЬ КОРПУСА',
     overdrive: 'ПЕРЕГРУЗКА',
     overdriveReady: 'НАЖМИТЕ [E]',
@@ -35,60 +154,159 @@ const I18N_LOCALES = {
     kills: 'УНИЧТОЖЕНО',
     time: 'ВРЕМЯ',
     wave: 'ВОЛНА',
-
-    // Shop
-    shopTitle: 'КИБЕРНЕТИЧЕСКИЙ АРСЕНАЛ',
-    shopSubtitle: 'КАСТОМИЗАЦИЯ КОРПУСА И СТИЛЬ • БЕЗ PAY-TO-WIN',
-    tabSkins: '🎨 СКИНЫ КОРПУСА',
-    tabTrails: '⚡ ШЛЕЙФЫ ДВИГАТЕЛЕЙ',
-    tabPass: '🎟️ КИБЕР-ПРОПУСК',
-    tabCredits: '💎 ПЛАЗМА-КРЕДИТЫ',
-    btnBuy: 'КУПИТЬ',
-    btnEquip: 'ЭКИПИРОВАТЬ',
-    btnEquipped: 'ЭКИПИРОВАНО ✓',
-    checkoutSuccess: 'Оплата прошла успешно! Скин добавлен в ваш ангар.',
-    currencyLabel: 'ВАЛЮТА:',
-
-    // Sandbox Toolbar
-    devTitle: '🛠️ ПАНЕЛЬ СОЗДАТЕЛЯ',
-    godMode: '🛡️ РЕЖИМ БОГА (БЕССМЕРТИЕ)',
-    instantOverdrive: '⚡ ЗАПОЛНИТЬ УЛЬТУ',
-    spawnBoss: '👾 ВЫЗВАТЬ БОССА:',
-    evolveWeapons: '🔮 ЭВОЛЮЦИЯ ВСЕГО ОРУЖИЯ',
-    clearEnemies: '💥 ЯДЕРНЫЙ ВЗРЫВ (CLEAR)',
-    addCredits: '💎 +50 000 КРЕДИТОВ',
-    jumpWave: '⏩ СЛЕДУЮЩАЯ ВОЛНА',
-
-    // Modals & Splash
-    close: 'ЗАКРЫТЬ',
-    backToMenu: 'ВЕРНУТЬСЯ В МЕНЮ',
-    tapToLaunch: '⚡ НАЖМИТЕ ДЛЯ СТАРТА ⚡',
-    btnFullscreen: '⛶',
-    rotateTitle: 'ПОВЕРНИТЕ УСТРОЙСТВО',
-    rotateDesc: 'Пожалуйста, поверните смартфон или планшет горизонтально.',
-    victoryTitle: 'ПОБЕДА • НЕКСУС ОСВОБОЖДЕН',
-    defeatTitle: 'ПОРАЖЕНИЕ • КОРПУС УНИЧТОЖЕН'
+    levelUpTitle: 'КВАНТОВАЯ МАТРИЦА УЛУЧШЕНИЙ',
+    levelUpSub: 'ВЫБЕРИТЕ ТАКТИЧЕСКОЕ УЛУЧШЕНИЕ КОРПУСА',
+    pauseTitle: 'ТАКТИЧЕСКАЯ ПАУЗА',
+    btnResume: 'ПРОДОЛЖИТЬ ВЫЛЕТ',
+    btnAbort: 'ПРЕРВАТЬ ВЫЛЕТ',
+    gameOverStats: 'ТЕЛЕМЕТРИЯ БОЕВОГО ВЫЛЕТА',
+    btnRetry: 'ПОВТОРИТЬ ВЫЛЕТ',
+    btnHangar: 'ВЕРНУТЬСЯ В АНГАР',
+    personalBest: 'ЛИЧНЫЙ РЕКОРД',
+    newPersonalRecord: 'НОВЫЙ ЛИЧНЫЙ РЕКОРД!'
   },
 
   en: {
+    // Mode badges
     modeCommercial: '🌐 COMMERCIAL EDITION',
     modeSandbox: '🛠️ CREATOR TEST LAB',
     modeSandboxNotice: 'ALL UNLOCKED • NPC & BOSS TESTING',
     modeCommercialNotice: 'OFFICIAL EDITION • CLOUD SAVES',
 
+    // Bridge Deck & Brand
     gameTitle: 'NEON OVERDRIVE',
     gameSubtitle: 'CYBER SURVIVOR 2088',
-    selectStarfighter: 'SELECT STARFIGHTER',
-    quickLaunch: 'QUICK LAUNCH',
-    leaderboard: '🏆 LEADERBOARD',
-    settings: '⚙️ SETTINGS',
-    synergiesGuide: 'SYNERGIES & GUIDE',
-    pilotAccount: '👤 PILOT ACCOUNT',
-    cyberShop: '🛒 CYBER STORE',
+    headerSectorOps: 'GALAXY SECTOR OPERATIONS',
+    targetSectorLabel: 'TARGET SECTOR:',
+    previewTitle: 'SECTOR DIRECTIVES & OBJECTIVES',
+    directiveDrones: '🎯 Hostile Drones Interception (60)',
+    directiveCrystals: '💎 Harvest Plasma Energy Crystals (250)',
+    directiveBoss: '⚠️ Neutralize Sector Colossal Boss',
+    btnQuickLaunchMain: 'ENGAGE SORTIE',
+    btnQuickLaunchSub: 'COMMENCE HYPERSPACE COMBAT',
+    resumeCombatSortie: 'RESUME SORTIE',
+    resumeSortieSub: 'CONTINUE ACTIVE COMBAT',
+    headerActiveChassis: 'ACTIVE COMBAT CHASSIS',
+    specSpeed: 'SPEED',
+    specHp: 'HULL HP',
+    specCrit: 'CRIT',
+    specDash: 'DASH',
+    specPerk: 'CHASSIS PERK',
+    specUltimate: 'ULTIMATE SYSTEM',
+    btnOpenHangar: '🚀 OPEN SHIP HANGAR',
+
+    // Bottom Navigation Bar
+    cmdHangar: '🚀 HANGAR',
+    cmdTechLab: '🧬 TECH LAB',
+    cmdShop: '🛒 CYBER STORE',
+    cmdEquipment: '🛡️ EQUIPMENT DOCK',
+    cmdAchievements: '🏆 ACHIEVEMENTS',
+    cmdRecords: '📊 PILOT RECORDS',
+    cmdSettings: '⚙️ SETTINGS',
+    cmdGuide: '⚡ SYNERGIES GUIDE',
+
+    // Modals
+    close: 'CLOSE',
+    backToMenu: 'BACK TO MENU',
+    tapToLaunch: '⚡ PRESS ANYWHERE TO LAUNCH ⚡',
+    btnFullscreen: '⛶',
+    rotateTitle: 'ROTATE YOUR DEVICE',
+    rotateDesc: 'Please rotate your smartphone or tablet to landscape orientation.',
+    rotateSub: 'OPTIMIZED FOR WIDESCREEN COMBAT FLIGHT',
+    victoryTitle: 'VICTORY • NEXUS LIBERATED',
+    defeatTitle: 'DEFEAT • SYSTEM OVERRIDE',
     switchModeBtn: '🛠️ SWITCH TO CREATOR SANDBOX',
     switchCommercialBtn: '🌐 SWITCH TO COMMERCIAL MODE',
-    resumeCombatSortie: 'RESUME SORTIE',
 
+    // Settings
+    settingsTitle: '⚙️ TACTICAL SYSTEM SETTINGS',
+    settingsSub: 'DISPLAY, AUDIO & CONTROLLER CONFIGURATION',
+    settingsGraphics: '🖥️ GRAPHICS & DISPLAY',
+    settingsAudio: '🔊 AUDIO SYNTHESIZER',
+    settingsControls: '🕹️ CONTROLS & AIM',
+    settingLanguage: 'Interface Language',
+    settingBloom: 'Neon Bloom Glow',
+    settingScanlines: 'CRT Scanlines & Vignette',
+    settingDynamicLights: 'Dynamic Lighting Illumination',
+    settingScreenShake: 'Screen Shake Trauma',
+    settingDamageNumbers: 'Floating Damage Numbers',
+    settingFps: 'Real-Time FPS Counter',
+    settingSoundtrack: 'Combat Soundtrack',
+    settingMasterVol: 'Master Volume',
+    settingMusicVol: 'Music Volume',
+    settingSfxVol: 'SFX Volume',
+    settingAutoAim: 'Auto-Aiming Assist',
+    settingCrosshair: 'Mouse Crosshair Style',
+    settingMobileScale: 'Mobile Viewport Scale',
+    btnConfigureControls: '🎮 CONFIGURE KEYBOARD & GAMEPAD',
+    btnSaveSettings: 'SAVE CONFIG',
+    btnResetSettings: 'RESET TO DEFAULTS',
+
+    // Equipment Dock Modal
+    equipmentTitle: '🛡️ EQUIPMENT DOCK & LOADOUT MATRIX',
+    equipmentSub: 'INSTALL RECOVERED ALIEN & CYBER TECH',
+    equipmentInventory: 'MODULE INVENTORY:',
+    slotPrimary: 'SLOT I: PRIMARY CORE',
+    slotShield: 'SLOT II: SHIELD GENERATOR',
+    slotThruster: 'SLOT III: ENGINE THRUSTER',
+    slotTactical: 'SLOT IV: TACTICAL SUBSYSTEM',
+    slotEmpty: 'SLOT EMPTY',
+    emptySlotPrompt: 'Select a module from the inventory to equip',
+    sellValueLabel: 'Sell Value:',
+    btnEquip: 'EQUIP',
+    btnUnequip: 'UNEQUIP',
+    btnSell: 'SELL FOR',
+
+    // Hangar Modal
+    hangarTitle: '🚀 PILOT STARFIGHTER HANGAR',
+    hangarSub: 'SELECT COMBAT VESSEL & CUSTOMIZE SKINS',
+    btnSelectShip: 'SELECT STARFIGHTER',
+    shipSelected: 'EQUIPPED ✓',
+    shipLocked: 'LOCKED',
+
+    // Tech Lab Modal
+    techLabTitle: '🧬 QUANTUM TECH LAB',
+    techLabSub: 'PERMANENT CHASSIS UPGRADES USING PLASMA CREDITS',
+    techUpgradeBtn: 'UPGRADE',
+    techMaxed: 'MAX RANK',
+
+    // Shop Modal
+    shopTitle: '🛒 CYBER ARSENAL & AESTHETICS',
+    shopSubtitle: 'COSMETICS, SKINS & CUSTOMIZATION • ZERO PAY-TO-WIN',
+    tabSkins: '🎨 SHIP SKINS',
+    tabTrails: '⚡ ENGINE TRAILS',
+    tabPass: '🎟️ CYBER PASS',
+    tabCredits: '💎 PLASMA PACKS',
+    btnBuy: 'PURCHASE',
+    btnEquipped: 'EQUIPPED ✓',
+    checkoutSuccess: 'Payment authorized! Skin delivered to your hangar.',
+    currencyLabel: 'CURRENCY:',
+
+    // Achievements Modal
+    achievementsTitle: '🏆 PILOT ACHIEVEMENTS & MISSIONS',
+    achievementsSub: 'COMPLETE COMBAT DIRECTIVES & HARVEST 💎 CREDITS',
+    btnClaimAll: 'CLAIM ALL',
+    achInProgress: 'IN PROGRESS',
+    achClaim: 'CLAIM REWARD',
+    achCompleted: 'COMPLETED ✓',
+
+    // Pilot Records Modal
+    recordsTitle: '📊 PILOT COMBAT DOSSIER',
+    recordsSub: 'FLIGHT TELEMETRY, RECORDS & CAREER STATS',
+    statTotalKills: 'Total Hostiles Neutralized:',
+    statBossesDefeated: 'Colossal Bosses Vanquished:',
+    statCreditsEarned: 'Total Plasma Credits Earned:',
+    statMaxWave: 'Highest Combat Wave Reached:',
+    statBestScore: 'Personal Best High Score:',
+
+    // Weapon Synergies Guide Modal
+    synergiesTitle: '⚡ WEAPON SYNERGIES & EVOLUTION CODEX',
+    synergiesSub: 'MAX WEAPON (LV 5) + PASSIVE MODULE = LEGENDARY EVOLUTION',
+    synergiesDesc: 'To synthesize a LEGENDARY EVOLUTION, upgrade a weapon to Level 5 and equip its corresponding Passive Module (Lv 1+):',
+    controlsTitle: 'TACTICAL FLIGHT CONTROLS',
+    controlsBody: 'WASD / Arrow Keys: Ship Propulsion<br>Mouse: Aim targeting (or enable Auto-Aim)<br>SPACE / Right Mouse Button: Phase Dash (Invulnerable Dodge)<br>[E] / [F] Key: Engage OVERDRIVE Protocol<br>ESC / P: Tactical Pause<br>Gamepad: Full native support for Xbox & PlayStation wireless controllers!',
+
+    // HUD & In-Game
     hullIntegrity: 'HULL INTEGRITY',
     overdrive: 'OVERDRIVE',
     overdriveReady: 'PRESS [E]',
@@ -97,36 +315,16 @@ const I18N_LOCALES = {
     kills: 'KILLS',
     time: 'TIME',
     wave: 'WAVE',
-
-    shopTitle: 'CYBER ARSENAL & AESTHETICS',
-    shopSubtitle: 'COSMETICS, SKINS & CUSTOMIZATION • ZERO PAY-TO-WIN',
-    tabSkins: '🎨 SHIP SKINS',
-    tabTrails: '⚡ ENGINE TRAILS',
-    tabPass: '🎟️ CYBER PASS',
-    tabCredits: '💎 PLASMA PACKS',
-    btnBuy: 'PURCHASE',
-    btnEquip: 'EQUIP',
-    btnEquipped: 'EQUIPPED ✓',
-    checkoutSuccess: 'Payment authorized! Skin delivered to your hangar.',
-    currencyLabel: 'CURRENCY:',
-
-    devTitle: '🛠️ CREATOR TEST LAB',
-    godMode: '🛡️ GOD MODE (INVULNERABLE)',
-    instantOverdrive: '⚡ FILL OVERDRIVE',
-    spawnBoss: '👾 ENGAGE BOSS:',
-    evolveWeapons: '🔮 MAX WEAPON EVOLUTIONS',
-    clearEnemies: '💥 NUKE SCREEN',
-    addCredits: '💎 +50,000 CREDITS',
-    jumpWave: '⏩ ADVANCE WAVE',
-
-    close: 'CLOSE',
-    backToMenu: 'BACK TO MENU',
-    tapToLaunch: '⚡ PRESS ANYWHERE TO LAUNCH ⚡',
-    btnFullscreen: '⛶',
-    rotateTitle: 'ROTATE YOUR DEVICE',
-    rotateDesc: 'Please rotate your device to landscape orientation.',
-    victoryTitle: 'VICTORY • NEXUS LIBERATED',
-    defeatTitle: 'DEFEAT • SYSTEM OVERRIDE'
+    levelUpTitle: 'QUANTUM UPGRADE MATRIX',
+    levelUpSub: 'CHOOSE A TACTICAL ENHANCEMENT',
+    pauseTitle: 'TACTICAL PAUSE',
+    btnResume: 'RESUME SORTIE',
+    btnAbort: 'ABORT SORTIE',
+    gameOverStats: 'SORTIE PERFORMANCE TELEMETRY',
+    btnRetry: 'DEPLOY AGAIN',
+    btnHangar: 'RETURN TO HANGAR',
+    personalBest: 'PERSONAL BEST',
+    newPersonalRecord: 'NEW PERSONAL RECORD!'
   },
 
   es: {
@@ -134,19 +332,45 @@ const I18N_LOCALES = {
     modeSandbox: '🛠️ MODO CREADOR (SANDBOX)',
     modeSandboxNotice: 'TODO DESBLOQUEADO • MODO PRUEBA',
     modeCommercialNotice: 'EDICIÓN OFICIAL • GUARDADO EN NUBE',
-
     gameTitle: 'NEON OVERDRIVE',
     gameSubtitle: 'CYBER SURVIVOR 2088',
-    selectStarfighter: 'SELECCIONAR NAVE',
-    quickLaunch: 'DESPEGUE RÁPIDO',
-    leaderboard: '🏆 CLASIFICACIÓN',
-    settings: '⚙️ AJUSTES',
-    synergiesGuide: 'SINERGIAS Y GUÍA',
-    pilotAccount: '👤 CUENTA DE PILOTO',
-    cyberShop: '🛒 TIENDA CIBER',
-    switchModeBtn: '🛠️ CAMBIAR A MODO CREADOR (SANDBOX)',
+    headerSectorOps: 'OPERACIONES DE SECTOR',
+    targetSectorLabel: 'SECTOR OBJETIVO:',
+    previewTitle: 'DIRECTIVAS DE SECTOR',
+    directiveDrones: '🎯 Drones hostiles (60)',
+    directiveCrystals: '💎 Cristales de plasma (250)',
+    directiveBoss: '⚠️ Neutralizar jefe colosal',
+    btnQuickLaunchMain: 'DESPEGAR',
+    btnQuickLaunchSub: 'INICIAR COMBATE HIPERESPACIAL',
+    resumeCombatSortie: 'VOLVER AL COMBATE',
+    resumeSortieSub: 'CONTINUAR MISIÓN ACTIVA',
+    headerActiveChassis: 'CHASIS DE COMBATE ACTIVO',
+    specSpeed: 'VELOCIDAD',
+    specHp: 'CASCO HP',
+    specCrit: 'CRÍTICO',
+    specDash: 'IMPULSO',
+    specPerk: 'MEJORA DE CHASIS',
+    specUltimate: 'SISTEMA DEFINITIVO',
+    btnOpenHangar: '🚀 ABRIR HANGAR',
+    cmdHangar: '🚀 HANGAR',
+    cmdTechLab: '🧬 LAB TECH',
+    cmdShop: '🛒 TIENDA',
+    cmdEquipment: '🛡️ EQUIPO',
+    cmdAchievements: '🏆 LOGROS',
+    cmdRecords: '📊 RÉCORDS',
+    cmdSettings: '⚙️ AJUSTES',
+    cmdGuide: '⚡ GUÍA',
+    close: 'CERRAR',
+    backToMenu: 'VOLVER AL MENÚ',
+    tapToLaunch: '⚡ PULSA PARA INICIAR ⚡',
+    btnFullscreen: '⛶',
+    rotateTitle: 'GIRA TU DISPOSITIVO',
+    rotateDesc: 'Por favor, gira tu dispositivo horizontalmente.',
+    rotateSub: 'OPTIMIZADO PARA PANTALLA PANORÁMICA',
+    victoryTitle: 'VICTORIA • NEXO LIBERADO',
+    defeatTitle: 'DERROTA • ANULACIÓN DEL SISTEMA',
+    switchModeBtn: '🛠️ CAMBIAR A MODO CREADOR',
     switchCommercialBtn: '🌐 CAMBIAR A EDICIÓN COMERCIAL',
-
     hullIntegrity: 'INTEGRIDAD DEL CASCO',
     overdrive: 'SOBRECARGA',
     overdriveReady: 'PULSA [E]',
@@ -155,36 +379,17 @@ const I18N_LOCALES = {
     kills: 'BAJAS',
     time: 'TIEMPO',
     wave: 'OLEADA',
-
-    shopTitle: 'ARSENAL CIBERNÉTICO Y ESTILO',
+    shopTitle: 'ARSENAL CIBERNÉTICO',
     shopSubtitle: 'COSMÉTICOS, SKINS Y ESTILO • CERO PAY-TO-WIN',
-    tabSkins: '🎨 SKINS DE NAVE',
-    tabTrails: '⚡ ESTELAS DE PROPULSIÓN',
+    tabSkins: '🎨 SKINS',
+    tabTrails: '⚡ ESTELAS',
     tabPass: '🎟️ PASE CIBER',
     tabCredits: '💎 PACKS DE CRÉDITOS',
     btnBuy: 'COMPRAR',
     btnEquip: 'EQUIPAR',
     btnEquipped: 'EQUIPADO ✓',
-    checkoutSuccess: '¡Pago completado con éxito! Skin lista en el hangar.',
-    currencyLabel: 'MONEDA:',
-
-    devTitle: '🛠️ PANEL DE CREADOR',
-    godMode: '🛡️ MODO DIOS (INVULNERABLE)',
-    instantOverdrive: '⚡ LLENAR OVERDRIVE',
-    spawnBoss: '👾 INVOCAR JEFE:',
-    evolveWeapons: '🔮 EVOLUCIONAR ARMAS',
-    clearEnemies: '💥 DETONACIÓN NUCLEAR',
-    addCredits: '💎 +50.000 CRÉDITOS',
-    jumpWave: '⏩ SIGUIENTE OLEADA',
-
-    close: 'CERRAR',
-    backToMenu: 'VOLVER AL MENÚ',
-    tapToLaunch: '⚡ PULSA PARA INICIAR ⚡',
-    btnFullscreen: '⛶',
-    rotateTitle: 'GIRA TU DISPOSITIVO',
-    rotateDesc: 'Por favor, gira tu dispositivo horizontalmente.',
-    victoryTitle: 'VICTORIA • NEXO LIBERADO',
-    defeatTitle: 'DERROTA • ANULACIÓN DEL SISTEMA'
+    checkoutSuccess: '¡Pago completado con éxito!',
+    currencyLabel: 'MONEDA:'
   },
 
   zh: {
@@ -192,19 +397,45 @@ const I18N_LOCALES = {
     modeSandbox: '🛠️ 创作者测试模式 (沙盒)',
     modeSandboxNotice: '全舰体全皮肤解锁 • 专属测试',
     modeCommercialNotice: '官方网络版 • 云存档',
-
     gameTitle: '霓虹超载 (NEON OVERDRIVE)',
     gameSubtitle: '赛博幸存者 2088',
-    selectStarfighter: '选择星际战机',
-    quickLaunch: '快速出击',
-    leaderboard: '🏆 排行榜',
-    settings: '⚙️ 战术设置',
-    synergiesGuide: '武器共鸣指南',
-    pilotAccount: '👤 飞行员档案',
-    cyberShop: '🛒 赛博军火商店',
+    headerSectorOps: '星系战区作战任务',
+    targetSectorLabel: '目标星区:',
+    previewTitle: '战区目标与行动指令',
+    directiveDrones: '🎯 拦截敌方无人机群 (60)',
+    directiveCrystals: '💎 采集等离子能量水晶 (250)',
+    directiveBoss: '⚠️ 击溃星区泰坦首领',
+    btnQuickLaunchMain: '出击迎敌',
+    btnQuickLaunchSub: '启动超空间跃迁战斗',
+    resumeCombatSortie: '重返战局',
+    resumeSortieSub: '继续正在进行的战斗',
+    headerActiveChassis: '当前作战舰体',
+    specSpeed: '飞行航速',
+    specHp: '装甲值',
+    specCrit: '暴击率',
+    specDash: '战术冲刺',
+    specPerk: '舰体特性',
+    specUltimate: '终极超载技能',
+    btnOpenHangar: '🚀 打开战机机库',
+    cmdHangar: '🚀 机库',
+    cmdTechLab: '🧬 科技实验室',
+    cmdShop: '🛒 赛博军火库',
+    cmdEquipment: '🛡️ 装备坞',
+    cmdAchievements: '🏆 作战成就',
+    cmdRecords: '📊 飞行员档案',
+    cmdSettings: '⚙️ 战术设置',
+    cmdGuide: '⚡ 武器共鸣',
+    close: '关闭',
+    backToMenu: '返回机库',
+    tapToLaunch: '⚡ 点击任意区域启动 ⚡',
+    btnFullscreen: '⛶',
+    rotateTitle: '请旋转您的设备',
+    rotateDesc: '请将您的设备旋转至横向模式。',
+    rotateSub: '专为宽屏空战优化',
+    victoryTitle: '胜利 • 核心解放',
+    defeatTitle: '战败 • 系统过载',
     switchModeBtn: '🛠️ 切换至创作者沙盒模式',
     switchCommercialBtn: '🌐 切换至商业正式版',
-
     hullIntegrity: '装甲完整度',
     overdrive: '超频矩阵',
     overdriveReady: '按 [E] 释放',
@@ -213,7 +444,6 @@ const I18N_LOCALES = {
     kills: '击毁数',
     time: '作战时间',
     wave: '攻势波次',
-
     shopTitle: '赛博军械库与涂装定制',
     shopSubtitle: '外观皮肤与个性定制 • 纯粹竞技',
     tabSkins: '🎨 战机涂装',
@@ -224,25 +454,7 @@ const I18N_LOCALES = {
     btnEquip: '装配',
     btnEquipped: '已装配 ✓',
     checkoutSuccess: '交易已完成！涂装已送达您的机库。',
-    currencyLabel: '支付货币:',
-
-    devTitle: '🛠️ 创作者控制台',
-    godMode: '🛡️ 无敌模式 (God Mode)',
-    instantOverdrive: '⚡ 充能超频大招',
-    spawnBoss: '👾 召唤首领战舰:',
-    evolveWeapons: '🔮 全部武器传奇进化',
-    clearEnemies: '💥 清屏脉冲 (Nuke)',
-    addCredits: '💎 +50,000 等离子晶体',
-    jumpWave: '⏩ 跳至下一波次',
-
-    close: '关闭',
-    backToMenu: '返回机库',
-    tapToLaunch: '⚡ 点击任意区域启动 ⚡',
-    btnFullscreen: '⛶',
-    rotateTitle: '请旋转您的设备',
-    rotateDesc: '请将您的设备旋转至横向模式。',
-    victoryTitle: '胜利 • 核心解放',
-    defeatTitle: '战败 • 系统过载'
+    currencyLabel: '支付货币:'
   }
 };
 
@@ -253,25 +465,87 @@ const I18N_CURRENCIES = {
   STARS: { code: 'STARS', symbol: '⭐', rate: 50.0, format: (val) => `${Math.round(val * 50.0)} ⭐` }
 };
 
+// Sector Display Names for Dropdowns & HUD
+const SECTOR_TRANSLATIONS = {
+  sector_nexus: {
+    en: '🏙️ Sector I: Neon Nexus (Cyber Core)',
+    ru: '🏙️ Сектор I: Неоновый Нексус (Кибер-Ядро)',
+    badgeEn: 'SECTOR I', badgeRu: 'СЕКТОР I'
+  },
+  sector_bio_void: {
+    en: '🟢 Sector II: Bio-Void (Emerald Galaxy)',
+    ru: '🟢 Сектор II: Био-Бездна (Изумрудная Галактика)',
+    badgeEn: 'SECTOR II', badgeRu: 'СЕКТОР II'
+  },
+  sector_singularity: {
+    en: '🕳️ Sector III: Event Horizon (Singularity)',
+    ru: '🕳️ Сектор III: Горизонт Событий (Сингулярность)',
+    badgeEn: 'SECTOR III', badgeRu: 'СЕКТОР III'
+  },
+  sector_solar_flare: {
+    en: '☀️ Sector IV: Solar Tempest (Plasma Storm)',
+    ru: '☀️ Сектор IV: Солнечный Шторм (Плазменная Буря)',
+    badgeEn: 'SECTOR IV', badgeRu: 'СЕКТОР IV'
+  },
+  sector_absolute_zero: {
+    en: '❄️ Sector V: Absolute Zero (Cryo Stasis)',
+    ru: '❄️ Сектор V: Абсолютный Ноль (Крио-Стазис)',
+    badgeEn: 'SECTOR V', badgeRu: 'СЕКТОР V'
+  },
+  sector_solar_forge: {
+    en: '🔥 Sector VI: Solar Forge (Supernova Reactor)',
+    ru: '🔥 Сектор VI: Кузница Сверхновой (Звездный Реактор)',
+    badgeEn: 'SECTOR VI', badgeRu: 'СЕКТОР VI'
+  },
+  sector_oblivion_rift: {
+    en: '🌌 Sector VII: Oblivion Rift (Void Extinction)',
+    ru: '🌌 Сектор VII: Разлом Забвения (Теневая Бездна)',
+    badgeEn: 'SECTOR VII', badgeRu: 'СЕКТОР VII'
+  },
+  sector_omega_core: {
+    en: '👑 Sector VIII: Omega Core (Emerald Singularity)',
+    ru: '👑 Сектор VIII: Ядро Омега (Кибер-Сингулярность)',
+    badgeEn: 'SECTOR VIII', badgeRu: 'СЕКТОР VIII'
+  },
+  sector_hyper_rift: {
+    en: '🐉 Sector IX: Hyper-Rift (Cosmic Ouroboros)',
+    ru: '🐉 Сектор IX: Гиперразлом (Космический Уроборос)',
+    badgeEn: 'SECTOR IX', badgeRu: 'СЕКТОР IX'
+  },
+  sector_god_engine: {
+    en: '⚡ Sector X: God-Engine (Chronos Deus Prime)',
+    ru: '⚡ Сектор X: Бог-Двигатель (Хронос Деус Прайм)',
+    badgeEn: 'SECTOR X', badgeRu: 'СЕКТОР X'
+  }
+};
+
 class I18nManager {
   constructor() {
-    this.currentLocale = localStorage.getItem('neon_lang') || this.detectLocale();
+    this.currentLocale = this.detectLocale();
     this.currentCurrency = localStorage.getItem('neon_curr') || this.detectCurrency();
   }
 
   detectLocale() {
+    const saved = localStorage.getItem('neon_lang');
+    if (saved && I18N_LOCALES[saved]) return saved;
+    const browserLang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+    if (browserLang.startsWith('ru')) return 'ru';
+    if (browserLang.startsWith('es')) return 'es';
+    if (browserLang.startsWith('zh')) return 'zh';
     return 'en';
   }
 
   detectCurrency() {
-    return 'USD';
+    return this.currentLocale === 'ru' ? 'RUB' : 'USD';
   }
 
   setLocale(locale) {
-    if (!I18N_LOCALES[locale]) return;
+    if (!I18N_LOCALES[locale]) locale = 'en';
     this.currentLocale = locale;
     localStorage.setItem('neon_lang', locale);
+    document.documentElement.lang = locale;
     this.updateDOM();
+    window.dispatchEvent(new CustomEvent('neon:languageChanged', { detail: { locale } }));
   }
 
   setCurrency(curr) {
@@ -292,30 +566,85 @@ class I18nManager {
   }
 
   updateDOM() {
-    // Update elements with data-i18n attribute
+    const isRu = this.currentLocale === 'ru';
+
+    // 1. Update elements with data-i18n attribute
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
-      if (key) {
+      if (key && (I18N_LOCALES[this.currentLocale] && I18N_LOCALES[this.currentLocale][key])) {
         el.textContent = this.t(key);
+      } else if (key && I18N_LOCALES.en[key]) {
+        el.textContent = I18N_LOCALES.en[key];
       }
     });
 
-    // Update dynamic shop UI if present
-    if (window.shopManager) {
+    // 2. Synchronize dropdowns (#langSelector and #optLanguage)
+    const langSelector = document.getElementById('langSelector');
+    if (langSelector && langSelector.value !== this.currentLocale) {
+      langSelector.value = this.currentLocale;
+    }
+    const optLanguage = document.getElementById('optLanguage');
+    if (optLanguage && optLanguage.value !== this.currentLocale) {
+      optLanguage.value = this.currentLocale;
+    }
+
+    // 3. Update Sector Select Dropdown options & active sector badge
+    const sectorSel = document.getElementById('sectorSelector');
+    if (sectorSel) {
+      for (const opt of sectorSel.options) {
+        const trans = SECTOR_TRANSLATIONS[opt.value];
+        if (trans) {
+          opt.textContent = isRu ? trans.ru : trans.en;
+        }
+      }
+      const activeBadge = document.getElementById('activeSectorBadge');
+      if (activeBadge && sectorSel.value && SECTOR_TRANSLATIONS[sectorSel.value]) {
+        activeBadge.textContent = isRu ? SECTOR_TRANSLATIONS[sectorSel.value].badgeRu : SECTOR_TRANSLATIONS[sectorSel.value].badgeEn;
+      }
+    }
+
+    // 4. Re-render dynamic managers
+    if (window.updateBridgeActiveShipDisplay) {
+      window.updateBridgeActiveShipDisplay();
+    }
+
+    if (window.shopManager && typeof window.shopManager.renderShopUI === 'function') {
       window.shopManager.renderShopUI();
     }
 
-    // Refresh achievements modal if open
-    if (window.achievementsManager) {
+    if (window.achievementsManager && typeof window.achievementsManager.renderUI === 'function') {
       window.achievementsManager.renderUI();
       window.achievementsManager.updateNotificationBadge();
     }
 
-    // Refresh bot assistant step if dialog is open
-    if (window.botAssistant && document.getElementById('ariaDialogBox') && !document.getElementById('ariaDialogBox').classList.contains('hidden')) {
-      window.botAssistant.showStep(window.botAssistant.currentStep);
+    if (window.equipmentDock && typeof window.equipmentDock.renderDock === 'function') {
+      window.equipmentDock.renderDock();
+    }
+
+    if (window.techLab && typeof window.techLab.renderLab === 'function') {
+      window.techLab.renderLab('techLabTree');
+    }
+
+    if (window.controlsManager && typeof window.controlsManager.renderBindingsList === 'function') {
+      window.controlsManager.renderBindingsList();
+      window.controlsManager.updateControllerGuide();
+    }
+
+    if (window.botAssistant && typeof window.botAssistant.updateLanguage === 'function') {
+      window.botAssistant.updateLanguage();
+    }
+
+    if (window.tutorialManager && typeof window.tutorialManager.updateLanguage === 'function') {
+      window.tutorialManager.updateLanguage();
     }
   }
 }
 
 window.i18n = new I18nManager();
+window.SECTOR_TRANSLATIONS = SECTOR_TRANSLATIONS;
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.i18n) {
+    window.i18n.updateDOM();
+  }
+});

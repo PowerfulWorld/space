@@ -1,20 +1,20 @@
 // ============================================================================
 // NEON OVERDRIVE // SHIP EQUIPMENT MODULES, BOSS LOOT SYSTEM & 3-SLOT LOADOUT
-// Slots: ARMOR (Броня), REACTOR (Реактор), WEAPON (Орудие)
+// Slots: ARMOR, REACTOR, WEAPON
 // Sellable for Diamonds (💎) to unlock new starfighters and cosmetic skins
 // ============================================================================
 
 const EQUIPMENT_RARITIES = {
-  uncommon: { id: 'uncommon', name: 'Необычный', nameEn: 'Uncommon', color: '#00ff88', glow: 'rgba(0, 255, 136, 0.45)', bgGrad: 'linear-gradient(135deg, rgba(0, 255, 136, 0.12), rgba(0, 30, 15, 0.8))' },
-  rare:     { id: 'rare',     name: 'Редкий',     nameEn: 'Rare',     color: '#00e5ff', glow: 'rgba(0, 229, 255, 0.55)', bgGrad: 'linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(0, 20, 40, 0.8))' },
-  epic:     { id: 'epic',     name: 'Эпический',  nameEn: 'Epic',     color: '#bd00ff', glow: 'rgba(189, 0, 255, 0.60)', bgGrad: 'linear-gradient(135deg, rgba(189, 0, 255, 0.16), rgba(30, 0, 45, 0.8))' },
-  legendary:{ id: 'legendary',name: 'Легендарный',nameEn: 'Legendary',color: '#ffaa00', glow: 'rgba(255, 170, 0, 0.70)', bgGrad: 'linear-gradient(135deg, rgba(255, 170, 0, 0.20), rgba(45, 20, 0, 0.85))' },
-  mythic:   { id: 'mythic',   name: 'Мифический', nameEn: 'Mythic',   color: '#ff0055', glow: 'rgba(255, 0, 85, 0.85)',   bgGrad: 'linear-gradient(135deg, rgba(255, 0, 85, 0.25), rgba(50, 0, 20, 0.9))' }
+  uncommon: { id: 'uncommon', name: 'Uncommon', nameEn: 'Uncommon', nameRu: 'Необычный', color: '#00ff88', glow: 'rgba(0, 255, 136, 0.45)', bgGrad: 'linear-gradient(135deg, rgba(0, 255, 136, 0.12), rgba(0, 30, 15, 0.8))' },
+  rare:     { id: 'rare',     name: 'Rare',     nameEn: 'Rare',     nameRu: 'Редкий',     color: '#00e5ff', glow: 'rgba(0, 229, 255, 0.55)', bgGrad: 'linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(0, 20, 40, 0.8))' },
+  epic:     { id: 'epic',     name: 'Epic',     nameEn: 'Epic',     nameRu: 'Эпический',     color: '#bd00ff', glow: 'rgba(189, 0, 255, 0.60)', bgGrad: 'linear-gradient(135deg, rgba(189, 0, 255, 0.16), rgba(30, 0, 45, 0.8))' },
+  legendary:{ id: 'legendary',name: 'Legendary',nameEn: 'Legendary',nameRu: 'Легендарный',color: '#ffaa00', glow: 'rgba(255, 170, 0, 0.70)', bgGrad: 'linear-gradient(135deg, rgba(255, 170, 0, 0.20), rgba(45, 20, 0, 0.85))' },
+  mythic:   { id: 'mythic',   name: 'Mythic',   nameEn: 'Mythic',   nameRu: 'Мифический',   color: '#ff0055', glow: 'rgba(255, 0, 85, 0.85)',   bgGrad: 'linear-gradient(135deg, rgba(255, 0, 85, 0.25), rgba(50, 0, 20, 0.9))' }
 };
 
 const EQUIPMENT_DATABASE = {
   // ==========================================================================
-  // 1. ARMOR MODULES (СЛОТ I: БРОНЯ)
+  // 1. ARMOR MODULES (SLOT I: ARMOR)
   // ==========================================================================
   nano_carbon_plate: {
     id: 'nano_carbon_plate',
@@ -24,7 +24,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Углепластиковая бронеплита',
     icon: '🛡️',
     sellPrice: 80,
-    desc: '+35 Макс. HP, -5% получаемого урона.',
+    desc: '+35 Max HP, -5% damage taken.',
+    descRu: '+35 Макс. HP, -5% получаемого урона.',
     stats: { bonusHp: 35, damageReduction: 0.05 }
   },
   titan_reactive_armor: {
@@ -35,7 +36,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Реактивная титановая броня',
     icon: '🛡️',
     sellPrice: 180,
-    desc: '+60 Макс. HP, -10% урона, +0.5 HP/сек регенерация.',
+    desc: '+60 Max HP, -10% damage taken, +0.5 HP/s regeneration.',
+    descRu: '+60 Макс. HP, -10% урона, +0.5 HP/сек регенерация.',
     stats: { bonusHp: 60, damageReduction: 0.10, hpRegen: 0.5 }
   },
   chitin_carapace: {
@@ -46,7 +48,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Хитиновый панцирь Сциллы',
     icon: '🧬',
     sellPrice: 380,
-    desc: '+90 Макс. HP. При получении удара взрывается кислотным всплеском на 140 урона.',
+    desc: '+90 Max HP. On taking hit, detonates an acid burst for 140 damage.',
+    descRu: '+90 Макс. HP. При получении удара взрывается кислотным всплеском на 140 урона.',
     stats: { bonusHp: 90, damageReduction: 0.12, acidThorns: 140 }
   },
   gorgon_phase_shroud: {
@@ -57,7 +60,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Фазовый саван Горгоны',
     icon: '👁️',
     sellPrice: 420,
-    desc: '+75 Макс. HP, +20% шанс полностью уклониться от вражеских снарядов.',
+    desc: '+75 Max HP, +20% evasion chance against enemy projectiles.',
+    descRu: '+75 Макс. HP, +20% шанс полностью уклониться от вражеских снарядов.',
     stats: { bonusHp: 75, dodgeChance: 0.20 }
   },
   chronos_time_aegis: {
@@ -68,7 +72,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Временной эгис Хроноса',
     icon: '⏳',
     sellPrice: 850,
-    desc: '+120 Макс. HP. При падении HP ниже 30% замедляет время на 70% на 3 секунды (КД: 30с).',
+    desc: '+120 Max HP. When HP falls below 30%, slows time by 70% for 3s (CD: 30s).',
+    descRu: '+120 Макс. HP. При падении HP ниже 30% замедляет время на 70% на 3 секунды (КД: 30с).',
     stats: { bonusHp: 120, damageReduction: 0.15, timeDilationLowHp: true }
   },
   solar_ignis_crust: {
@@ -79,7 +84,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Панцирь солнечного колосса Игниса',
     icon: '🔥',
     sellPrice: 950,
-    desc: '+140 Макс. HP, -18% урона. Огненная аура наносит 80 урона/сек всем врагам рядом.',
+    desc: '+140 Max HP, -18% damage taken. Fire aura deals 80 dmg/s to nearby hostiles.',
+    descRu: '+140 Макс. HP, -18% урона. Огненная аура наносит 80 урона/сек всем врагам рядом.',
     stats: { bonusHp: 140, damageReduction: 0.18, fireAura: 80 }
   },
   oblivion_abyss_shell: {
@@ -90,7 +96,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Панцирь Разлома Забвения',
     icon: '🌌',
     sellPrice: 1800,
-    desc: '+200 Макс. HP, -22% урона. 30% поглощенного урона превращается в Алмазы 💎.',
+    desc: '+200 Max HP, -22% damage taken. 30% of absorbed damage converts to Diamonds 💎.',
+    descRu: '+200 Макс. HP, -22% урона. 30% поглощенного урона превращается в Алмазы 💎.',
     stats: { bonusHp: 200, damageReduction: 0.22, damageToDiamonds: 0.3 }
   },
   apex_celestial_omnihull: {
@@ -101,12 +108,13 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Омни-броня Небесного Овермайнда',
     icon: '👑',
     sellPrice: 2500,
-    desc: '+280 Макс. HP, энергощит на 120 HP восстанавливается каждые 4 секунды.',
+    desc: '+280 Max HP. Energy shield with 120 HP regenerates every 4 seconds.',
+    descRu: '+280 Макс. HP, энергощит на 120 HP восстанавливается каждые 4 секунды.',
     stats: { bonusHp: 280, damageReduction: 0.25, autoShield: 120 }
   },
 
   // ==========================================================================
-  // 2. REACTOR MODULES (СЛОТ II: РЕАКТОР)
+  // 2. REACTOR MODULES (SLOT II: REACTOR)
   // ==========================================================================
   sublight_ion_core: {
     id: 'sublight_ion_core',
@@ -116,7 +124,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Субсветовой ионный реактор',
     icon: '⚡',
     sellPrice: 90,
-    desc: '+12% Скорость полета, +15% дальность притяжения кристаллов.',
+    desc: '+12% Flight Speed, +15% crystal vacuum radius.',
+    descRu: '+12% Скорость полета, +15% дальность притяжения кристаллов.',
     stats: { speedMult: 0.12, pickupRadius: 40 }
   },
   tachyon_flux_reactor: {
@@ -127,7 +136,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Тахионный флюкс-реактор',
     icon: '🌀',
     sellPrice: 200,
-    desc: '+18% Скорость, -15% время перезарядки рывка, +10% накопление Овердрайва.',
+    desc: '+18% Speed, -15% Dash cooldown, +10% Overdrive gain rate.',
+    descRu: '+18% Скорость, -15% время перезарядки рывка, +10% накопление Овердрайва.',
     stats: { speedMult: 0.18, dashCooldownMult: -0.15, overdriveGain: 0.10 }
   },
   spore_bio_generator: {
@@ -138,7 +148,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Био-каталитический генератор спор',
     icon: '🧬',
     sellPrice: 400,
-    desc: '+2.5 HP/сек регенерация, +1 Дополнительный заряд рывка (Dash).',
+    desc: '+2.5 HP/s regeneration, +1 extra Phase Dash charge.',
+    descRu: '+2.5 HP/сек регенерация, +1 Дополнительный заряд рывка (Dash).',
     stats: { hpRegen: 2.5, dashChargesBonus: 1, speedMult: 0.14 }
   },
   singularity_dark_core: {
@@ -149,7 +160,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Темное ядро сингулярности',
     icon: '🕳️',
     sellPrice: 460,
-    desc: '-30% Время отката Суперспособности [Q], кристаллы притягиваются сквозь стены.',
+    desc: '-30% Super-Ability [Q] cooldown, crystals attract through obstacles.',
+    descRu: '-30% Время отката Суперспособности [Q], кристаллы притягиваются сквозь стены.',
     stats: { ultimateCooldownMult: -0.30, pickupRadius: 100 }
   },
   temporal_tachyon_drive: {
@@ -160,7 +172,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Варп-турбина Хроно-Левиафана',
     icon: '⏳',
     sellPrice: 880,
-    desc: '+35% Скорость, перезарядка рывка сокращена на 40%, рывок оставляет вихрь времени.',
+    desc: '+35% Speed, Dash cooldown reduced by 40%, Dash leaves a temporal vortex.',
+    descRu: '+35% Скорость, перезарядка рывка сокращена на 40%, рывок оставляет вихрь времени.',
     stats: { speedMult: 0.35, dashCooldownMult: -0.40, timeEchoDash: true }
   },
   supernova_plasma_reactor: {
@@ -171,7 +184,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Плазменный реактор сверхновой',
     icon: '☀️',
     sellPrice: 980,
-    desc: '+50% Длительность Овердрайва, рывок создает термоядерную ударную волну на 250 урона.',
+    desc: '+50% Overdrive duration, Dash creates a 250 dmg thermonuclear shockwave.',
+    descRu: '+50% Длительность Овердрайва, рывок создает термоядерную ударную волну на 250 урона.',
     stats: { overdriveDurationMult: 0.50, shockwaveOnDash: 250, damageMult: 0.15 }
   },
   ouroboros_genesis_core: {
@@ -182,7 +196,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Ядро Творения Космического Уробороса',
     icon: '🐉',
     sellPrice: 1950,
-    desc: '+4.0 HP/сек реген, +40% скорость, +50% ускорение зарядки Ульты [Q].',
+    desc: '+4.0 HP/s regen, +40% speed, +50% faster Ultimate [Q] charge.',
+    descRu: '+4.0 HP/сек реген, +40% скорость, +50% ускорение зарядки Ульты [Q].',
     stats: { hpRegen: 4.0, speedMult: 0.40, ultimateCooldownMult: -0.50 }
   },
   god_engine_singularity: {
@@ -193,12 +208,13 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Первозданный Реактор Деус Прайм',
     icon: '⚡',
     sellPrice: 2600,
-    desc: 'Удваивает урон в Овердрайве (x2.0). При убийстве любого врага мгновенно откатывает рывок!',
+    desc: 'Doubles Overdrive damage (x2.0). Eliminating any hostile instantly resets Dash cooldown!',
+    descRu: 'Удваивает урон в Овердрайве (x2.0). При убийстве любого врага мгновенно откатывает рывок!',
     stats: { overdriveDamageMult: 2.0, killResetsDash: true, speedMult: 0.45 }
   },
 
   // ==========================================================================
-  // 3. WEAPON MODULES (СЛОТ III: ОРУДИЕ)
+  // 3. WEAPON MODULES (SLOT III: WEAPON)
   // ==========================================================================
   overclocked_focus_lens: {
     id: 'overclocked_focus_lens',
@@ -208,7 +224,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Разогнанная фокусирующая линза',
     icon: '🔍',
     sellPrice: 85,
-    desc: '+12% Общий урон всего арсенала, +5% Шанс крита.',
+    desc: '+12% Total weapon damage, +5% Crit chance.',
+    descRu: '+12% Общий урон всего арсенала, +5% Шанс крита.',
     stats: { damageMult: 0.12, critChanceBonus: 0.05 }
   },
   quantum_accelerator: {
@@ -219,7 +236,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Квантовый ускоритель снарядов',
     icon: '🔫',
     sellPrice: 190,
-    desc: '+20% Скорострельность всех орудий, +8% Крит шанс, +0.3x Крит множитель.',
+    desc: '+20% Fire rate for all weapons, +8% Crit chance, +0.3x Crit multiplier.',
+    descRu: '+20% Скорострельность всех орудий, +8% Крит шанс, +0.3x Крит множитель.',
     stats: { fireRateBonus: 0.20, critChanceBonus: 0.08, critMultBonus: 0.3 }
   },
   scylla_acid_stinger: {
@@ -230,7 +248,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Кислотное жало Королевы Сциллы',
     icon: '🧪',
     sellPrice: 390,
-    desc: 'Выстрелы заражают врагов кислотой (40 урона/сек) и замедляют их на 35%.',
+    desc: 'Shots afflict hostiles with acid (40 dmg/s) and slow by 35%.',
+    descRu: 'Выстрелы заражают врагов кислотой (40 урона/сек) и замедляют их на 35%.',
     stats: { acidOnHit: 40, slowOnHit: 0.35, damageMult: 0.15 }
   },
   gorgon_tachyon_lance: {
@@ -241,7 +260,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Тахионное копье Бездны Горгоны',
     icon: '⚡',
     sellPrice: 440,
-    desc: '+22% Крит шанс, Крит множитель увеличен до 2.5x, пули пробивают +1 врага.',
+    desc: '+22% Crit chance, Crit multiplier increased to 2.5x, bullets pierce +1 enemy.',
+    descRu: '+22% Крит шанс, Крит множитель увеличен до 2.5x, пули пробивают +1 врага.',
     stats: { critChanceBonus: 0.22, critMultBonus: 0.7, piercingBonus: 1 }
   },
   leviathan_chronoblast: {
@@ -252,7 +272,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Хроно-дезинтегратор Левиафана',
     icon: '💫',
     sellPrice: 890,
-    desc: 'Снаряды пробивают +3 врагов насквозь и создают микро-разломы (160 урона по площади).',
+    desc: 'Projectiles pierce +3 hostiles and trigger micro-rifts (160 AoE damage).',
+    descRu: 'Снаряды пробивают +3 врагов насквозь и создают микро-разломы (160 урона по площади).',
     stats: { piercingBonus: 3, microRiftDamage: 160, damageMult: 0.25 }
   },
   ignis_prominence_cannon: {
@@ -263,7 +284,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Тяжелое орудие протуберанцев Игниса',
     icon: '💥',
     sellPrice: 970,
-    desc: '+35% Урон всего оружия, выстрелы взрываются в радиусе 80px (180 урона).',
+    desc: '+35% All weapon damage, shots explode in 80px radius (180 damage).',
+    descRu: '+35% Урон всего оружия, выстрелы взрываются в радиусе 80px (180 урона).',
     stats: { damageMult: 0.35, explosiveRounds: 180 }
   },
   void_scythe_annihilator: {
@@ -274,7 +296,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Коса Забвения Предвестника',
     icon: '⚔️',
     sellPrice: 1900,
-    desc: 'Мгновенная казнь (Execute) любых врагов с HP < 30%. +45% общий урон!',
+    desc: 'Instantly executes any hostiles below 30% HP. +45% overall damage!',
+    descRu: 'Мгновенная казнь (Execute) любых врагов с HP < 30%. +45% общий урон!',
     stats: { executeThreshold: 0.30, damageMult: 0.45 }
   },
   apex_deus_supercannon: {
@@ -285,7 +308,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Орудие Судного Дня Деус Прайм',
     icon: '🔱',
     sellPrice: 2700,
-    desc: 'Каждые 4 сек. выпускает орбитальный лазер расщепления (800 урона) по сильнейшему врагу!',
+    desc: 'Every 4s fires an orbital disintegration laser (800 damage) at the strongest enemy!',
+    descRu: 'Каждые 4 сек. выпускает орбитальный лазер расщепления (800 урона) по сильнейшему врагу!',
     stats: { orbitalDoomsdayLaser: 800, damageMult: 0.50, critChanceBonus: 0.25 }
   }
 };
@@ -445,12 +469,12 @@ class EquipmentManager {
     const currentCredits = window.techTreeManager ? window.techTreeManager.getCredits() : 0;
 
     if (currentCredits < price) {
-      alert(`❌ Недостаточно алмазов! Требуется: 💎 ${price.toLocaleString()}, на балансе: 💎 ${currentCredits.toLocaleString()}.\nУбивайте боссов, собирайте редкую экипировку и продавайте её на складе!`);
+      alert(`❌ Insufficient Diamonds! Required: 💎 ${price.toLocaleString()}, available: 💎 ${currentCredits.toLocaleString()}.\nDefeat sector bosses, collect rare equipment and sell it in the inventory!`);
       return false;
     }
 
     const shipName = (window.SHIPS_CONFIG && window.SHIPS_CONFIG[shipId]) ? window.SHIPS_CONFIG[shipId].name : shipId;
-    const confirmBuy = confirm(`Купить звездный корабль "${shipName}" за 💎 ${price.toLocaleString()} алмазов?`);
+    const confirmBuy = confirm(`Acquire starfighter "${shipName}" for 💎 ${price.toLocaleString()} diamonds?`);
     if (!confirmBuy) return false;
 
     // Deduct diamonds
@@ -488,11 +512,11 @@ class EquipmentManager {
   unlockSkinWithDiamonds(shipId, skinId, price = 300) {
     const currentCredits = window.techTreeManager ? window.techTreeManager.getCredits() : 0;
     if (currentCredits < price) {
-      alert(`❌ Недостаточно алмазов! Требуется: 💎 ${price.toLocaleString()}, на балансе: 💎 ${currentCredits.toLocaleString()}.\nУбивайте боссов секторов и продавайте редкое снаряжение!`);
+      alert(`❌ Insufficient Diamonds! Required: 💎 ${price.toLocaleString()}, available: 💎 ${currentCredits.toLocaleString()}.\nDefeat sector bosses and sell rare equipment!`);
       return false;
     }
 
-    const confirmBuy = confirm(`Купить косметический скин за 💎 ${price.toLocaleString()} алмазов?`);
+    const confirmBuy = confirm(`Unlock cosmetic skin for 💎 ${price.toLocaleString()} diamonds?`);
     if (!confirmBuy) return false;
 
     if (window.techTreeManager) {
@@ -690,11 +714,12 @@ class EquipmentManager {
     if (creditsEl) creditsEl.textContent = `💎 ${currentCredits.toLocaleString()}`;
 
     // 2. Render 3 Equipped Slots
+    const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
     const slots = ['armor', 'reactor', 'weapon'];
     const slotNames = {
       armor: { ru: 'СЛОТ I: БРОНЯ', en: 'SLOT I: ARMOR', icon: '🛡️' },
       reactor: { ru: 'СЛОТ II: РЕАКТОР', en: 'SLOT II: REACTOR', icon: '⚡' },
-      weapon: { ru: 'СЛОТ III: ОРУДИЕ', en: 'SLOT III: WEAPON', icon: '🔫' }
+      weapon: { ru: 'СЛОТ III: ОРУЖИЕ', en: 'SLOT III: WEAPON', icon: '🔫' }
     };
 
     let totalHpBonus = 0;
@@ -712,11 +737,11 @@ class EquipmentManager {
         container.style.boxShadow = 'none';
         container.style.borderColor = 'rgba(255, 255, 255, 0.15)';
         container.innerHTML = `
-          <div class="eq-slot-header">${slotNames[slotKey].icon} ${slotNames[slotKey].ru}</div>
+          <div class="eq-slot-header">${slotNames[slotKey].icon} ${isRu ? slotNames[slotKey].ru : slotNames[slotKey].en}</div>
           <div class="eq-empty-placeholder">
             <span class="eq-empty-icon">${slotNames[slotKey].icon}</span>
-            <span class="eq-empty-text">СЛОТ СВОБОДЕН</span>
-            <span class="eq-empty-sub">Выберите предмет из инвентаря ниже</span>
+            <span class="eq-empty-text">${isRu ? 'СЛОТ ПУСТ' : 'SLOT EMPTY'}</span>
+            <span class="eq-empty-sub">${isRu ? 'Выберите модуль из инвентаря ниже' : 'Select an item from inventory below'}</span>
           </div>
         `;
       } else {
@@ -731,23 +756,26 @@ class EquipmentManager {
         container.className = `eq-slot-card equipped rarity-${itemCfg.rarity}`;
         container.style.borderColor = rCfg.color;
         container.style.boxShadow = `0 0 16px ${rCfg.glow}`;
+        const rarityLabel = isRu ? (rCfg.nameRu || rCfg.name) : (rCfg.nameEn || rCfg.name);
+        const nameLabel = (isRu && itemCfg.nameRu) ? itemCfg.nameRu : itemCfg.name;
+        const descLabel = (isRu && itemCfg.descRu) ? itemCfg.descRu : itemCfg.desc;
         container.innerHTML = `
           <div class="eq-slot-header" style="color: ${rCfg.color};">
-            <span>${slotNames[slotKey].icon} ${slotNames[slotKey].ru}</span>
-            <span class="eq-rarity-badge" style="background: ${rCfg.color}; color: #000;">${rCfg.name}</span>
+            <span>${slotNames[slotKey].icon} ${isRu ? slotNames[slotKey].ru : slotNames[slotKey].en}</span>
+            <span class="eq-rarity-badge" style="background: ${rCfg.color}; color: #000;">${rarityLabel}</span>
           </div>
           <div class="eq-item-content">
             <div class="eq-item-icon-box" style="background: ${rCfg.bgGrad}; border: 1px solid ${rCfg.color};">
               <span class="eq-item-icon">${itemCfg.icon}</span>
             </div>
             <div class="eq-item-details">
-              <div class="eq-item-name" style="color: ${rCfg.color};">${itemCfg.nameRu || itemCfg.name}</div>
-              <div class="eq-item-desc">${itemCfg.desc}</div>
-              <div class="eq-item-sell-tag">Цена продажи: 💎 ${itemCfg.sellPrice}</div>
+              <div class="eq-item-name" style="color: ${rCfg.color};">${nameLabel}</div>
+              <div class="eq-item-desc">${descLabel}</div>
+              <div class="eq-item-sell-tag">${isRu ? 'Стоимость продажи:' : 'Sell Value:'} 💎 ${itemCfg.sellPrice}</div>
             </div>
           </div>
           <div class="eq-slot-actions">
-            <button class="secondary-btn eq-btn-unequip" data-slot="${slotKey}">СНЯТЬ СЛОТ</button>
+            <button class="secondary-btn eq-btn-unequip" data-slot="${slotKey}">${isRu ? 'СНЯТЬ' : 'UNEQUIP'}</button>
           </div>
         `;
       }
@@ -758,9 +786,9 @@ class EquipmentManager {
     if (summaryEl) {
       summaryEl.innerHTML = `
         <span class="eq-stat-chip">🛡️ +${totalHpBonus} HP</span>
-        <span class="eq-stat-chip">🚀 +${totalSpeedBonus}% Скорость</span>
-        <span class="eq-stat-chip">💥 +${totalDamageBonus}% Урон</span>
-        <span class="eq-stat-chip">🎯 +${totalCritBonus}% Крит</span>
+        <span class="eq-stat-chip">🚀 +${totalSpeedBonus}% Speed</span>
+        <span class="eq-stat-chip">💥 +${totalDamageBonus}% Damage</span>
+        <span class="eq-stat-chip">🎯 +${totalCritBonus}% Crit</span>
       `;
     }
 
@@ -780,7 +808,7 @@ class EquipmentManager {
       invGrid.innerHTML = `
         <div class="eq-inv-empty">
           <span>📦</span>
-          <p>Инвентарь пуст. Побеждайте боссов секторов для получения редкого лута!</p>
+          <p>${isRu ? 'Инвентарь пуст. Побеждайте боссов секторов для получения редкого лута!' : 'Inventory is empty. Defeat sector bosses to earn rare loot drops!'}</p>
         </div>
       `;
       return;
@@ -795,28 +823,32 @@ class EquipmentManager {
       card.className = `eq-inv-item ${isEquipped ? 'is-equipped' : ''} rarity-${cfg.rarity}`;
       card.style.borderColor = rCfg.color;
 
+      const invRarity = isRu ? (rCfg.nameRu || rCfg.name) : (rCfg.nameEn || rCfg.name);
+      const invName = (isRu && cfg.nameRu) ? cfg.nameRu : cfg.name;
+      const invDesc = (isRu && cfg.descRu) ? cfg.descRu : cfg.desc;
+      const slotTagText = isRu ? slotNames[cfg.slot].ru.split(':')[1] : slotNames[cfg.slot].en.split(':')[1];
       card.innerHTML = `
         <div class="eq-inv-top">
-          <span class="eq-inv-slot-tag">${slotNames[cfg.slot].icon} ${slotNames[cfg.slot].ru.split(':')[1]}</span>
-          <span class="eq-rarity-badge-sm" style="color: ${rCfg.color}; border: 1px solid ${rCfg.color};">${rCfg.name}</span>
+          <span class="eq-inv-slot-tag">${slotNames[cfg.slot].icon} ${slotTagText}</span>
+          <span class="eq-rarity-badge-sm" style="color: ${rCfg.color}; border: 1px solid ${rCfg.color};">${invRarity}</span>
         </div>
         <div class="eq-inv-body">
           <div class="eq-inv-icon-box" style="background: ${rCfg.bgGrad}; border: 1px solid ${rCfg.color};">
             <span>${cfg.icon}</span>
           </div>
           <div class="eq-inv-text">
-            <h4 style="color: ${rCfg.color};">${cfg.nameRu || cfg.name}</h4>
-            <p>${cfg.desc}</p>
+            <h4 style="color: ${rCfg.color};">${invName}</h4>
+            <p>${invDesc}</p>
           </div>
         </div>
         <div class="eq-inv-actions">
           ${isEquipped ? `
-            <button class="secondary-btn eq-btn-action eq-btn-unequip-inst" data-slot="${cfg.slot}">СНЯТО</button>
+            <button class="secondary-btn eq-btn-action eq-btn-unequip-inst" data-slot="${cfg.slot}">${isRu ? 'ЭКИПИРОВАНО ✓' : 'EQUIPPED ✓'}</button>
           ` : `
-            <button class="start-btn eq-btn-action eq-btn-equip" data-uid="${inst.uid}">НАДЕТЬ</button>
+            <button class="start-btn eq-btn-action eq-btn-equip" data-uid="${inst.uid}">${isRu ? 'ЭКИПИРОВАТЬ' : 'EQUIP'}</button>
           `}
-          <button class="secondary-btn eq-btn-action eq-btn-sell" data-uid="${inst.uid}" title="Продать за 💎 ${cfg.sellPrice}">
-            💎 ПРОДАТЬ (+${cfg.sellPrice})
+          <button class="secondary-btn eq-btn-action eq-btn-sell" data-uid="${inst.uid}" title="${isRu ? 'Продать за' : 'Sell for'} 💎 ${cfg.sellPrice}">
+            ${isRu ? '💎 ПРОДАТЬ' : '💎 SELL'} (+${cfg.sellPrice})
           </button>
         </div>
       `;
@@ -849,13 +881,13 @@ class EquipmentManager {
     toast.style.borderColor = rCfg.color;
     toast.style.boxShadow = `0 0 24px ${rCfg.glow}`;
     toast.innerHTML = `
-      <div class="loot-toast-tag" style="color: ${rCfg.color};">🎉 ПОЛУЧЕНО РЕДКОЕ СНАРЯЖЕНИЕ:</div>
+      <div class="loot-toast-tag" style="color: ${rCfg.color};">🎉 RARE EQUIPMENT ACQUIRED:</div>
       <div class="loot-toast-title">
         <span class="loot-toast-icon">${cfg.icon}</span>
         <strong style="color: ${rCfg.color};">${cfg.nameRu || cfg.name}</strong>
         <span class="loot-toast-rarity" style="background: ${rCfg.color}; color: #000;">${rCfg.name}</span>
       </div>
-      <div class="loot-toast-sub">${cfg.desc} | Продажа: 💎 ${cfg.sellPrice}</div>
+      <div class="loot-toast-sub">${cfg.desc} | Sell Value: 💎 ${cfg.sellPrice}</div>
     `;
 
     document.body.appendChild(toast);

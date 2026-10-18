@@ -12,6 +12,8 @@ class TechTreeManager {
       hull: {
         id: 'hull',
         name: 'Reinforced Nano-Hull',
+        nameRu: 'Усиленный нано-корпус',
+        descRu: '+15 Макс. HP корпуса за уровень',
         desc: '+15 Max Hull Integrity (HP) per tier',
         icon: '🛡️',
         maxLevel: 10,
@@ -23,6 +25,8 @@ class TechTreeManager {
       shields: {
         id: 'shields',
         name: 'Regenerative Shield Matrix',
+        nameRu: 'Матрица щитов',
+        descRu: '+1 слой энергощита за уровень',
         desc: '+1 Starting Energy Shield layer per tier',
         icon: '⚡',
         maxLevel: 5,
@@ -34,6 +38,8 @@ class TechTreeManager {
       thrusters: {
         id: 'thrusters',
         name: 'Tachyon Ion Thrusters',
+        nameRu: 'Тахионные двигатели',
+        descRu: '+6% базовой скорости за уровень',
         desc: '+6% Base Flight Speed per tier',
         icon: '🚀',
         maxLevel: 8,
@@ -45,6 +51,8 @@ class TechTreeManager {
       plasma: {
         id: 'plasma',
         name: 'Plasma Overchargers',
+        nameRu: 'Плазменные усилители',
+        descRu: '+8% урона всего оружия за уровень',
         desc: '+8% All Weapon Damage per tier',
         icon: '💥',
         maxLevel: 10,
@@ -56,6 +64,8 @@ class TechTreeManager {
       magnet: {
         id: 'magnet',
         name: 'Graviton Resource Vacuum',
+        nameRu: 'Гравитационный пылесос',
+        descRu: '+25% радиуса сбора за уровень',
         desc: '+25% Crystal & XP Pickup Radius per tier',
         icon: '🧲',
         maxLevel: 8,
@@ -67,6 +77,8 @@ class TechTreeManager {
       overdrive: {
         id: 'overdrive',
         name: 'Catalytic Overdrive Core',
+        nameRu: 'Ядро перегрузки (Overdrive)',
+        descRu: '+15% к скорости накопления ульты',
         desc: '+15% Faster Overdrive Charge Accumulation per tier',
         icon: '🔥',
         maxLevel: 5,
@@ -78,6 +90,8 @@ class TechTreeManager {
       crit: {
         id: 'crit',
         name: 'Quantum Targeting Computer',
+        nameRu: 'Квантовый прицел',
+        descRu: '+4% шанса крита и +0.1x урона',
         desc: '+3.5% Crit Chance & +0.2x Crit Multiplier per tier',
         icon: '🎯',
         maxLevel: 8,
@@ -304,13 +318,19 @@ class TechTreeManager {
       const cost = this.getUpgradeCost(id);
       const canAfford = currentCredits >= cost && !isMax;
 
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+      const techName = (isRu && cfg.nameRu) ? cfg.nameRu : cfg.name;
+      const techDesc = (isRu && cfg.descRu) ? cfg.descRu : cfg.desc;
+      const tierLabel = isMax ? (isRu ? 'МАКС. УРОВЕНЬ' : 'MAX TIER') : (isRu ? `УРОВЕНЬ ${level}/${cfg.maxLevel}` : `TIER ${level}/${cfg.maxLevel}`);
+      const maxBtnText = isRu ? 'МАКС.' : 'MAXED';
+
       const card = document.createElement('div');
       card.className = `tech-node-card ${isMax ? 'maxed' : (canAfford ? 'affordable' : 'locked')}`;
       card.innerHTML = `
         <div class="tech-node-icon">${cfg.icon}</div>
         <div class="tech-node-info">
-          <div class="tech-node-title">${cfg.name}</div>
-          <div class="tech-node-desc">${cfg.desc}</div>
+          <div class="tech-node-title">${techName}</div>
+          <div class="tech-node-desc">${techDesc}</div>
           <div class="tech-node-level-bar">
             ${Array.from({ length: cfg.maxLevel }).map((_, idx) => `
               <div class="tech-pip ${idx < level ? 'filled' : ''}"></div>
@@ -318,9 +338,9 @@ class TechTreeManager {
           </div>
         </div>
         <div class="tech-node-action">
-          <div class="tech-level-label">${isMax ? 'MAX TIER' : `TIER ${level}/${cfg.maxLevel}`}</div>
+          <div class="tech-level-label">${tierLabel}</div>
           ${isMax ? `
-            <button class="tech-buy-btn disabled" disabled>MAXED</button>
+            <button class="tech-buy-btn disabled" disabled>${maxBtnText}</button>
           ` : `
             <button class="tech-buy-btn ${canAfford ? 'active' : 'disabled'}" data-tech="${id}">
               💎 ${cost.toLocaleString()}
@@ -334,7 +354,11 @@ class TechTreeManager {
         const handleUpgradeClick = (e) => {
           if (e) e.stopPropagation();
           if (!canAfford) {
-            alert(`❌ Недостаточно кредитов! Требуется 💎 ${cost.toLocaleString()}, у вас 💎 ${currentCredits.toLocaleString()}`);
+            const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+            alert(isRu
+              ? `❌ Недостаточно кредитов! Требуется 💎 ${cost.toLocaleString()}, у вас 💎 ${currentCredits.toLocaleString()}`
+              : `❌ Insufficient Credits! Required: 💎 ${cost.toLocaleString()}, available: 💎 ${currentCredits.toLocaleString()}`
+            );
             return;
           }
           const res = this.upgrade(id);

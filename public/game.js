@@ -2775,6 +2775,7 @@ class NeonOverdrive {
 
   generateUpgradeChoices() {
     const choices = [];
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
 
     // 1. Check available Evolutions first
     this.equippedWeapons.forEach((w) => {
@@ -2785,10 +2786,10 @@ class NeonOverdrive {
           choices.push({
             type: 'evolution',
             weaponId: w.id,
-            name: w.config.evoName,
+            name: (isRu && w.config.evoNameRu) ? w.config.evoNameRu : w.config.evoName,
             icon: w.config.icon,
             tier: 'legendary',
-            desc: w.config.evolution.desc,
+            desc: (isRu && w.config.evolution.descRu) ? w.config.evolution.descRu : w.config.evolution.desc,
             isEvolution: true
           });
         }
@@ -2802,11 +2803,11 @@ class NeonOverdrive {
         choices.push({
           type: 'weapon_upgrade',
           weaponId: w.id,
-          name: w.config.name,
+          name: (isRu && w.config.nameRu) ? w.config.nameRu : w.config.name,
           icon: w.config.icon,
           tier: 'rare',
           level: w.level + 1,
-          desc: nextStats.desc,
+          desc: (isRu && nextStats.descRu) ? nextStats.descRu : nextStats.desc,
           isNew: false
         });
       }
@@ -2819,11 +2820,11 @@ class NeonOverdrive {
         choices.push({
           type: 'passive_upgrade',
           passiveId: p.id,
-          name: p.config.name,
+          name: (isRu && p.config.nameRu) ? p.config.nameRu : p.config.name,
           icon: p.config.icon,
           tier: 'rare',
           level: p.level + 1,
-          desc: nextStats.text,
+          desc: (isRu && nextStats.textRu) ? nextStats.textRu : nextStats.text,
           isNew: false
         });
       }
@@ -2837,11 +2838,11 @@ class NeonOverdrive {
           choices.push({
             type: 'weapon_new',
             weaponId: wKey,
-            name: cfg.name,
+            name: (isRu && cfg.nameRu) ? cfg.nameRu : cfg.name,
             icon: cfg.icon,
             tier: 'epic',
             level: 1,
-            desc: cfg.levels[0].desc,
+            desc: (isRu && cfg.levels[0].descRu) ? cfg.levels[0].descRu : cfg.levels[0].desc,
             isNew: true
           });
         }
@@ -2856,11 +2857,11 @@ class NeonOverdrive {
           choices.push({
             type: 'passive_new',
             passiveId: pKey,
-            name: cfg.name,
+            name: (isRu && cfg.nameRu) ? cfg.nameRu : cfg.name,
             icon: cfg.icon,
             tier: 'common',
             level: 1,
-            desc: cfg.levels[0].text,
+            desc: (isRu && cfg.levels[0].textRu) ? cfg.levels[0].textRu : cfg.levels[0].text,
             isNew: true
           });
         }
@@ -2870,14 +2871,13 @@ class NeonOverdrive {
     // 6. Late-Game Emergency Surplus Rewards (when all 4 weapons & passives are maxed/evolved)
     // Guarantees choices is NEVER empty in late waves or after beating high-tier bosses!
     if (choices.length === 0) {
-      const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
       choices.push(
         {
           type: 'surplus_heal',
           name: isRu ? 'НАНО-РЕМОНТ КОРПУСА' : 'NANITE HULL REPAIR',
           icon: '💚',
           tier: 'legendary',
-          level: 'SURPLUS MATRIX',
+          level: isRu ? 'МАТРИЦА ИЗОБИЛИЯ' : 'SURPLUS MATRIX',
           desc: isRu ? 'Восстанавливает +45% HP и генерирует дополнительный энергощит.' : 'Restores +45% Hull Integrity and generates an extra energy shield.',
           isNew: false
         },
@@ -2886,7 +2886,7 @@ class NeonOverdrive {
           name: isRu ? 'ПЛАЗМЕННЫЙ КУШ' : 'PLASMA CREDIT BOUNTY',
           icon: '💎',
           tier: 'epic',
-          level: 'SURPLUS MATRIX',
+          level: isRu ? 'МАТРИЦА ИЗОБИЛИЯ' : 'SURPLUS MATRIX',
           desc: isRu ? '+2,500 плазма-кредитов сразу на баланс для магазина и ангара.' : '+2,500 Plasma Credits for Cyber Shop and Tech Lab.',
           isNew: false
         },
@@ -2895,7 +2895,7 @@ class NeonOverdrive {
           name: isRu ? 'ЗАРЯД ПЕРЕГРУЗКИ' : 'OVERDRIVE RECHARGE',
           icon: '🔥',
           tier: 'epic',
-          level: 'SURPLUS MATRIX',
+          level: isRu ? 'МАТРИЦА ИЗОБИЛИЯ' : 'SURPLUS MATRIX',
           desc: isRu ? 'Мгновенно заполняет шкалу ультимейта на 100% + дает 2.5с неуязвимости.' : 'Instantly charges Overdrive to 100% + grants 2.5s tactical invulnerability.',
           isNew: false
         },
@@ -2904,7 +2904,7 @@ class NeonOverdrive {
           name: isRu ? 'ОРБИТАЛЬНЫЙ EMP-УДАР' : 'ORBITAL EMP BLAST',
           icon: '💥',
           tier: 'rare',
-          level: 'SURPLUS MATRIX',
+          level: isRu ? 'МАТРИЦА ИЗОБИЛИЯ' : 'SURPLUS MATRIX',
           desc: isRu ? 'Вызывает мощный импульс по всей арене, уничтожая врагов и снимая пули.' : 'Screen-wide EMP detonation: vaporizes hostile swarms & clears enemy fire.',
           isNew: false
         }
@@ -3617,13 +3617,14 @@ class NeonOverdrive {
     const superPct = Math.max(0, Math.min(100, ((maxSuperCd - superCd) / maxSuperCd) * 100));
     const shipCfg = p.shipConfig || (window.SHIPS_CONFIG && window.SHIPS_CONFIG.vortex_apex);
     const superIcon = (shipCfg && shipCfg.ultimateIcon) || '🌀';
-    const superName = (shipCfg && shipCfg.ultimateNameRu) || (shipCfg && shipCfg.name) || 'Супер';
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+    const superName = (isRu && shipCfg && shipCfg.ultimateNameRu) ? shipCfg.ultimateNameRu : ((shipCfg && shipCfg.ultimateName) || (shipCfg && shipCfg.name) || (isRu ? 'Супер' : 'SUPER'));
 
     if (h.superBar) {
       h.superBar.style.width = `${superPct}%`;
       if (superCd <= 0) {
         h.superBar.classList.add('super-ready');
-        if (h.superLabel) h.superLabel.innerHTML = `${superIcon} ${superName}: <strong>ГОТОВО! [Q]/[X]</strong>`;
+        if (h.superLabel) h.superLabel.innerHTML = `${superIcon} ${superName}: <strong>${isRu ? 'ГОТОВО! [Q]/[X]' : 'READY! [Q]/[X]'}</strong>`;
       } else {
         h.superBar.classList.remove('super-ready');
         if (h.superLabel) h.superLabel.textContent = `${superIcon} ${superName} [${superCd.toFixed(1)}s]`;

@@ -99,7 +99,7 @@ const SHOP_CATALOG = {
     {
       id: 'booster_overdrive',
       name: 'Overdrive Core Surge',
-      desc: 'Начните боевой вылет со 100% заряженным Овердрайвом, готовым к залпу.',
+      desc: 'Deploy into combat with Overdrive gauge charged at 100% capacity.',
       priceCredits: 450,
       type: 'booster',
       previewIcon: '⚡',
@@ -108,7 +108,7 @@ const SHOP_CATALOG = {
     {
       id: 'booster_shield',
       name: 'Nano-Barrier Matrix',
-      desc: '+2 дополнительных слоя энергетического щита на весь боевой вылет.',
+      desc: '+2 additional kinetic energy shield layers active for the entire sortie.',
       priceCredits: 500,
       type: 'booster',
       previewIcon: '🛡️',
@@ -117,7 +117,7 @@ const SHOP_CATALOG = {
     {
       id: 'booster_magnet',
       name: 'Graviton Siphon',
-      desc: '+150% радиус авто-сбора кристаллов и сфер опыта во время сражения.',
+      desc: '+150% automated attraction radius for energy crystals and experience matrix.',
       priceCredits: 350,
       type: 'booster',
       previewIcon: '🧲',
@@ -126,7 +126,7 @@ const SHOP_CATALOG = {
     {
       id: 'booster_emp',
       name: 'Emergency EMP Jammer',
-      desc: 'Автоматически испепеляет все снаряды на экране, если прочность корпуса < 30%.',
+      desc: 'Emergency screen-wide EMP wave clears all hostile bullets when hull integrity falls below 30%.',
       priceCredits: 600,
       type: 'booster',
       previewIcon: '💥',
@@ -135,7 +135,7 @@ const SHOP_CATALOG = {
     {
       id: 'booster_score',
       name: 'Plasma Doubler Matrix',
-      desc: 'Удваивает (2х) все полученные в боевом вылете очки и собранные кристаллы.',
+      desc: 'Doubles (2x) all plasma credits and combat score earned during the sortie.',
       priceCredits: 750,
       type: 'booster',
       previewIcon: '💎',
@@ -147,7 +147,7 @@ const SHOP_CATALOG = {
     {
       id: 'warp_core_single',
       name: '1x Tachyon Warp Core',
-      desc: 'Квантовое ядро для быстрого гиперпрыжка к боссам и пропуска секторов.',
+      desc: 'Quantum hyperspace core for immediate boss encounters and sector skips.',
       priceCredits: 600,
       warpCount: 1,
       type: 'warp',
@@ -157,7 +157,7 @@ const SHOP_CATALOG = {
     {
       id: 'warp_core_trio',
       name: '3x Warp Core Hyper-Pack',
-      desc: 'Комплект из трех стабилизированных ядер для глубоких рейдов в Бездну.',
+      desc: 'Hyper-pack of 3 stabilized quantum cores for deep void operations.',
       priceCredits: 1500,
       warpCount: 3,
       type: 'warp',
@@ -167,7 +167,7 @@ const SHOP_CATALOG = {
     {
       id: 'warp_core_vault',
       name: '8x Singularity Core Vault',
-      desc: 'Большое хранилище сингулярных ядер для высших офицеров флота.',
+      desc: 'Singularity core vault containing 8 hyper-cores for elite fleet commanders.',
       priceCredits: 3600,
       warpCount: 8,
       type: 'warp',
@@ -277,8 +277,9 @@ class ShopManager {
     localStorage.setItem('neon_pilot_boosters', JSON.stringify(boosters));
 
     if (activeList.length > 0) {
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
       if (window.botAssistant) {
-        window.botAssistant.say(`🚀 Бустеры активированы: ${activeList.join(', ')}!`);
+        window.botAssistant.say(isRu ? `🚀 Бустеры активированы: ${activeList.join(', ')}!` : `🚀 Boosters engaged: ${activeList.join(', ')}!`);
       }
       if (window.soundEngine && window.soundEngine.playLevelUp) {
         window.soundEngine.playLevelUp();
@@ -289,13 +290,21 @@ class ShopManager {
 
   // Purchase directly with in-game earned Plasma Diamonds
   purchaseWithCredits(item) {
+    const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
     const currentCredits = window.techTreeManager ? window.techTreeManager.getCredits() : 0;
     if (currentCredits < item.priceCredits) {
-      alert(`❌ Недостаточно алмазов! Требуется: 💎 ${item.priceCredits.toLocaleString()}, на балансе: 💎 ${currentCredits.toLocaleString()}.\nВыполняйте боевые достижения для заработка!`);
+      alert(isRu
+        ? `❌ Недостаточно алмазов! Требуется: 💎 ${item.priceCredits.toLocaleString()}, на балансе: 💎 ${currentCredits.toLocaleString()}.\nВыполняйте боевые достижения для заработка!`
+        : `❌ Insufficient Diamonds! Required: 💎 ${item.priceCredits.toLocaleString()}, available: 💎 ${currentCredits.toLocaleString()}.\nComplete operational merits and achievements to earn diamonds!`
+      );
       return;
     }
 
-    const confirmed = confirm(`Купить "${item.name}" за 💎 ${item.priceCredits.toLocaleString()}?`);
+    const itemName = (isRu && item.nameRu) ? item.nameRu : item.name;
+    const confirmed = confirm(isRu
+      ? `Купить "${itemName}" за 💎 ${item.priceCredits.toLocaleString()}?`
+      : `Purchase "${itemName}" for 💎 ${item.priceCredits.toLocaleString()}?`
+    );
     if (!confirmed) return;
 
     // Deduct credits
@@ -446,11 +455,11 @@ class ShopManager {
           <div class="shop-icon">${item.previewIcon || '⚡'}</div>
           <div class="shop-name">${item.name}</div>
           <div class="shop-desc">${item.desc}</div>
-          <div class="shop-card-stock">В наличии: <strong>${count} шт.</strong></div>
+          <div class="shop-card-stock">In Stock: <strong>${count} pcs</strong></div>
           <div class="shop-footer" style="margin-top: 10px;">
             <div class="shop-price" style="color: var(--neon-gold);">💎 ${item.priceCredits.toLocaleString()}</div>
             <button class="shop-action-btn shop-credit-buy-btn" data-item-id="${item.id}">
-              КУПИТЬ ЗА 💎
+              PURCHASE (💎)
             </button>
           </div>
         `;
@@ -463,11 +472,11 @@ class ShopManager {
           <div class="shop-icon">${item.previewIcon || '🔮'}</div>
           <div class="shop-name">${item.name}</div>
           <div class="shop-desc">${item.desc}</div>
-          <div class="shop-card-stock">+${item.warpCount} гиперядер</div>
+          <div class="shop-card-stock">+${item.warpCount} Warp Cores</div>
           <div class="shop-footer" style="margin-top: 10px;">
             <div class="shop-price" style="color: var(--neon-gold);">💎 ${item.priceCredits.toLocaleString()}</div>
             <button class="shop-action-btn shop-credit-buy-btn" data-item-id="${item.id}">
-              ПОЛУЧИТЬ ЯДРА
+              ACQUIRE CORES
             </button>
           </div>
         `;

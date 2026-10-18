@@ -191,6 +191,13 @@ class PilotAcademy {
     });
   }
 
+  updateLanguage() {
+    const modal = document.getElementById('academyTutorialModal');
+    if (modal && !modal.classList.contains('hidden')) {
+      this.showStepModal(this.currentStep);
+    }
+  }
+
   exitAcademy() {
     this.active = false;
     this.hideHudTask();
@@ -244,29 +251,29 @@ class PilotAcademy {
     const descEl = document.getElementById('academyStepDesc');
     const btnEl = document.getElementById('academyActionBtn');
 
-    // Default to English as requested
-    titleEl.textContent = step.titleEn || step.title;
-    subEl.textContent = step.subEn || step.sub;
+    const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+    titleEl.textContent = isRu ? step.title : (step.titleEn || step.title);
+    subEl.textContent = isRu ? step.sub : (step.subEn || step.sub);
 
     const isTouch = this.game.isTouchDevice || this.game.isMobilePhone || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 950);
-    let desc = step.descEn || step.desc;
+    let desc = isRu ? step.desc : (step.descEn || step.desc);
     if (isTouch) {
       if (step.id === 'navigation') {
-        desc = 'Drag the virtual touch joystick on the bottom-left to steer your starfighter. Fly through 3 holographic navigation beacons.';
+        desc = isRu ? 'Используйте экранный джойстик слева внизу для управления кораблем. Совершите облет 3 маяков.' : 'Drag the virtual touch joystick on the bottom-left to steer your starfighter. Fly through 3 holographic navigation beacons.';
       } else if (step.id === 'dash') {
-        desc = 'Tap the [⚡ DASH] button on the bottom-right. Dash grants 0.35s total invulnerability and purges parasites. Dash through the laser barrier!';
+        desc = isRu ? 'Нажмите кнопку [⚡ DASH] справа внизу. Рывок дает неуязвимость на 0.35с. Преодолейте барьер!' : 'Tap the [⚡ DASH] button on the bottom-right. Dash grants 0.35s total invulnerability and purges parasites. Dash through the laser barrier!';
       } else if (step.id === 'overdrive') {
-        desc = 'When the bottom gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
+        desc = isRu ? 'Когда нижняя шкала достигнет 100%, нажмите кнопку [🔥 OVER]. Ускоряет корабль, замедляет врагов и удваивает урон!' : 'When the bottom gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
       }
     } else {
       if (step.id === 'navigation') {
-        desc = 'Use [W, A, S, D] or Arrow Keys to maneuver your vessel. Fly through 3 holographic navigation beacons.';
+        desc = isRu ? 'Используйте [W, A, S, D] или Стрелки для управления кораблем. Совершите облет 3 навигационных маяков.' : 'Use [W, A, S, D] or Arrow Keys to maneuver your vessel. Fly through 3 holographic navigation beacons.';
       } else if (step.id === 'dash') {
-        desc = 'Press [SPACE] or [RIGHT MOUSE CLICK] to Dash. Grants 0.35s invulnerability and clears clingers. Dash through the barrier!';
+        desc = isRu ? 'Нажмите [ПРОБЕЛ] или [ПРАВУЮ КНОПКУ МЫШИ] для рывка. Преодолейте лазерный барьер!' : 'Press [SPACE] or [RIGHT MOUSE CLICK] to Dash. Grants 0.35s invulnerability and clears clingers. Dash through the barrier!';
       }
     }
     descEl.textContent = desc;
-    btnEl.textContent = step.btnTextEn || 'CONTINUE';
+    btnEl.textContent = isRu ? step.btnText : (step.btnTextEn || 'CONTINUE');
 
     modal.classList.remove('hidden');
     this.game.state = 'paused';

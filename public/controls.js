@@ -412,13 +412,14 @@ class ControlsManager {
     const statusEl = document.getElementById('controlsRebindNotice');
     if (statusEl) {
       statusEl.classList.remove('hidden');
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
       const act = this.bindings[actionKey];
-      const name = act ? (act.labelRu || act.labelEn) : actionKey;
+      const name = act ? (isRu ? act.labelRu : act.labelEn) : actionKey;
       statusEl.innerHTML = `
         <div class="rebind-active-alert">
           <span class="pulsing-dot">●</span> 
-          <span>НАЖМИТЕ КЛАВИШУ ИЛИ КНОПКУ XBOX ДЛЯ: <strong>${name.toUpperCase()}</strong>...</span>
-          <button class="cancel-rebind-btn" id="btnCancelRebind">ОТМЕНА (ESC)</button>
+          <span>${isRu ? 'НАЖМИТЕ КЛАВИШУ ИЛИ КНОПКУ XBOX ДЛЯ:' : 'PRESS KEY OR XBOX BUTTON FOR:'} <strong>${name.toUpperCase()}</strong>...</span>
+          <button class="cancel-rebind-btn" id="btnCancelRebind">${isRu ? 'ОТМЕНА (ESC)' : 'CANCEL (ESC)'}</button>
         </div>
       `;
       const cancelBtn = document.getElementById('btnCancelRebind');
@@ -499,10 +500,11 @@ class ControlsManager {
     const badge = document.getElementById('gamepadConnectionBadge');
     if (badge) {
       const isConn = this.isGamepadConnected();
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
       badge.className = `gamepad-badge ${isConn ? 'connected' : 'disconnected'}`;
       badge.innerHTML = isConn
-        ? `🟢 ${this.getGamepadName().toUpperCase()} ПОДКЛЮЧЕН`
-        : `⚪ ГЕЙМПАД НЕ ОБНАРУЖЕН (ПОДКЛЮЧИТЕ XBOX ЧЕРЕЗ USB / BLUETOOTH)`;
+        ? `🟢 ${this.getGamepadName().toUpperCase()} ${isRu ? 'ПОДКЛЮЧЕН' : 'CONNECTED'}`
+        : `${isRu ? '⚪ ГЕЙМПАД НЕ ОБНАРУЖЕН (ПОДКЛЮЧИТЕ XBOX ЧЕРЕЗ USB / BLUETOOTH)' : '⚪ NO GAMEPAD DETECTED (CONNECT XBOX VIA USB / BLUETOOTH)'}`;
     }
   }
 
@@ -534,14 +536,14 @@ class ControlsManager {
         </div>
 
         <div class="control-device-col">
-          <span class="device-tag">⌨️ КЛАВИАТУРА</span>
+          <span class="device-tag">${isRu ? '⌨️ КЛАВИАТУРА' : '⌨️ KEYBOARD'}</span>
           <button class="key-binding-chip" data-action="${actionKey}" data-device="keyboard">
             ${kbStr}
           </button>
         </div>
 
         <div class="control-device-col">
-          <span class="device-tag">🎮 XBOX ГЕЙМПАД</span>
+          <span class="device-tag">${isRu ? '🎮 XBOX ГЕЙМПАД' : '🎮 XBOX GAMEPAD'}</span>
           <button class="pad-binding-chip" data-action="${actionKey}" data-device="gamepad">
             ${padStr}
           </button>
