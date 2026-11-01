@@ -14,6 +14,7 @@ class NeonOverdrive {
 
     // Simulation state
     this.state = 'menu'; // 'menu', 'hangar', 'playing', 'paused', 'levelup', 'gameover', 'victory'
+    this.needsStaticRender = true;
     this.lastTime = performance.now();
     this.gameTime = 0;
     this.score = 0;
@@ -395,6 +396,9 @@ class NeonOverdrive {
       if (this.touchJoystick) {
         this.touchJoystick.maxRadius = this.isMobilePhone ? 42 : 55;
       }
+      if (this.state !== 'playing') {
+        this.needsStaticRender = true;
+      }
     });
 
     // ==========================================
@@ -737,6 +741,7 @@ class NeonOverdrive {
   togglePause() {
     if (this.state === 'playing') {
       this.state = 'paused';
+      this.needsStaticRender = true;
       this.hideTouchControls();
       document.getElementById('pauseMenu').classList.remove('hidden');
       this.renderPauseDetails();
@@ -757,6 +762,7 @@ class NeonOverdrive {
   returnToMainMenu(preserveActiveRun = true) {
     if (preserveActiveRun && this.player && !this.player.isDead && (this.state === 'playing' || this.state === 'paused')) {
       this.state = 'paused';
+      this.needsStaticRender = true;
       this.hasActiveRun = true;
       this.hideTouchControls();
       const pauseMenu = document.getElementById('pauseMenu');
@@ -770,6 +776,7 @@ class NeonOverdrive {
 
     this.hasActiveRun = false;
     this.state = 'menu';
+    this.needsStaticRender = true;
     if (this.missionManager && typeof this.missionManager.clearAllAlerts === 'function') {
       this.missionManager.clearAllAlerts();
     }
@@ -1128,18 +1135,22 @@ class NeonOverdrive {
     const dt = Math.min(elapsed / 1000, 0.08);
     this.lastTime = now;
 
-    this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
-    this.mouse.worldY = this.player.y + (this.mouse.y - window.innerHeight / 2) / this.renderer.camera.zoom;
-
     if (this.state === 'playing') {
+      this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
+      this.mouse.worldY = this.player.y + (this.mouse.y - window.innerHeight / 2) / this.renderer.camera.zoom;
+
       if (this.renderer.hitStopTimer > 0) {
         this.renderer.hitStopTimer -= dt;
       } else {
         this.updateSimulation(dt);
       }
+      this.render();
+    } else {
+      if (this.needsStaticRender) {
+        this.render();
+        this.needsStaticRender = false;
+      }
     }
-
-    this.render();
   }
 
   // ==========================================
@@ -3726,6 +3737,7 @@ class NeonOverdrive {
     if (window.soundEngine) window.soundEngine.playLevelUp();
 
     this.state = 'levelup';
+    this.needsStaticRender = true;
     this.hideTouchControls();
     const modal = document.getElementById('levelUpModal');
     modal.classList.remove('hidden');
@@ -4112,6 +4124,7 @@ class NeonOverdrive {
 
   triggerGameOver() {
     this.state = 'gameover';
+    this.needsStaticRender = true;
     this.hasActiveRun = false;
     if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
     if (window.soundEngine) {
@@ -4140,6 +4153,7 @@ class NeonOverdrive {
 
   triggerVictory() {
     this.state = 'victory';
+    this.needsStaticRender = true;
     this.hasActiveRun = false;
     if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
     if (window.soundEngine) {

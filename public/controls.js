@@ -731,11 +731,9 @@ class ControlsManager {
     `;
     const raw = Array.from(container.querySelectorAll(selector));
     return raw.filter(el => {
-      if (el.offsetParent === null) return false;
-      const style = window.getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
-      const rect = el.getBoundingClientRect();
-      return rect.width > 2 && rect.height > 2;
+      if (el.offsetParent === null && el.offsetWidth === 0 && el.offsetHeight === 0) return false;
+      if (el.classList.contains('hidden')) return false;
+      return true;
     });
   }
 
