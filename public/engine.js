@@ -306,6 +306,26 @@ class CanvasRenderer {
     this.emeraldNebulaImage = new Image();
     this.emeraldNebulaImage.src = 'assets/emerald_nebula_bg.jpg';
 
+    // Preload Ultra-HD Animated Boss Sprites (512x512)
+    this.bossSprites = {
+      giga_behemoth: new Image(),
+      hive_queen_scylla: new Image(),
+      chrono_leviathan: new Image(),
+      void_gorgon: new Image(),
+      nexus_architect: new Image(),
+      solar_colossus: new Image(),
+      oblivion_harbinger: new Image(),
+      apex_overmind: new Image()
+    };
+    this.bossSprites.giga_behemoth.src = 'assets/sprite_boss_giga_behemoth.png?v=3';
+    this.bossSprites.hive_queen_scylla.src = 'assets/sprite_boss_hive_queen_scylla.png?v=3';
+    this.bossSprites.chrono_leviathan.src = 'assets/sprite_boss_chrono_leviathan.png?v=3';
+    this.bossSprites.void_gorgon.src = 'assets/sprite_boss_void_gorgon.png?v=3';
+    this.bossSprites.nexus_architect.src = 'assets/sprite_boss_nexus_architect.png?v=3';
+    this.bossSprites.solar_colossus.src = 'assets/sprite_boss_solar_colossus.png?v=3';
+    this.bossSprites.oblivion_harbinger.src = 'assets/sprite_boss_oblivion_harbinger.png?v=3';
+    this.bossSprites.apex_overmind.src = 'assets/sprite_boss_apex_overmind.png?v=3';
+
     // Hyperspace Warp Streaks & Relativistic Speed Blur
     this.initHyperspaceStreaks();
 
@@ -320,6 +340,28 @@ class CanvasRenderer {
     this.canvas.height = Math.round(this.height * this.dpr);
     this.ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transform before scaling
     this.ctx.scale(this.dpr, this.dpr);
+  }
+
+  // Pixel-perfect boss hit flash tinting on an offscreen canvas
+  getTintedBossSprite(spriteImg, isFlashing) {
+    if (!this.bossTintCanvas) {
+      this.bossTintCanvas = document.createElement('canvas');
+      this.bossTintCanvas.width = 512;
+      this.bossTintCanvas.height = 512;
+      this.bossTintCtx = this.bossTintCanvas.getContext('2d');
+    }
+    const tCtx = this.bossTintCtx;
+    tCtx.clearRect(0, 0, 512, 512);
+
+    tCtx.globalCompositeOperation = 'source-over';
+    tCtx.drawImage(spriteImg, 0, 0, 512, 512);
+
+    tCtx.globalCompositeOperation = 'source-atop';
+    tCtx.fillStyle = isFlashing ? '#ffffff' : 'rgba(255, 60, 60, 0.6)';
+    tCtx.fillRect(0, 0, 512, 512);
+
+    tCtx.globalCompositeOperation = 'source-over';
+    return this.bossTintCanvas;
   }
 
   initCosmicEffects(arenaSize = 3400) {
@@ -487,7 +529,7 @@ class CanvasRenderer {
 
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.save();
-      ctx.globalAlpha = isEmeraldSector ? 0.88 : 0.28;
+      ctx.globalAlpha = isEmeraldSector ? 0.88 : 0.65;
 
       // Autonomous time drift + camera parallax
       const nowSec = (typeof performance !== 'undefined' && performance.now) ? (performance.now() * 0.001) : (Date.now() * 0.001);
@@ -514,11 +556,101 @@ class CanvasRenderer {
       if (!isEmeraldSector) {
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = primaryColor;
-        ctx.globalAlpha = 0.06;
+        ctx.globalAlpha = 0.08;
         ctx.fillRect(minX, minY, viewW, viewH);
       }
       ctx.restore();
     }
+
+    // 2.5. Distant Celestial Gas Giant Planet with Luminous Rings (Parallax Layer)
+    const planetParallax = 0.02;
+    const px = (arenaSize * 0.42) - this.camera.x * planetParallax;
+    const py = (arenaSize * 0.28) - this.camera.y * planetParallax;
+    const pr = 150;
+    if (px + pr * 2.5 > minX && px - pr * 2.5 < maxX && py + pr * 2.5 > minY && py - pr * 2.5 < maxY) {
+      ctx.save();
+
+      // Back of Planetary Ring
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-0.42);
+      ctx.scale(1, 0.28);
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.22)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr * 1.65, Math.PI, 0);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 230, 0, 0.14)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr * 1.82, Math.PI, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Gas Giant Spherical Body with Realistic Shadow & Storm Bands
+      const planetGrad = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.08, px, py, pr);
+      planetGrad.addColorStop(0, '#1c4373');
+      planetGrad.addColorStop(0.35, '#0e2344');
+      planetGrad.addColorStop(0.7, '#071226');
+      planetGrad.addColorStop(1, '#02050e');
+      ctx.fillStyle = planetGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Atmospheric Rim Corona Glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const atmoGrad = ctx.createRadialGradient(px, py, pr * 0.88, px, py, pr * 1.18);
+      atmoGrad.addColorStop(0, 'rgba(0, 243, 255, 0.45)');
+      atmoGrad.addColorStop(0.4, 'rgba(189, 0, 255, 0.2)');
+      atmoGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = atmoGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Front of Planetary Ring
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-0.42);
+      ctx.scale(1, 0.28);
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.32)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr * 1.65, 0, Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 230, 0, 0.22)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr * 1.82, 0, Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // 2.6. Subtle High-Tech Tactical Sector Grid Matrix
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.04)';
+    ctx.lineWidth = 1;
+    const gridSize = 450;
+    const gStartX = Math.floor(minX / gridSize) * gridSize;
+    const gStartY = Math.floor(minY / gridSize) * gridSize;
+    for (let gx = gStartX; gx < maxX; gx += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(gx, minY);
+      ctx.lineTo(gx, maxY);
+      ctx.stroke();
+    }
+    for (let gy = gStartY; gy < maxY; gy += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(minX, gy);
+      ctx.lineTo(maxX, gy);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // 3. Volumetric Radial Nebulae (pulsing sector atmosphere)
     ctx.save();
@@ -954,26 +1086,14 @@ class CanvasRenderer {
       ctx.restore();
     }
 
-    if (enemy.shape === 'bio_leech') {
+    if (enemy.isBoss) {
+      this.renderBoss(enemy, ctx, r, drawColor);
+    } else if (enemy.shape === 'bio_leech') {
       this.renderBioLeech(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'aegis_hex') {
       this.renderAegisSentinel(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'rock_polygon') {
       this.renderRockPolygon(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_scylla') {
-      this.renderBossScylla(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_gorgon') {
-      this.renderBossGorgon(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_colossus') {
-      this.renderBossColossus(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_harbinger') {
-      this.renderBossHarbinger(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_overmind') {
-      this.renderBossOvermind(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_ouroboros') {
-      this.renderBossOuroboros(enemy, ctx, r, drawColor);
-    } else if (enemy.shape === 'boss_chronos_deus') {
-      this.renderBossChronosDeus(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'emp_ring') {
       this.renderEmpRing(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'weaver_rhomb') {
@@ -1480,671 +1600,788 @@ class CanvasRenderer {
     ctx.restore();
   }
 
-  // 👑 HIVE QUEEN SCYLLA RENDERING
-  renderBossScylla(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.005;
-    const pulse = Math.sin(time * 2) * 0.15;
+  // =========================================================================
+  // 👑 HYBRID ANIMATED BOSS RENDERING ENGINE (Sprites + Procedural FX)
+  // Gears rotate, eyes shine & track, weapons fire from physical hardpoints
+  // =========================================================================
 
-    // 6 animated biomechanical tentacles undulating behind her
-    ctx.save();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = '#b700ff';
-    ctx.shadowColor = '#e000ff';
-    ctx.shadowBlur = 16;
+  renderBoss(enemy, ctx, r, drawColor) {
+    const time = performance.now() * 0.003;
+    const isFlashing = enemy.flashTimer > 0;
+    const isFrozen = enemy.frozenTimer > 0;
+    const bId = enemy.bossId || 'giga_behemoth';
+    const sprite = this.bossSprites ? this.bossSprites[bId] : null;
+    const hasSprite = sprite && sprite.complete && sprite.naturalWidth > 0;
 
-    for (let t = 0; t < 6; t++) {
-      const baseAng = Math.PI - 1.2 + (t / 5) * 2.4;
-      const wave = Math.sin(time + t * 1.1) * 24;
+    // Boss scale factor (r * 3.2 gives commanding screen presence: 250 - 410px)
+    const size = Math.round(r * 3.2);
 
-      const p0x = Math.cos(baseAng) * (r * 0.6);
-      const p0y = Math.sin(baseAng) * (r * 0.6);
+    // 1. Under-Sprite Procedural Layer (Exhaust plumes, bio-tentacles, cosmic accretion disks)
+    this.renderBossUnderFX(enemy, ctx, r, size, time, isFlashing, bId);
 
-      const p1x = Math.cos(baseAng) * (r * 1.1) + Math.cos(baseAng + Math.PI / 2) * wave;
-      const p1y = Math.sin(baseAng) * (r * 1.1) + Math.sin(baseAng + Math.PI / 2) * wave;
+    // 2. High-Definition Boss Sprite (with breathing oscillation and pixel-perfect hit flash)
+    if (hasSprite) {
+      ctx.save();
+      const hoverScale = 1.0 + Math.sin(time * 1.8) * 0.015;
+      ctx.scale(hoverScale, hoverScale);
 
-      const p2x = Math.cos(baseAng) * (r * 1.7) + Math.cos(baseAng + Math.PI / 2) * (wave * 1.6);
-      const p2y = Math.sin(baseAng) * (r * 1.7) + Math.sin(baseAng + Math.PI / 2) * (wave * 1.6);
+      ctx.shadowColor = isFlashing ? '#ffffff' : (enemy.color || '#ff007f');
+      ctx.shadowBlur = isFlashing ? 35 : 18;
 
-      ctx.beginPath();
-      ctx.moveTo(p0x, p0y);
-      ctx.quadraticCurveTo(p1x, p1y, p2x, p2y);
-      ctx.stroke();
-
-      // Tentacle tip neon stinger
-      ctx.fillStyle = '#39ff14';
-      ctx.beginPath();
-      ctx.arc(p2x, p2y, 4, 0, Math.PI * 2);
-      ctx.fill();
+      if (isFlashing) {
+        const tinted = this.getTintedBossSprite(sprite, true);
+        ctx.drawImage(tinted, -size / 2, -size / 2, size, size);
+      } else {
+        ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+      }
+      ctx.restore();
+    } else {
+      // Vector fallback while sprite loads
+      this.renderBossVectorFallback(enemy, ctx, r, drawColor, bId);
     }
-    ctx.restore();
 
-    // Central carapace - Alien Queen Crown
-    ctx.beginPath();
-    ctx.moveTo(r * 1.3, 0);
-    ctx.lineTo(r * 0.6, -r * 0.7);
-    ctx.lineTo(0, -r * 0.9);
-    ctx.lineTo(-r * 0.8, -r * 0.7);
-    ctx.lineTo(-r * (1.1 + pulse), 0);
-    ctx.lineTo(-r * 0.8, r * 0.7);
-    ctx.lineTo(0, r * 0.9);
-    ctx.lineTo(r * 0.6, r * 0.7);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(25, 5, 35, 0.92)';
-    ctx.fill();
-    ctx.stroke();
+    // 3. Over-Sprite Dynamic Animations (Gears spinning, eyes glowing & tracking, reactor cores)
+    this.renderBossOverFX(enemy, ctx, r, size, time, isFlashing, bId);
 
-    // Bioluminescent Brood Sac (pulsing with acid green & violet eggs)
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const sacPulse = 0.8 + Math.sin(time * 3) * 0.25;
-    ctx.fillStyle = '#39ff14';
-    ctx.shadowColor = '#39ff14';
-    ctx.shadowBlur = 22;
-    ctx.beginPath();
-    ctx.arc(-r * 0.35, 0, r * 0.42 * sacPulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4 glowing predatory eyes
-    ctx.fillStyle = '#ff0055';
-    ctx.beginPath();
-    ctx.arc(r * 0.4, -r * 0.35, 4.5, 0, Math.PI * 2);
-    ctx.arc(r * 0.4, r * 0.35, 4.5, 0, Math.PI * 2);
-    ctx.arc(r * 0.7, -r * 0.2, 4.0, 0, Math.PI * 2);
-    ctx.arc(r * 0.7, r * 0.2, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    // 4. Weapon Hardpoint Muzzle Flashes (Exact cannon barrels firing)
+    this.renderBossMuzzleFlashes(enemy, ctx, r);
   }
 
-  // 🌌 THE VOID GORGON RENDERING
-  renderBossGorgon(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.004;
-
-    // 4 Hydra Head serpents radiating outward
+  // Under-Sprite FX: Thruster plasma plumes, undulating tentacles, accretion disk
+  renderBossUnderFX(enemy, ctx, r, size, time, isFlashing, bId) {
     ctx.save();
-    for (let h = 0; h < 4; h++) {
-      const hAngle = (h * Math.PI / 2) + Math.sin(time * 1.5 + h) * 0.25;
-      const headDist = r * 1.15;
-      const hx = Math.cos(hAngle) * headDist;
-      const hy = Math.sin(hAngle) * headDist;
+    if (bId === 'giga_behemoth') {
+      // 4 Heavy Ion Stern Thrusters with dual-layer incandescent plasma exhaust
+      const flameLen = size * 0.38 + Math.random() * 12;
+      const thrusterYOffsets = [-size * 0.16, -size * 0.05, size * 0.05, size * 0.16];
+      const startX = -size * 0.44;
 
-      // Neck curve
-      ctx.strokeStyle = '#ff003c';
-      ctx.lineWidth = 4.0;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(hAngle) * (r * 0.4), Math.sin(hAngle) * (r * 0.4));
-      ctx.lineTo(hx, hy);
-      ctx.stroke();
-
-      // Hydra serpent head
-      ctx.save();
-      ctx.translate(hx, hy);
-      ctx.rotate(hAngle);
-      ctx.fillStyle = '#1c050f';
-      ctx.strokeStyle = '#ff003c';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(-8, -10);
-      ctx.lineTo(-4, 0);
-      ctx.lineTo(-8, 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing Hydra Eye
-      ctx.fillStyle = '#ffe600';
-      ctx.beginPath();
-      ctx.arc(2, 0, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-
-    // Central Antimatter Spire Chassis
-    const points = 12;
-    ctx.beginPath();
-    for (let i = 0; i < points; i++) {
-      const a = (i * Math.PI * 2) / points;
-      const rad = i % 2 === 0 ? r * 0.95 : r * 0.65;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(15, 0, 20, 0.95)';
-    ctx.fill();
-    ctx.stroke();
-
-    // Event Horizon Singularity (Center Black Hole + Accretion Disk Swirl)
-    ctx.save();
-    ctx.rotate(time * 3);
-    ctx.strokeStyle = '#7900ff';
-    ctx.lineWidth = 3.5;
-    ctx.shadowColor = '#ff003c';
-    ctx.shadowBlur = 24;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Accretion spiral rays
-    for (let s = 0; s < 4; s++) {
-      const sa = (s * Math.PI) / 2;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(sa) * (r * 0.15), Math.sin(sa) * (r * 0.15));
-      ctx.lineTo(Math.cos(sa + 0.6) * (r * 0.48), Math.sin(sa + 0.6) * (r * 0.48));
-      ctx.stroke();
-    }
-
-    // Pure pitch-black Event Horizon maw
-    ctx.fillStyle = '#000000';
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // If Singularity Active: Draw gravitational distortion field
-    if (enemy.singularityActive) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(121, 0, 255, 0.65)';
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([12, 8]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 2.4 + Math.sin(time * 8) * 15, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // If Cross Laser Active: Draw 4 Sweeping Death Beams
-    if (enemy.crossLaserActive) {
-      ctx.save();
-      ctx.rotate(enemy.crossLaserAngle - enemy.angle);
-      ctx.strokeStyle = 'rgba(255, 0, 60, 0.85)';
-      ctx.shadowColor = '#ff003c';
-      ctx.shadowBlur = 28;
-      ctx.lineWidth = 6;
-      for (let l = 0; l < 4; l++) {
-        const la = (l * Math.PI) / 2;
+      ctx.globalCompositeOperation = 'lighter';
+      thrusterYOffsets.forEach(yOff => {
+        // Outer cyan/pink flame
+        const grad = ctx.createLinearGradient(startX, yOff, startX - flameLen, yOff);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.25, '#ff007f');
+        grad.addColorStop(0.65, '#00f3ff');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(la) * 900, Math.sin(la) * 900);
+        ctx.moveTo(startX, yOff - 6);
+        ctx.lineTo(startX - flameLen, yOff);
+        ctx.lineTo(startX, yOff + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner white-hot core
+        const coreGrad = ctx.createLinearGradient(startX, yOff, startX - flameLen * 0.45, yOff);
+        coreGrad.addColorStop(0, '#ffffff');
+        coreGrad.addColorStop(1, 'transparent');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.moveTo(startX, yOff - 2.5);
+        ctx.lineTo(startX - flameLen * 0.45, yOff);
+        ctx.lineTo(startX, yOff + 2.5);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else if (bId === 'hive_queen_scylla') {
+      // 6 Biomechanical Undulating Tentacles behind the carapace
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#b700ff';
+      ctx.shadowColor = '#e000ff';
+      ctx.shadowBlur = 18;
+
+      for (let t = 0; t < 6; t++) {
+        const baseAng = Math.PI - 1.25 + (t / 5) * 2.5;
+        const wave = Math.sin(time * 2.5 + t * 1.2) * 26;
+
+        const p0x = Math.cos(baseAng) * (r * 0.55);
+        const p0y = Math.sin(baseAng) * (r * 0.55);
+
+        const p1x = Math.cos(baseAng) * (r * 1.15) + Math.cos(baseAng + Math.PI / 2) * wave;
+        const p1y = Math.sin(baseAng) * (r * 1.15) + Math.sin(baseAng + Math.PI / 2) * wave;
+
+        const p2x = Math.cos(baseAng) * (r * 1.75) + Math.cos(baseAng + Math.PI / 2) * (wave * 1.6);
+        const p2y = Math.sin(baseAng) * (r * 1.75) + Math.sin(baseAng + Math.PI / 2) * (wave * 1.6);
+
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.quadraticCurveTo(p1x, p1y, p2x, p2y);
+        ctx.stroke();
+
+        // Stinger neon bulb
+        ctx.fillStyle = '#39ff14';
+        ctx.shadowColor = '#39ff14';
+        ctx.beginPath();
+        ctx.arc(p2x, p2y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (bId === 'chrono_leviathan') {
+      // Chronal Wake: rippling temporal shockwaves
+      ctx.globalCompositeOperation = 'lighter';
+      for (let w = 0; w < 3; w++) {
+        const waveTime = (time * 1.5 + w * 0.33) % 1;
+        const wr = r * (0.8 + waveTime * 1.0);
+        ctx.strokeStyle = `rgba(0, 243, 255, ${(1 - waveTime) * 0.35})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(-size * 0.15, 0, wr, Math.PI * 0.4, Math.PI * 1.6);
+        ctx.stroke();
+      }
+    } else if (bId === 'solar_colossus') {
+      // Intense Thermal Corona Shimmer
+      ctx.globalCompositeOperation = 'screen';
+      const heatPulse = 1.0 + Math.sin(time * 3) * 0.12;
+      const heatGrad = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.45 * heatPulse);
+      heatGrad.addColorStop(0, 'rgba(255, 68, 0, 0.4)');
+      heatGrad.addColorStop(0.6, 'rgba(255, 170, 0, 0.12)');
+      heatGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = heatGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.45 * heatPulse, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (bId === 'void_gorgon') {
+      // Swirling Relativistic Black Hole Accretion Disk
+      ctx.globalCompositeOperation = 'screen';
+      const diskRot = time * 0.8;
+      ctx.save();
+      ctx.rotate(diskRot);
+      for (let s = 0; s < 4; s++) {
+        const spiralAng = (s * Math.PI * 0.5);
+        ctx.strokeStyle = s % 2 === 0 ? 'rgba(255, 0, 60, 0.35)' : 'rgba(189, 0, 255, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        for (let a = 0; a < 2.5; a += 0.15) {
+          const dist = (r * 0.4) + a * (r * 0.55);
+          const curAng = spiralAng + a;
+          const sx = Math.cos(curAng) * dist;
+          const sy = Math.sin(curAng) * dist;
+          if (a === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
         ctx.stroke();
       }
       ctx.restore();
-    }
-  }
-
-  // ☀️ SOLAR COLOSSUS IGNIS RENDERING (Supernova Star-Eater)
-  renderBossColossus(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.005;
-
-    // 1. Blazing Outer Coronal Spikes (8 solar prominence flares)
-    ctx.save();
-    ctx.rotate(time * 0.6);
-    ctx.strokeStyle = '#ff3700';
-    ctx.shadowColor = '#ff5500';
-    ctx.shadowBlur = 24;
-    ctx.lineWidth = 3.5;
-
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI * 2) / 8;
-      const flarePulse = 1.0 + Math.sin(time * 3 + i) * 0.2;
-      const x0 = Math.cos(a) * (r * 0.7);
-      const y0 = Math.sin(a) * (r * 0.7);
-      const x1 = Math.cos(a) * (r * 1.45 * flarePulse);
-      const y1 = Math.sin(a) * (r * 1.45 * flarePulse);
-
+    } else if (bId === 'oblivion_harbinger') {
+      // Stealth Warp Distortion Wake
+      ctx.globalCompositeOperation = 'screen';
+      const warpGrad = ctx.createLinearGradient(-size * 0.4, 0, size * 0.2, 0);
+      warpGrad.addColorStop(0, 'rgba(153, 0, 255, 0.25)');
+      warpGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = warpGrad;
       ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-
-      // Flare tip sparks
-      ctx.fillStyle = '#ffe600';
-      ctx.beginPath();
-      ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
+      ctx.arc(-size * 0.15, 0, r * 1.1, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
-
-    // 2. Heavy Molten Armor Plating (Octagonal Star Dreadnought)
-    ctx.beginPath();
-    const spikes = 8;
-    for (let i = 0; i < spikes * 2; i++) {
-      const rad = i % 2 === 0 ? r * 1.05 : r * 0.68;
-      const a = (i * Math.PI) / spikes;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(28, 8, 0, 0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#ff4400';
-    ctx.lineWidth = 3.0;
-    ctx.stroke();
-
-    // 3. Counter-Rotating Inner Magma Ring
-    ctx.save();
-    ctx.rotate(-time * 1.2);
-    ctx.strokeStyle = '#ffaa00';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([10, 6]);
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. White-Hot Incandescent Fusion Core
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const corePulse = 0.85 + Math.sin(time * 4) * 0.2;
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffe600';
-    ctx.shadowBlur = 32;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.28 * corePulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Solar Corona Rings
-    ctx.strokeStyle = 'rgba(255, 60, 0, 0.6)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.55 * corePulse, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.restore();
   }
 
-  // 🌌 OBLIVION HARBINGER RENDERING (Void Extinction Titan)
-  renderBossHarbinger(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.004;
-    const pulse = Math.sin(time * 2.5) * 0.12;
-
-    // 1. 6 Undulating Void Tendrils Trailing Behind
+  // Over-Sprite Procedural FX: Gears turning, eyes glowing, cores swirling
+  renderBossOverFX(enemy, ctx, r, size, time, isFlashing, bId) {
     ctx.save();
-    ctx.strokeStyle = '#7b00ff';
-    ctx.shadowColor = '#bd00ff';
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = 3.5;
 
-    for (let i = 0; i < 6; i++) {
-      const baseAng = Math.PI - 1.1 + (i / 5) * 2.2;
-      const wave = Math.sin(time * 2 + i * 1.3) * 28;
-
-      const p0x = Math.cos(baseAng) * (r * 0.5);
-      const p0y = Math.sin(baseAng) * (r * 0.5);
-      const p1x = Math.cos(baseAng) * (r * 1.1) + Math.cos(baseAng + Math.PI / 2) * wave;
-      const p1y = Math.sin(baseAng) * (r * 1.1) + Math.sin(baseAng + Math.PI / 2) * wave;
-      const p2x = Math.cos(baseAng) * (r * 1.8) + Math.cos(baseAng + Math.PI / 2) * (wave * 1.8);
-      const p2y = Math.sin(baseAng) * (r * 1.8) + Math.sin(baseAng + Math.PI / 2) * (wave * 1.8);
-
-      ctx.beginPath();
-      ctx.moveTo(p0x, p0y);
-      ctx.quadraticCurveTo(p1x, p1y, p2x, p2y);
-      ctx.stroke();
-
-      // Void Tendril glowing tips
-      ctx.fillStyle = '#ff00aa';
-      ctx.beginPath();
-      ctx.arc(p2x, p2y, 4, 0, Math.PI * 2);
-      ctx.fill();
+    if (bId === 'nexus_architect') {
+      this.renderBossNexusFX(enemy, ctx, r, size, time);
+    } else if (bId === 'chrono_leviathan') {
+      this.renderBossLeviathanFX(enemy, ctx, r, size, time);
+    } else if (bId === 'apex_overmind') {
+      this.renderApexOvermindFX(enemy, ctx, r, size, time);
+    } else if (bId === 'hive_queen_scylla') {
+      this.renderBossScyllaFX(enemy, ctx, r, size, time);
+    } else if (bId === 'solar_colossus') {
+      this.renderBossColossusFX(enemy, ctx, r, size, time);
+    } else if (bId === 'void_gorgon') {
+      this.renderBossVoidGorgonFX(enemy, ctx, r, size, time);
+    } else if (bId === 'oblivion_harbinger') {
+      this.renderBossHarbingerFX(enemy, ctx, r, size, time);
+    } else if (bId === 'giga_behemoth') {
+      this.renderBossBehemothFX(enemy, ctx, r, size, time);
     }
+
     ctx.restore();
-
-    // 2. Eldritch Swept-Back Void Wings & Armored Chassis
-    ctx.beginPath();
-    ctx.moveTo(r * 1.35, 0);
-    ctx.lineTo(r * 0.4, -r * 0.85);
-    ctx.lineTo(-r * 0.5, -r * 1.25);
-    ctx.lineTo(-r * 0.8, -r * 0.6);
-    ctx.lineTo(-r * (1.1 + pulse), 0);
-    ctx.lineTo(-r * 0.8, r * 0.6);
-    ctx.lineTo(-r * 0.5, r * 1.25);
-    ctx.lineTo(r * 0.4, r * 0.85);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(12, 0, 24, 0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#9900ff';
-    ctx.lineWidth = 3.2;
-    ctx.stroke();
-
-    // Wing energy channels
-    ctx.strokeStyle = '#bd00ff';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(r * 0.6, -r * 0.4);
-    ctx.lineTo(-r * 0.3, -r * 1.0);
-    ctx.moveTo(r * 0.6, r * 0.4);
-    ctx.lineTo(-r * 0.3, r * 1.0);
-    ctx.stroke();
-
-    // 3. Central Dark Matter Singularity Heart
-    ctx.save();
-    ctx.rotate(time * 2.4);
-    ctx.strokeStyle = '#ff00aa';
-    ctx.lineWidth = 2.8;
-    ctx.shadowColor = '#bd00ff';
-    ctx.shadowBlur = 25;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Black Hole Core
-    ctx.fillStyle = '#000000';
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Pulsing Violet Eye
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#bd00ff';
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.12 * (1.0 + Math.sin(time * 5) * 0.3), 0, Math.PI * 2);
-    ctx.fill();
   }
 
-  // 👑 APEX CYBER-OVERMIND RENDERING (Supreme Apex Singularity)
-  renderBossOvermind(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.005;
-
-    // 1. Four Orbiting Cyber Satellite Prisms
+  // Helper method: renders authentic mechanical gear rings with cogs
+  renderGearRing(ctx, radius, cogs, cogH, rotAngle, color, fill = null) {
     ctx.save();
-    for (let p = 0; p < 4; p++) {
-      const pAngle = (p * Math.PI / 2) + (time * 1.5);
-      const pDist = r * 1.5;
-      const px = Math.cos(pAngle) * pDist;
-      const py = Math.sin(pAngle) * pDist;
-
-      // Connecting energy laser cord to central chassis
-      ctx.strokeStyle = 'rgba(0, 255, 204, 0.4)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-
-      // Satellite Diamond Prism
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(-time * 3);
-      ctx.fillStyle = '#061a1e';
-      ctx.strokeStyle = '#00ffcc';
-      ctx.shadowColor = '#00ffcc';
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(12, 0);
-      ctx.lineTo(0, -9);
-      ctx.lineTo(-12, 0);
-      ctx.lineTo(0, 9);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Prism glowing center
-      ctx.fillStyle = '#ffe600';
-      ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-
-    // 2. Concentric Counter-Rotating Outer Cyber-Hex
-    ctx.save();
-    ctx.rotate(time * 0.8);
-    ctx.strokeStyle = '#00ffcc';
-    ctx.shadowColor = '#00ffcc';
-    ctx.shadowBlur = 22;
-    ctx.lineWidth = 3.0;
-
+    ctx.rotate(rotAngle);
     ctx.beginPath();
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI * 2) / 12;
-      const rad = i % 2 === 0 ? r * 1.15 : r * 0.85;
+    const count = cogs * 2;
+    for (let i = 0; i < count; i++) {
+      const a = (i * Math.PI) / cogs;
+      const rad = i % 2 === 0 ? radius + cogH * 0.5 : radius - cogH * 0.5;
       const x = Math.cos(a) * rad;
       const y = Math.sin(a) * rad;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = 'rgba(2, 18, 22, 0.96)';
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // 3. Inner Rotating Gold Circuit Octagon
-    ctx.save();
-    ctx.rotate(-time * 1.4);
-    ctx.strokeStyle = '#ffe600';
-    ctx.shadowColor = '#ffe600';
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = 2.5;
-
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const x = Math.cos(a) * (r * 0.6);
-      const y = Math.sin(a) * (r * 0.6);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. Apex White-Gold Hyper-Cube Matrix Core
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const corePulse = 0.9 + Math.sin(time * 5) * 0.25;
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#00ffcc';
-    ctx.shadowBlur = 32;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.3 * corePulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Matrix Ring Pulse
-    ctx.strokeStyle = 'rgba(0, 255, 204, 0.8)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.5 * corePulse, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.restore();
   }
 
-  // 🐉 COSMIC CHIMERA OUROBOROS RENDERING (Dimensional Chaos Dragon)
-  renderBossOuroboros(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.005;
-
-    // 1. Dual Interlocked Infinity Rings (Hyperspace Gateway)
+  // 1. NEXUS ARCHITECT: 3 Concentric Mechanical Gears & Prismatic Core
+  renderBossNexusFX(enemy, ctx, r, size, time) {
     ctx.save();
-    ctx.rotate(time * 0.7);
-    ctx.strokeStyle = '#ff00aa';
-    ctx.shadowColor = '#ff0077';
-    ctx.shadowBlur = 24;
-    ctx.lineWidth = 3.0;
 
-    for (let side = -1; side <= 1; side += 2) {
+    // Gear 1 (Outer Clockwise Gear with 16 cogs)
+    this.renderGearRing(ctx, size * 0.43, 16, 12, time * 0.6, '#ffe600');
+
+    // Gear 2 (Middle Counter-Clockwise Gear with 12 cogs)
+    this.renderGearRing(ctx, size * 0.29, 12, 10, -time * 0.9, '#00f3ff');
+
+    // Gear 3 (Inner Clockwise Gear with 8 cogs)
+    this.renderGearRing(ctx, size * 0.17, 8, 8, time * 1.4, '#ff00aa', 'rgba(15, 12, 28, 0.4)');
+
+    // 4 Orbital Focus Nodes at the outer gear perimeter
+    const nodeRot = time * 0.6;
+    for (let k = 0; k < 4; k++) {
+      const na = nodeRot + (k * Math.PI * 0.5);
+      const nx = Math.cos(na) * (size * 0.43);
+      const ny = Math.sin(na) * (size * 0.43);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = k % 2 === 0 ? '#ffe600' : '#ff00aa';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.ellipse(side * (r * 0.45), 0, r * 0.65, r * 0.38, (side * time * 0.5), 0, Math.PI * 2);
+      ctx.arc(nx, ny, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Central Crystalline Diamond Core with Rainbow Chromatic Dispersion Rays
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const corePulse = 1.0 + Math.sin(time * 3) * 0.22;
+    ctx.rotate(time * 1.2);
+
+    // 4-point diamond core
+    const diamondR = r * 0.22 * corePulse;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffe600';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.moveTo(diamondR, 0);
+    ctx.lineTo(0, diamondR * 0.7);
+    ctx.lineTo(-diamondR, 0);
+    ctx.lineTo(0, -diamondR * 0.7);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4 Chromatic Dispersion Rays
+    const hue = Math.floor((time * 120) % 360);
+    ctx.strokeStyle = `hsl(${hue}, 100%, 75%)`;
+    ctx.lineWidth = 2.5;
+    for (let d = 0; d < 4; d++) {
+      const da = (d * Math.PI * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(da) * (diamondR * 2.2), Math.sin(da) * (diamondR * 2.2));
       ctx.stroke();
     }
     ctx.restore();
 
-    // 2. 8 Undulating Serpent Claws & Dimensional Scales
+    ctx.restore();
+  }
+
+  // 2. CHRONO LEVIATHAN: 2 Spinning Chronal Gears & Roaring Dragon Maw
+  renderBossLeviathanFX(enemy, ctx, r, size, time) {
     ctx.save();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI * 2) / 8 + time * 0.4;
-      const wave = Math.sin(time * 3 + i * 1.5) * 18;
-      const x1 = Math.cos(a) * (r * 1.25) + Math.cos(a + Math.PI / 2) * wave;
-      const y1 = Math.sin(a) * (r * 1.25) + Math.sin(a + Math.PI / 2) * wave;
 
-      ctx.strokeStyle = i % 2 === 0 ? '#ff00aa' : '#00f3ff';
-      ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 16;
-      ctx.lineWidth = 2.5;
+    // Gear 1 (Outer Chronal Gear with 12 cogs) around dragon core
+    this.renderGearRing(ctx, size * 0.28, 12, 9, -time * 0.7, '#00f3ff');
 
+    // Gear 2 (Inner Chronal Gear with 8 cogs)
+    this.renderGearRing(ctx, size * 0.17, 8, 7, time * 1.2, '#39ff14');
+
+    // Roaring Energy Maw at prow/mouth [+size * 0.42, 0]
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const mawX = size * 0.42;
+    const mawPulse = 1.0 + Math.sin(time * 4) * 0.25;
+
+    // Tachyon intake vortex
+    const mawGrad = ctx.createRadialGradient(mawX, 0, 0, mawX, 0, 20 * mawPulse);
+    mawGrad.addColorStop(0, '#ffffff');
+    mawGrad.addColorStop(0.4, '#00f3ff');
+    mawGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = mawGrad;
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.arc(mawX, 0, 18 * mawPulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twin Piercing Emerald Dragon Eyes [+size * 0.27, ±size * 0.1]
+    const eyeYOffsets = [-size * 0.1, size * 0.1];
+    ctx.fillStyle = '#00ffcc';
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 14;
+    eyeYOffsets.forEach(ey => {
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * (r * 0.4), Math.sin(a) * (r * 0.4));
-      ctx.quadraticCurveTo(Math.cos(a) * (r * 0.8), Math.sin(a) * (r * 0.8), x1, y1);
-      ctx.stroke();
+      ctx.ellipse(size * 0.27, ey, 5.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Astral Talon
+      // Slit pupil
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
+      ctx.arc(size * 0.27 + 1, ey, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // 3. APEX OVERMIND: Massive Central Cyber Eye (Tracks Player) & Dual Orbital Rings
+  renderApexOvermindFX(enemy, ctx, r, size, time) {
+    ctx.save();
+
+    // Dual 3D Perspective Orbital Rings
+    ctx.save();
+    ctx.rotate(time * 0.8);
+    ctx.scale(1, 0.42);
+    ctx.strokeStyle = 'rgba(0, 255, 204, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.38, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 4 Orbiting Scanner Sensors
+    for (let k = 0; k < 4; k++) {
+      const sa = (k * Math.PI * 0.5);
+      ctx.fillStyle = '#00ffcc';
+      ctx.beginPath();
+      ctx.arc(Math.cos(sa) * (size * 0.38), Math.sin(sa) * (size * 0.38), 5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    // 3. Central Twin-Headed Cyber-Chimera Armor
+    ctx.save();
+    ctx.rotate(-time * 1.1);
+    ctx.scale(0.48, 1);
+    ctx.strokeStyle = 'rgba(255, 230, 0, 0.45)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(r * 1.3, 0); // Front Horn
-    ctx.lineTo(r * 0.7, -r * 0.8);
-    ctx.lineTo(-r * 0.3, -r * 1.15);
-    ctx.lineTo(-r * 0.9, -r * 0.6);
-    ctx.lineTo(-r * 1.3, 0); // Tail
-    ctx.lineTo(-r * 0.9, r * 0.6);
-    ctx.lineTo(-r * 0.3, r * 1.15);
-    ctx.lineTo(r * 0.7, r * 0.8);
-    ctx.closePath();
+    ctx.arc(0, 0, size * 0.26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = 'rgba(25, 0, 30, 0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#ff00aa';
-    ctx.lineWidth = 3.5;
+    // Massive Central Cybernetic Ocular Eye [0, 0]
+    ctx.save();
+    const eyeR = r * 0.28;
+
+    // Metallic iris aperture ring with 8 tick marks
+    ctx.strokeStyle = '#00ffcc';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#00ffcc';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(0, 0, eyeR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Twin Dragon Visors
-    ctx.fillStyle = '#00f3ff';
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.ellipse(r * 0.45, -r * 0.3, 10, 4, 0.4, 0, Math.PI * 2);
-    ctx.ellipse(r * 0.45, r * 0.3, 10, 4, -0.4, 0, Math.PI * 2);
-    ctx.fill();
+    // Active Eye Tracking (looks directly at player)
+    let pupilX = 0, pupilY = 0;
+    if (window.gameInstance && window.gameInstance.player) {
+      const p = window.gameInstance.player;
+      const worldAng = Math.atan2(p.y - enemy.y, p.x - enemy.x);
+      const localAng = worldAng - enemy.angle;
+      const maxOffset = eyeR * 0.38;
+      pupilX = Math.cos(localAng) * maxOffset;
+      pupilY = Math.sin(localAng) * maxOffset;
+    }
 
-    // 4. Chaos Rift Dimensional Core
-    ctx.save();
+    // Glowing Cyan Retina
     ctx.globalCompositeOperation = 'lighter';
-    const corePulse = 0.9 + Math.sin(time * 6) * 0.2;
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ff00aa';
-    ctx.shadowBlur = 35;
+    const retinaGrad = ctx.createRadialGradient(pupilX, pupilY, 0, 0, 0, eyeR * 0.85);
+    retinaGrad.addColorStop(0, '#ffffff');
+    retinaGrad.addColorStop(0.35, '#00ffcc');
+    retinaGrad.addColorStop(0.75, '#005577');
+    retinaGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = retinaGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.28 * corePulse, 0, Math.PI * 2);
+    ctx.arc(0, 0, eyeR * 0.82, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
-  }
 
-  // 👑 CHRONOS DEUS PRIME RENDERING (The Primordial God-Engine)
-  renderBossChronosDeus(enemy, ctx, r, drawColor) {
-    const time = performance.now() * 0.004;
+    // Dilating Pupil
+    const pupilR = eyeR * (0.28 + Math.sin(time * 3.5) * 0.08);
+    ctx.fillStyle = '#040d1a';
+    ctx.beginPath();
+    ctx.arc(pupilX, pupilY, pupilR, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 1. Six Radiant Celestial Seraph Wings (Godlike Span)
-    ctx.save();
-    ctx.strokeStyle = '#ffe600';
-    ctx.shadowColor = '#ffaa00';
-    ctx.shadowBlur = 28;
-    ctx.lineWidth = 3.5;
-
-    for (let wing = 0; wing < 6; wing++) {
-      const baseAng = (wing * Math.PI) / 3 + Math.sin(time * 2 + wing) * 0.08;
-      const wingLength = r * 1.55;
-
+    // Intense Cyan Lens Flare Burst with 4-point cross diffraction rays
+    ctx.strokeStyle = 'rgba(0, 255, 204, 0.8)';
+    ctx.lineWidth = 2;
+    for (let c = 0; c < 4; c++) {
+      const ca = (c * Math.PI * 0.5) + (time * 0.5);
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      const tipX = Math.cos(baseAng) * wingLength;
-      const tipY = Math.sin(baseAng) * wingLength;
-      const ctrlX = Math.cos(baseAng + 0.35) * (wingLength * 0.7);
-      const ctrlY = Math.sin(baseAng + 0.35) * (wingLength * 0.7);
-
-      ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+      ctx.moveTo(pupilX, pupilY);
+      ctx.lineTo(pupilX + Math.cos(ca) * (eyeR * 1.8), pupilY + Math.sin(ca) * (eyeR * 1.8));
       ctx.stroke();
-
-      // Wing feathers
-      for (let f = 1; f <= 3; f++) {
-        const fx0 = tipX * (f / 3.5);
-        const fy0 = tipY * (f / 3.5);
-        const fx1 = fx0 + Math.cos(baseAng + 0.6) * (30 * f);
-        const fy1 = fy0 + Math.sin(baseAng + 0.6) * (30 * f);
-        ctx.beginPath();
-        ctx.moveTo(fx0, fy0);
-        ctx.lineTo(fx1, fy1);
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(fx1, fy1, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
     ctx.restore();
 
-    // 2. Triple Concentric Clockwork Gyro-Rings
-    [
-      { rad: r * 1.15, speed: 0.9, color: '#ffe600', dash: [14, 8] },
-      { rad: r * 0.85, speed: -1.3, color: '#ffffff', dash: [10, 6] },
-      { rad: r * 0.55, speed: 1.8, color: '#ff7700', dash: [8, 4] }
-    ].forEach((ring) => {
-      ctx.save();
-      ctx.rotate(time * ring.speed);
-      ctx.strokeStyle = ring.color;
-      ctx.shadowColor = ring.color;
-      ctx.shadowBlur = 20;
-      ctx.lineWidth = 2.8;
-      ctx.setLineDash(ring.dash);
+    ctx.restore();
+  }
+
+  // 4. HIVE QUEEN SCYLLA: 6 Compound Ruby Eyes & Pulsing Acid Brood Sac
+  renderBossScyllaFX(enemy, ctx, r, size, time) {
+    ctx.save();
+
+    // Pulsing Bioluminescent Brood Sac at rear [-size * 0.23, 0]
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const sacX = -size * 0.23;
+    const sacPulse = 1.0 + Math.sin(time * 3.2) * 0.16;
+    const sacR = r * 0.35 * sacPulse;
+
+    const sacGrad = ctx.createRadialGradient(sacX, 0, sacR * 0.2, sacX, 0, sacR);
+    sacGrad.addColorStop(0, 'rgba(57, 255, 20, 0.7)');
+    sacGrad.addColorStop(0.65, 'rgba(183, 0, 255, 0.4)');
+    sacGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = sacGrad;
+    ctx.shadowColor = '#39ff14';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.arc(sacX, 0, sacR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5 Glowing Acid Eggs swirling inside the sac
+    for (let e = 0; e < 5; e++) {
+      const ea = time * 2.0 + (e * (Math.PI * 2 / 5));
+      const ed = sacR * 0.45;
+      const ex = sacX + Math.cos(ea) * ed;
+      const ey = Math.sin(ea) * ed;
+      ctx.fillStyle = '#39ff14';
       ctx.beginPath();
-      ctx.arc(0, 0, ring.rad, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 6 Glowing Predatory Compound Eyes on the head
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const eyes = [
+      [size * 0.32, -size * 0.07],
+      [size * 0.32, size * 0.07],
+      [size * 0.25, -size * 0.13],
+      [size * 0.25, size * 0.13],
+      [size * 0.18, -size * 0.18],
+      [size * 0.18, size * 0.18]
+    ];
+
+    eyes.forEach(([ex, ey], idx) => {
+      const ep = 1.0 + Math.sin(time * 4 + idx * 0.8) * 0.25;
+      ctx.fillStyle = '#ff0055';
+      ctx.shadowColor = '#ff0055';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.8 * ep, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gleaming pinprick highlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex + 1, ey - 1, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // 5. SOLAR COLOSSUS: Boiling Thermonuclear Sun Core & Solar Prominence Loops
+  renderBossColossusFX(enemy, ctx, r, size, time) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Thermonuclear Sun Core at [0, 0]
+    const coreR = r * 0.32;
+    const corePulse = 1.0 + Math.sin(time * 3.5) * 0.15;
+
+    // 3 Rotating Plasma Layers
+    const layers = [
+      { r: coreR * 1.05 * corePulse, speed: time * 1.5, col: '#ff4400' },
+      { r: coreR * 0.75 * corePulse, speed: -time * 2.2, col: '#ffaa00' },
+      { r: coreR * 0.45 * corePulse, speed: time * 3.0, col: '#ffffff' }
+    ];
+
+    layers.forEach(lyr => {
+      ctx.save();
+      ctx.rotate(lyr.speed);
+      ctx.fillStyle = lyr.col;
+      ctx.shadowColor = lyr.col;
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(0, 0, lyr.r, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
 
-    // 3. Central Twelve-Point Divine Chronos Chassis
-    ctx.beginPath();
-    const spikes = 12;
-    for (let i = 0; i < spikes * 2; i++) {
-      const rad = i % 2 === 0 ? r * 0.92 : r * 0.55;
-      const a = (i * Math.PI) / spikes;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(25, 20, 2, 0.98)';
-    ctx.fill();
-    ctx.strokeStyle = '#ffe600';
-    ctx.lineWidth = 3.2;
-    ctx.stroke();
+    // 4 Dynamic Solar Prominence Magnetic Loops arching out from the core
+    ctx.lineWidth = 3.5;
+    for (let p = 0; p < 4; p++) {
+      const pa = time * 0.8 + (p * Math.PI * 0.5);
+      const pLen = coreR * (1.6 + Math.sin(time * 4 + p) * 0.3);
 
-    // 4. Blinding Genesis Supernova God-Core
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const corePulse = 1.0 + Math.sin(time * 5) * 0.28;
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#fffb00';
-    ctx.shadowBlur = 40;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.32 * corePulse, 0, Math.PI * 2);
-    ctx.fill();
+      const p0x = Math.cos(pa - 0.2) * coreR;
+      const p0y = Math.sin(pa - 0.2) * coreR;
+      const pMidX = Math.cos(pa) * pLen;
+      const pMidY = Math.sin(pa) * pLen;
+      const p1x = Math.cos(pa + 0.2) * coreR;
+      const p1y = Math.sin(pa + 0.2) * coreR;
 
-    // Holy Nova Flares
-    ctx.strokeStyle = 'rgba(255, 230, 0, 0.9)';
-    ctx.lineWidth = 2.5;
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4 + time * 2;
+      ctx.strokeStyle = p % 2 === 0 ? '#ff4400' : '#ffe600';
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a) * (r * 0.75 * corePulse), Math.sin(a) * (r * 0.75 * corePulse));
+      ctx.moveTo(p0x, p0y);
+      ctx.quadraticCurveTo(pMidX, pMidY, p1x, p1y);
       ctx.stroke();
     }
+
+    // Twin Blazing Molten Eyes at [+size * 0.25, ±size * 0.12]
+    [-size * 0.12, size * 0.12].forEach(ey => {
+      ctx.fillStyle = '#ffe600';
+      ctx.shadowColor = '#ff4400';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.ellipse(size * 0.25, ey, 6, 3, 0.2 * Math.sign(ey), 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     ctx.restore();
   }
+
+  // 6. VOID GORGON: Singularity Event Horizon & 4 Hydra Tentacle Eyes
+  renderBossVoidGorgonFX(enemy, ctx, r, size, time) {
+    ctx.save();
+
+    // Central Jet-Black Singularity Sphere with Ultraviolet Photon Sphere Rim
+    const singR = r * 0.26;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#020005';
+    ctx.beginPath();
+    ctx.arc(0, 0, singR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Luminous Photon Sphere Ring
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = '#ff003c';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = '#ff00aa';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.arc(0, 0, singR * (1.0 + Math.sin(time * 4) * 0.1), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4 Hydra Tentacle Heads Glowing Eyes
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const hydraEyes = [
+      [size * 0.26, -size * 0.24],
+      [size * 0.26, size * 0.24],
+      [-size * 0.24, -size * 0.26],
+      [-size * 0.24, size * 0.26]
+    ];
+
+    hydraEyes.forEach(([hx, hy], idx) => {
+      const ep = 1.0 + Math.sin(time * 3 + idx) * 0.25;
+      ctx.fillStyle = '#ff003c';
+      ctx.shadowColor = '#ff003c';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.5 * ep, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Slit pupil
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx + 1, hy, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // 7. OBLIVION HARBINGER: Dark Matter Core & Crackling Electric Lightning
+  renderBossHarbingerFX(enemy, ctx, r, size, time) {
+    ctx.save();
+
+    // Dark Matter Void Core [-size * 0.05, 0]
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const coreX = -size * 0.05;
+    const coreR = r * 0.24 * (1.0 + Math.sin(time * 3) * 0.18);
+    const grad = ctx.createRadialGradient(coreX, 0, 0, coreX, 0, coreR);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.35, '#9900ff');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.shadowColor = '#bd00ff';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.arc(coreX, 0, coreR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3 Procedural Violet Lightning Arcs crackling across the delta wings
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#bd00ff';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 12;
+
+    for (let l = 0; l < 3; l++) {
+      const lSide = l % 2 === 0 ? -1 : 1;
+      const startX = coreX;
+      const startY = 0;
+      const endX = -size * 0.22 + (Math.random() - 0.5) * 15;
+      const endY = lSide * (size * 0.35) + (Math.random() - 0.5) * 15;
+      const midX = (startX + endX) * 0.5 + (Math.random() - 0.5) * 20;
+      const midY = (startY + endY) * 0.5 + (Math.random() - 0.5) * 20;
+
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(midX, midY, endX, endY);
+      ctx.stroke();
+    }
+
+    // Antimatter Spinal Lance Prow Flare [+size * 0.44, 0]
+    ctx.fillStyle = '#ff00aa';
+    ctx.shadowColor = '#ff00aa';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(size * 0.44, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // 8. GIGA BEHEMOTH: Knight-Rider / Cylon Scanning Visor & Thermal Vents
+  renderBossBehemothFX(enemy, ctx, r, size, time) {
+    ctx.save();
+
+    // Command Bridge Visor Slit [+size * 0.14, 0]
+    const bridgeX = size * 0.14;
+    const visorW = 30;
+    const visorH = 6;
+
+    // Dark visor housing
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(bridgeX - visorW * 0.5, -visorH * 0.5, visorW, visorH);
+
+    // Oscillating Ruby Red Laser Scanner Beam
+    const scanOffset = Math.sin(time * 5.0) * (visorW * 0.4);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const beamGrad = ctx.createRadialGradient(bridgeX + scanOffset, 0, 0, bridgeX + scanOffset, 0, 10);
+    beamGrad.addColorStop(0, '#ffffff');
+    beamGrad.addColorStop(0.3, '#ff0055');
+    beamGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = beamGrad;
+    ctx.shadowColor = '#ff0055';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(bridgeX + scanOffset, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Pulsing Reactor Heat Radiator Vents [-size * 0.16, ±size * 0.22]
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ventPulse = 0.5 + Math.sin(time * 3.5) * 0.35;
+    const ventYOffsets = [-size * 0.22, size * 0.22];
+    ctx.fillStyle = `rgba(255, 120, 0, ${ventPulse})`;
+    ctx.shadowColor = '#ff7800';
+    ctx.shadowBlur = 14;
+
+    ventYOffsets.forEach(vy => {
+      ctx.fillRect(-size * 0.18, vy - 4, 16, 8);
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // Weapon Hardpoint Muzzle Flashes (Exact cannon barrels firing)
+  renderBossMuzzleFlashes(enemy, ctx, r) {
+    if (!enemy.muzzleFlashes || enemy.muzzleFlashes.length === 0) return;
+    const now = performance.now();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = enemy.muzzleFlashes.length - 1; i >= 0; i--) {
+      const mf = enemy.muzzleFlashes[i];
+      const elapsed = (now - mf.time) * 0.001;
+      if (elapsed > 0.28) {
+        enemy.muzzleFlashes.splice(i, 1);
+        continue;
+      }
+
+      const life = 1 - elapsed / 0.28;
+      const flashR = (8 + elapsed * 35) * life;
+      const col = mf.color || '#ffe600';
+
+      // 8-point diamond star burst
+      ctx.save();
+      ctx.translate(mf.localX, mf.localY);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 24 * life;
+      ctx.globalAlpha = life;
+
+      // Central incandescent core
+      ctx.beginPath();
+      ctx.arc(0, 0, flashR * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cross spikes
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5 * life;
+      for (let s = 0; s < 4; s++) {
+        const sa = (s * Math.PI * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(sa) * flashR, -Math.sin(sa) * flashR);
+        ctx.lineTo(Math.cos(sa) * flashR, Math.sin(sa) * flashR);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Vector geometry fallback while sprite loads
+  renderBossVectorFallback(enemy, ctx, r, drawColor, bId) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 18, 32, 0.9)';
+    ctx.strokeStyle = drawColor;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
 
   renderBossWorldBar(boss) {
     const ctx = this.ctx;

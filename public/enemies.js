@@ -264,12 +264,13 @@ const BOSS_CONFIGS = {
     subtitle: 'WAVE 1 ARMORED DREADNOUGHT',
     hp: 18500,
     speed: 72,
-    radius: 58,
+    radius: 78,
     damage: 55,
     xpVal: 1800,
     color: '#ff007f',
     score: 8000,
-    shape: 'boss_hex'
+    shape: 'boss_hex',
+    sprite: 'assets/sprite_boss_giga_behemoth.png'
   },
   hive_queen_scylla: {
     type: 'boss',
@@ -278,12 +279,13 @@ const BOSS_CONFIGS = {
     subtitle: 'BIOMECHANICAL SWARM MATRIARCH',
     hp: 48000,
     speed: 80,
-    radius: 74,
+    radius: 88,
     damage: 80,
     xpVal: 3800,
     color: '#e000ff',
     score: 25000,
-    shape: 'boss_scylla'
+    shape: 'boss_scylla',
+    sprite: 'assets/sprite_boss_hive_queen_scylla.png'
   },
   chrono_leviathan: {
     type: 'boss',
@@ -292,12 +294,13 @@ const BOSS_CONFIGS = {
     subtitle: 'TIME-DILATION VOID LEVIATHAN',
     hp: 95000,
     speed: 88,
-    radius: 70,
+    radius: 94,
     damage: 95,
     xpVal: 6500,
     color: '#00f3ff',
     score: 45000,
-    shape: 'boss_star'
+    shape: 'boss_star',
+    sprite: 'assets/sprite_boss_chrono_leviathan.png'
   },
   void_gorgon: {
     type: 'boss',
@@ -306,12 +309,13 @@ const BOSS_CONFIGS = {
     subtitle: 'COSMIC SINGULARITY HYDRA',
     hp: 180000,
     speed: 85,
-    radius: 88,
+    radius: 102,
     damage: 120,
     xpVal: 10000,
     color: '#ff003c',
     score: 90000,
-    shape: 'boss_gorgon'
+    shape: 'boss_gorgon',
+    sprite: 'assets/sprite_boss_void_gorgon.png'
   },
   nexus_architect: {
     type: 'boss',
@@ -320,12 +324,13 @@ const BOSS_CONFIGS = {
     subtitle: 'SUPREME BULLET-HELL DEMIURGE',
     hp: 320000,
     speed: 92,
-    radius: 85,
+    radius: 108,
     damage: 140,
     xpVal: 18000,
     color: '#ffe600',
     score: 180000,
-    shape: 'boss_nexus'
+    shape: 'boss_nexus',
+    sprite: 'assets/sprite_boss_nexus_architect.png'
   },
 
   // ☀️ NEW BOSS 6: Solar Colossus Ignis (Supernova Star-Eater)
@@ -336,12 +341,13 @@ const BOSS_CONFIGS = {
     subtitle: 'SUPERNOVA STAR-EATER TITAN',
     hp: 550000,
     speed: 86,
-    radius: 94,
+    radius: 114,
     damage: 160,
     xpVal: 25000,
     color: '#ff4400',
     score: 280000,
-    shape: 'boss_colossus'
+    shape: 'boss_colossus',
+    sprite: 'assets/sprite_boss_solar_colossus.png'
   },
 
   // 🌌 NEW BOSS 7: Oblivion Harbinger Abyss (Void Extinction Entity)
@@ -352,12 +358,13 @@ const BOSS_CONFIGS = {
     subtitle: 'COSMIC EXTINCTION ENTITY',
     hp: 850000,
     speed: 90,
-    radius: 104,
+    radius: 120,
     damage: 190,
     xpVal: 35000,
     color: '#9900ff',
     score: 450000,
-    shape: 'boss_harbinger'
+    shape: 'boss_harbinger',
+    sprite: 'assets/sprite_boss_oblivion_harbinger.png'
   },
 
   // 👑 NEW BOSS 8: Apex Cyber-Overmind (Final Infinite Singularity)
@@ -368,12 +375,13 @@ const BOSS_CONFIGS = {
     subtitle: 'SUPREME APEX SINGULARITY',
     hp: 1400000,
     speed: 96,
-    radius: 118,
+    radius: 130,
     damage: 220,
     xpVal: 50000,
     color: '#00ffcc',
     score: 1000000,
-    shape: 'boss_overmind'
+    shape: 'boss_overmind',
+    sprite: 'assets/sprite_boss_apex_overmind.png'
   },
 
   // 🐉 NEW BOSS 9: Cosmic Chimera Ouroboros (Dimensional Chaos Dragon)
@@ -650,6 +658,40 @@ class Enemy {
     this.singularityTimer = 0;
     this.crossLaserAngle = 0;
     this.crossLaserActive = false;
+    this.muzzleFlashes = [];
+    this.bossAnimTimer = 0;
+  }
+
+  getHardpoint(localXRatio, localYRatio) {
+    const r = this.radius;
+    const cos = Math.cos(this.angle);
+    const sin = Math.sin(this.angle);
+    const hx = localXRatio * r;
+    const hy = localYRatio * r;
+    return {
+      x: this.x + cos * hx - sin * hy,
+      y: this.y + sin * hx + cos * hy,
+      localX: hx,
+      localY: hy
+    };
+  }
+
+  triggerMuzzleFlash(localXRatio, localYRatio, color = null, particleCount = 8) {
+    if (!this.muzzleFlashes) this.muzzleFlashes = [];
+    const hp = this.getHardpoint(localXRatio, localYRatio);
+    const flashCol = color || this.color || '#ff007f';
+    this.muzzleFlashes.push({
+      localX: hp.localX,
+      localY: hp.localY,
+      time: performance.now(),
+      color: flashCol
+    });
+    if (this.muzzleFlashes.length > 14) this.muzzleFlashes.shift();
+
+    if (window.gameInstance && window.gameInstance.renderer && window.gameInstance.renderer.particles) {
+      window.gameInstance.renderer.particles.spawnBurst(hp.x, hp.y, particleCount, flashCol, 180, 0.22);
+    }
+    return hp;
   }
 
   takeDamage(amount, isCrit = false) {
@@ -1293,45 +1335,60 @@ class Enemy {
 
   executeGigaBehemothPattern(player, bulletsArray, shockwavesArray) {
     if (this.attackPhase === 0) {
-      // 16-way bullet blossom
-      const count = 16;
-      for (let i = 0; i < count; i++) {
-        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 0.5);
-        bulletsArray.push({
-          x: this.x,
-          y: this.y,
-          vx: Math.cos(ang) * 260,
-          vy: Math.sin(ang) * 260,
-          radius: 8,
-          color: '#ff007f',
-          damage: 26,
-          life: 5.0,
-          isEnemy: true
-        });
-      }
+      // 16-way broadside barrage from 4 hull turrets
+      const turrets = [
+        [0.35, -0.55],
+        [0.35, 0.55],
+        [-0.25, -0.6],
+        [-0.25, 0.6]
+      ];
+      turrets.forEach(([tx, ty], tIdx) => {
+        const hp = this.triggerMuzzleFlash(tx, ty, '#ff007f', 6);
+        for (let i = 0; i < 4; i++) {
+          const ang = (tIdx * Math.PI * 0.5) + (i * 0.22 - 0.33) + (this.aiTimer * 0.5);
+          bulletsArray.push({
+            x: hp.x,
+            y: hp.y,
+            vx: Math.cos(ang) * 260,
+            vy: Math.sin(ang) * 260,
+            radius: 8,
+            color: '#ff007f',
+            damage: 26,
+            life: 5.0,
+            isEnemy: true
+          });
+        }
+      });
       if (window.soundEngine) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 1) {
-      // 3-spread aimed shotgun bursts
-      for (let s = -2; s <= 2; s++) {
-        const ang = this.angle + s * 0.16;
+      // Heavy shotgun burst from Prow Railgun and Twin Triple Turrets
+      const hpCenter = this.triggerMuzzleFlash(0.92, 0, '#ffe600', 10);
+      const hpTop = this.triggerMuzzleFlash(0.05, -0.52, '#ffaa00', 6);
+      const hpBot = this.triggerMuzzleFlash(0.05, 0.52, '#ffaa00', 6);
+
+      const origins = [hpTop, hpCenter, hpCenter, hpCenter, hpBot];
+      origins.forEach((orig, idx) => {
+        const spread = (idx - 2) * 0.14;
+        const ang = this.angle + spread;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: orig.x,
+          y: orig.y,
           vx: Math.cos(ang) * 380,
           vy: Math.sin(ang) * 380,
           radius: 9,
-          color: '#ffaa00',
+          color: idx === 1 || idx === 2 || idx === 3 ? '#ffe600' : '#ffaa00',
           damage: 32,
           life: 4.0,
           isEnemy: true
         });
-      }
+      });
       if (window.soundEngine) window.soundEngine.playMissileLaunch();
     } else if (this.attackPhase === 2) {
-      // Shockwave stomp
+      // Shockwave stomp from reactor core
+      const hp = this.triggerMuzzleFlash(-0.05, 0, '#ff007f', 14);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hp.x,
+        y: hp.y,
         radius: 10,
         maxRadius: 360,
         speed: 450,
@@ -1341,13 +1398,15 @@ class Enemy {
       });
       if (window.soundEngine) window.soundEngine.playExplosion(true);
     } else {
-      // Spiral bullet storm
+      // Alternating rapid-fire spiral from upper and lower turrets
+      const isUpper = Math.floor(this.aiTimer * 8) % 2 === 0;
+      const hp = this.triggerMuzzleFlash(0.1, isUpper ? -0.52 : 0.52, '#00f3ff', 5);
       const count = 12;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.5);
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hp.x,
+          y: hp.y,
           vx: Math.cos(ang) * 230,
           vy: Math.sin(ang) * 230,
           radius: 7,
@@ -1362,13 +1421,14 @@ class Enemy {
 
   executeChronoLeviathanPattern(player, bulletsArray, shockwavesArray) {
     if (this.attackPhase === 0 || this.attackPhase === 2) {
-      // Rotating double spiral of 24 bullets
+      // Rotating double spiral erupting directly from the roaring Dragon Maw
+      const hpMouth = this.triggerMuzzleFlash(0.92, 0, '#00f3ff', 12);
       const count = 24;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count)) + this.aiTimer * 2.0;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hpMouth.x,
+          y: hpMouth.y,
           vx: Math.cos(ang) * 280,
           vy: Math.sin(ang) * 280,
           radius: 8,
@@ -1380,12 +1440,16 @@ class Enemy {
       }
       if (window.soundEngine) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 1) {
-      // Homing void orbs
-      for (let i = 0; i < 4; i++) {
+      // Homing void orbs from Chronal Horn Emitters
+      const hpHornL = this.triggerMuzzleFlash(0.55, -0.45, '#bd00ff', 8);
+      const hpHornR = this.triggerMuzzleFlash(0.55, 0.45, '#bd00ff', 8);
+      const hornOrigins = [hpHornL, hpHornL, hpHornR, hpHornR];
+
+      hornOrigins.forEach((orig, i) => {
         const ang = this.angle + (i - 1.5) * 0.4;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: orig.x,
+          y: orig.y,
           vx: Math.cos(ang) * 190,
           vy: Math.sin(ang) * 190,
           radius: 11,
@@ -1396,13 +1460,14 @@ class Enemy {
           homingSpeed: 180,
           isEnemy: true
         });
-      }
+      });
       if (window.soundEngine) window.soundEngine.playMissileLaunch();
     } else {
-      // Chrono Stun Wave
+      // Chrono Stun Wave from roaring maw
+      const hpMouth = this.triggerMuzzleFlash(0.92, 0, '#00f3ff', 16);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpMouth.x,
+        y: hpMouth.y,
         radius: 10,
         maxRadius: 420,
         speed: 520,
@@ -1415,27 +1480,37 @@ class Enemy {
   }
 
   executeNexusArchitectPattern(player, bulletsArray, shockwavesArray) {
+    // 4 orbital rotating focus prisms on the outer gear ring
     const count = 32;
-    for (let i = 0; i < count; i++) {
-      const ang = (i * (Math.PI * 2 / count)) + Math.sin(this.aiTimer * 3.0) * 0.5;
-      bulletsArray.push({
-        x: this.x,
-        y: this.y,
-        vx: Math.cos(ang) * 270,
-        vy: Math.sin(ang) * 270,
-        radius: 8,
-        color: i % 2 === 0 ? '#ffe600' : '#ff007f',
-        damage: 35,
-        life: 6.0,
-        isEnemy: true
-      });
+    const ringAngle = performance.now() * 0.001 * 0.8;
+    for (let nodeIdx = 0; nodeIdx < 4; nodeIdx++) {
+      const nodeAng = ringAngle + (nodeIdx * Math.PI * 0.5);
+      const localX = Math.cos(nodeAng) * 1.05;
+      const localY = Math.sin(nodeAng) * 1.05;
+      const hp = this.triggerMuzzleFlash(localX, localY, nodeIdx % 2 === 0 ? '#ffe600' : '#ff007f', 4);
+
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * (Math.PI * 2 / 8)) + Math.sin(this.aiTimer * 3.0) * 0.5;
+        bulletsArray.push({
+          x: hp.x,
+          y: hp.y,
+          vx: Math.cos(ang) * 270,
+          vy: Math.sin(ang) * 270,
+          radius: 8,
+          color: (nodeIdx + i) % 2 === 0 ? '#ffe600' : '#ff007f',
+          damage: 35,
+          life: 6.0,
+          isEnemy: true
+        });
+      }
     }
 
     if (this.attackPhase === 3) {
-      // Quad shockwaves
+      // Quad shockwaves from central crystalline diamond core
+      const hpCore = this.triggerMuzzleFlash(0, 0, '#ffe600', 16);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpCore.x,
+        y: hpCore.y,
         radius: 15,
         maxRadius: 500,
         speed: 600,
@@ -1454,26 +1529,30 @@ class Enemy {
   // ==========================================
   executeScyllaPattern(player, bulletsArray, shockwavesArray, enemiesArray) {
     if (this.attackPhase === 0) {
-      // Phase 0: Brood hatching - spawns 4 Void Leeches around her perimeter
+      // Phase 0: Brood hatching - spawns 4 Void Leeches from the rear Brood Sac
+      const hpSac = this.triggerMuzzleFlash(-0.65, 0, '#39ff14', 16);
       if (enemiesArray && Array.isArray(enemiesArray)) {
         for (let i = 0; i < 4; i++) {
           const spawnAng = (i * Math.PI / 2) + Math.random() * 0.5;
-          const lx = this.x + Math.cos(spawnAng) * (this.radius + 15);
-          const ly = this.y + Math.sin(spawnAng) * (this.radius + 15);
+          const lx = hpSac.x + Math.cos(spawnAng) * 25;
+          const ly = hpSac.y + Math.sin(spawnAng) * 25;
           enemiesArray.push(new Enemy(ENEMY_TYPES.void_leech, lx, ly, 1.2));
-        }
-        if (window.gameInstance && window.gameInstance.renderer) {
-          window.gameInstance.renderer.particles.spawnBurst(this.x, this.y, 20, '#e000ff', 240, 0.4);
         }
       }
       if (window.soundEngine && window.soundEngine.playTeslaArc) window.soundEngine.playTeslaArc();
     } else if (this.attackPhase === 1) {
-      // Phase 1: Acid spore barrage - lobbed globes that detonate into toxic hazards
-      for (let s = -2; s <= 2; s++) {
-        const ang = this.angle + s * 0.22;
+      // Phase 1: Acid spore barrage from Mandibles and Side Bio-Cannons
+      const hpMouth = this.triggerMuzzleFlash(0.85, 0, '#39ff14', 8);
+      const hpLeft = this.triggerMuzzleFlash(0.3, -0.65, '#39ff14', 6);
+      const hpRight = this.triggerMuzzleFlash(0.3, 0.65, '#39ff14', 6);
+      const origins = [hpLeft, hpMouth, hpMouth, hpMouth, hpRight];
+
+      origins.forEach((orig, idx) => {
+        const spread = (idx - 2) * 0.22;
+        const ang = this.angle + spread;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: orig.x,
+          y: orig.y,
           vx: Math.cos(ang) * 310,
           vy: Math.sin(ang) * 310,
           radius: 10,
@@ -1483,16 +1562,18 @@ class Enemy {
           isEnemy: true,
           isAcidSpore: true
         });
-      }
+      });
       if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
     } else if (this.attackPhase === 2) {
-      // Phase 2: Bio-tentacle sweep whip - curving venom darts in 20-ray mandala
+      // Phase 2: Bio-tentacle sweep whip from undulating perimeter stingers
       const count = 20;
       for (let i = 0; i < count; i++) {
-        const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.8);
+        const tAng = (i / count) * Math.PI * 2;
+        const hp = this.getHardpoint(Math.cos(tAng) * 0.9, Math.sin(tAng) * 0.9);
+        const ang = tAng + (this.aiTimer * 1.8);
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hp.x,
+          y: hp.y,
           vx: Math.cos(ang) * 240,
           vy: Math.sin(ang) * 240,
           radius: 7,
@@ -1502,12 +1583,14 @@ class Enemy {
           isEnemy: true
         });
       }
+      this.triggerMuzzleFlash(0.4, 0, '#e000ff', 10);
       if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
     } else {
-      // Phase 3: Toxic Matriarch Screech - corrosive violet shockwave
+      // Phase 3: Toxic Matriarch Screech from head
+      const hpHead = this.triggerMuzzleFlash(0.7, 0, '#e000ff', 18);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpHead.x,
+        y: hpHead.y,
         radius: 14,
         maxRadius: 440,
         speed: 500,
@@ -1523,34 +1606,43 @@ class Enemy {
   // VOID GORGON: Cosmic Singularity Hydra Pattern
   // ==========================================
   executeGorgonPattern(player, bulletsArray, shockwavesArray) {
+    const hydraHeads = [
+      [0.65, -0.55],
+      [0.65, 0.55],
+      [-0.55, -0.6],
+      [-0.55, 0.6]
+    ];
+
     if (this.attackPhase === 0) {
-      // Phase 0: 4-Way Rotating Cross Laser Beams
+      // Phase 0: Cross Laser Beams from the 4 Hydra Heads
       this.crossLaserActive = true;
-      const count = 24;
-      for (let i = 0; i < count; i++) {
-        const ang = (i * (Math.PI * 2 / count)) + this.crossLaserAngle;
-        bulletsArray.push({
-          x: this.x,
-          y: this.y,
-          vx: Math.cos(ang) * 290,
-          vy: Math.sin(ang) * 290,
-          radius: 8,
-          color: '#ff003c',
-          damage: 38,
-          life: 5.0,
-          isEnemy: true
-        });
-      }
+      hydraHeads.forEach(([hx, hy], idx) => {
+        const hp = this.triggerMuzzleFlash(hx, hy, '#ff003c', 6);
+        for (let i = 0; i < 6; i++) {
+          const ang = this.crossLaserAngle + (idx * Math.PI * 0.5) + (i * 0.15 - 0.37);
+          bulletsArray.push({
+            x: hp.x,
+            y: hp.y,
+            vx: Math.cos(ang) * 290,
+            vy: Math.sin(ang) * 290,
+            radius: 8,
+            color: '#ff003c',
+            damage: 38,
+            life: 5.0,
+            isEnemy: true
+          });
+        }
+      });
       if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 1) {
-      // Phase 1: Event Horizon Singularity (Black Hole Gravity Pull)
+      // Phase 1: Event Horizon Singularity (Pull from central Black Hole)
       this.singularityActive = true;
       this.singularityTimer = 5.0;
+      const hpCore = this.triggerMuzzleFlash(0, 0, '#7900ff', 18);
 
-      // Inward pulling cosmic vortex shockwave
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpCore.x,
+        y: hpCore.y,
         radius: 10,
         maxRadius: 400,
         speed: 350,
@@ -1564,12 +1656,13 @@ class Enemy {
       }
       if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     } else if (this.attackPhase === 2) {
-      // Phase 2: Antimatter Hydra Seeking Skulls
-      for (let i = 0; i < 6; i++) {
-        const ang = this.angle + (i - 2.5) * 0.35;
+      // Phase 2: Antimatter Hydra Seeking Skulls from the 4 Heads
+      hydraHeads.forEach(([hx, hy], idx) => {
+        const hp = this.triggerMuzzleFlash(hx, hy, '#ff003c', 7);
+        const ang = this.angle + (idx - 1.5) * 0.45;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hp.x,
+          y: hp.y,
           vx: Math.cos(ang) * 190,
           vy: Math.sin(ang) * 190,
           radius: 12,
@@ -1580,13 +1673,14 @@ class Enemy {
           homingSpeed: 210,
           isEnemy: true
         });
-      }
+      });
       if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
     } else {
       // Phase 3: Singularity Collapse Double Shockwaves
+      const hpCore = this.triggerMuzzleFlash(0, 0, '#ff003c', 20);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpCore.x,
+        y: hpCore.y,
         radius: 15,
         maxRadius: 520,
         speed: 580,
@@ -1603,13 +1697,15 @@ class Enemy {
   // ==========================================
   executeSolarColossusPattern(player, bulletsArray, shockwavesArray) {
     if (this.attackPhase === 0) {
-      // Phase 0: Solar Prominence Sweep (twin 360-degree rotating molten lasers)
-      const count = 32;
+      // Phase 0: Solar Prominence Sweep from Shoulder Magma Cannons
+      const hpL = this.triggerMuzzleFlash(0.25, -0.65, '#ff4400', 8);
+      const hpR = this.triggerMuzzleFlash(0.25, 0.65, '#ff4400', 8);
+      const count = 16;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 2.2);
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: i % 2 === 0 ? hpL.x : hpR.x,
+          y: i % 2 === 0 ? hpL.y : hpR.y,
           vx: Math.cos(ang) * 310,
           vy: Math.sin(ang) * 310,
           radius: 9,
@@ -1621,12 +1717,13 @@ class Enemy {
       }
       if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 1) {
-      // Phase 1: Coronal Mass Ejection (8 homing solar flares)
+      // Phase 1: Coronal Mass Ejection from Boiling Sun Core
+      const hpCore = this.triggerMuzzleFlash(0, 0, '#ffaa00', 14);
       for (let i = 0; i < 8; i++) {
         const ang = this.angle + (i - 3.5) * 0.35;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hpCore.x,
+          y: hpCore.y,
           vx: Math.cos(ang) * 220,
           vy: Math.sin(ang) * 220,
           radius: 13,
@@ -1640,13 +1737,14 @@ class Enemy {
       }
       if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
     } else if (this.attackPhase === 2) {
-      // Phase 2: Ring of Solar Destruction (triple expanding wave)
+      // Phase 2: Ring of Solar Destruction from Prow Heat Ram
+      const hpRam = this.triggerMuzzleFlash(0.9, 0, '#ff2200', 12);
       const count = 28;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count));
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hpRam.x,
+          y: hpRam.y,
           vx: Math.cos(ang) * 360,
           vy: Math.sin(ang) * 360,
           radius: 10,
@@ -1658,9 +1756,10 @@ class Enemy {
       }
     } else {
       // Phase 3: Thermonuclear Supernova Shockwave
+      const hpCore = this.triggerMuzzleFlash(0, 0, '#ff4400', 24);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpCore.x,
+        y: hpCore.y,
         radius: 18,
         maxRadius: 620,
         speed: 640,
@@ -1677,15 +1776,18 @@ class Enemy {
   // ==========================================
   executeOblivionHarbingerPattern(player, bulletsArray, shockwavesArray) {
     if (this.attackPhase === 0) {
-      // Phase 0: Event Horizon Singularity pull & dark matter clusters
+      // Phase 0: Singularity clusters from wingtip launch tubes
       this.singularityActive = true;
       this.singularityTimer = 5.0;
+      const hpWingL = this.triggerMuzzleFlash(-0.2, -0.85, '#9900ff', 8);
+      const hpWingR = this.triggerMuzzleFlash(-0.2, 0.85, '#9900ff', 8);
       const count = 24;
       for (let i = 0; i < count; i++) {
+        const orig = i % 2 === 0 ? hpWingL : hpWingR;
         const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 1.6);
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: orig.x,
+          y: orig.y,
           vx: Math.cos(ang) * 270,
           vy: Math.sin(ang) * 270,
           radius: 10,
@@ -1697,13 +1799,14 @@ class Enemy {
       }
       if (window.soundEngine && window.soundEngine.playOverdrive) window.soundEngine.playOverdrive();
     } else if (this.attackPhase === 1) {
-      // Phase 1: Void Rift Dimensional Beams (40-ray alternating flower mandala)
+      // Phase 1: Antimatter Spinal Lance from the sharp forward prow
+      const hpProw = this.triggerMuzzleFlash(0.95, 0, '#ff00aa', 14);
       const count = 40;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count)) + Math.sin(this.aiTimer * 3.5) * 0.6;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hpProw.x,
+          y: hpProw.y,
           vx: Math.cos(ang) * 320,
           vy: Math.sin(ang) * 320,
           radius: 8,
@@ -1715,12 +1818,15 @@ class Enemy {
       }
       if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 2) {
-      // Phase 2: Quantum Phase Shift (burst dashed towards player + 10 seeking void skulls)
+      // Phase 2: Seeking void skulls from wing missile pods
+      const hpL = this.triggerMuzzleFlash(-0.2, -0.85, '#7b00ff', 8);
+      const hpR = this.triggerMuzzleFlash(-0.2, 0.85, '#7b00ff', 8);
       for (let i = 0; i < 10; i++) {
+        const orig = i < 5 ? hpL : hpR;
         const ang = this.angle + (i - 4.5) * 0.3;
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: orig.x,
+          y: orig.y,
           vx: Math.cos(ang) * 210,
           vy: Math.sin(ang) * 210,
           radius: 12,
@@ -1753,51 +1859,64 @@ class Enemy {
   // APEX CYBER-OVERMIND: Supreme Apex Singularity Pattern
   // ==========================================
   executeApexOvermindPattern(player, bulletsArray, shockwavesArray) {
+    const pylons = [
+      [0.65, -0.55],
+      [0.65, 0.55],
+      [-0.45, -0.65],
+      [-0.45, 0.65]
+    ];
+
     if (this.attackPhase === 0) {
-      // Phase 0: Hyper-Grid Matrix Lasers (48 radiant turquoise & gold darts)
-      const count = 48;
-      for (let i = 0; i < count; i++) {
-        const ang = (i * (Math.PI * 2 / count)) + this.aiTimer * 2.8;
-        bulletsArray.push({
-          x: this.x,
-          y: this.y,
-          vx: Math.cos(ang) * 340,
-          vy: Math.sin(ang) * 340,
-          radius: 9,
-          color: i % 2 === 0 ? '#00ffcc' : '#ffe600',
-          damage: 62,
-          life: 6.0,
-          isEnemy: true
-        });
-      }
+      // Phase 0: Hyper-Grid Matrix Lasers from the 4 Corner Array Pylons
+      pylons.forEach(([px, py], pIdx) => {
+        const hp = this.triggerMuzzleFlash(px, py, pIdx % 2 === 0 ? '#00ffcc' : '#ffe600', 6);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * (Math.PI * 2 / 12)) + (this.aiTimer * 2.8) + (pIdx * 0.2);
+          bulletsArray.push({
+            x: hp.x,
+            y: hp.y,
+            vx: Math.cos(ang) * 340,
+            vy: Math.sin(ang) * 340,
+            radius: 9,
+            color: (pIdx + i) % 2 === 0 ? '#00ffcc' : '#ffe600',
+            damage: 62,
+            life: 6.0,
+            isEnemy: true
+          });
+        }
+      });
       if (window.soundEngine && window.soundEngine.playLaser) window.soundEngine.playLaser(true);
     } else if (this.attackPhase === 1) {
-      // Phase 1: Overclocked Micro-Missile Swarm (14 lethal homing cyber missiles)
-      for (let i = 0; i < 14; i++) {
-        const ang = (i * (Math.PI * 2 / 14)) + Math.random() * 0.2;
-        bulletsArray.push({
-          x: this.x,
-          y: this.y,
-          vx: Math.cos(ang) * 240,
-          vy: Math.sin(ang) * 240,
-          radius: 11,
-          color: '#00f3ff',
-          damage: 68,
-          life: 7.5,
-          isHoming: true,
-          homingSpeed: 260,
-          isEnemy: true
-        });
-      }
+      // Phase 1: Overclocked Micro-Missile Swarm from Wing Launch Pods
+      pylons.forEach(([px, py], pIdx) => {
+        const hp = this.triggerMuzzleFlash(px, py, '#00f3ff', 8);
+        for (let m = 0; m < 4; m++) {
+          const ang = this.angle + (pIdx - 1.5) * 0.6 + (m * 0.15 - 0.22);
+          bulletsArray.push({
+            x: hp.x,
+            y: hp.y,
+            vx: Math.cos(ang) * 240,
+            vy: Math.sin(ang) * 240,
+            radius: 11,
+            color: '#00f3ff',
+            damage: 68,
+            life: 7.5,
+            isHoming: true,
+            homingSpeed: 260,
+            isEnemy: true
+          });
+        }
+      });
       if (window.soundEngine && window.soundEngine.playMissileLaunch) window.soundEngine.playMissileLaunch();
     } else if (this.attackPhase === 2) {
-      // Phase 2: Dual Rotating Hyper-Spiral (64 bullets curtain)
+      // Phase 2: Dual Rotating Hyper-Spiral from the Central Cybernetic Eye
+      const hpEye = this.triggerMuzzleFlash(0, 0, '#00ffcc', 14);
       const count = 64;
       for (let i = 0; i < count; i++) {
         const ang = (i * (Math.PI * 2 / count)) + (this.aiTimer * 3.5);
         bulletsArray.push({
-          x: this.x,
-          y: this.y,
+          x: hpEye.x,
+          y: hpEye.y,
           vx: Math.cos(ang) * 300,
           vy: Math.sin(ang) * 300,
           radius: 8,
@@ -1808,10 +1927,11 @@ class Enemy {
         });
       }
     } else {
-      // Phase 3: Reality Purge Blast (800px supreme EMP shockwave)
+      // Phase 3: Reality Purge Blast directly out of the Dilated Center Eye
+      const hpEye = this.triggerMuzzleFlash(0, 0, '#00ffcc', 26);
       shockwavesArray.push({
-        x: this.x,
-        y: this.y,
+        x: hpEye.x,
+        y: hpEye.y,
         radius: 25,
         maxRadius: 800,
         speed: 750,
