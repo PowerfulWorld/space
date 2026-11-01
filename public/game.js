@@ -1787,12 +1787,12 @@ class NeonOverdrive {
   // TACTICAL COMBAT WINGMAN DRONE (MANUAL MOUSE SNIPER)
   // ==========================================
 
-  activateTacticalDrone(duration = 35.0, isLevelUp = false) {
+  activateTacticalDrone(duration = 16.0, isLevelUp = false) {
     if (!this.tacticalDrone) {
       this.tacticalDrone = {
         active: false,
         timer: 0,
-        maxTimer: 35.0,
+        maxTimer: 16.0,
         x: this.player ? this.player.x - 40 : 0,
         y: this.player ? this.player.y - 40 : 0,
         vx: 0,
@@ -1801,20 +1801,24 @@ class NeonOverdrive {
         recoil: 0,
         cooldownTimer: 0,
         fireRate: 0.16,
-        damage: 150,
+        damage: 160,
         level: 0
       };
     }
 
     const d = this.tacticalDrone;
+    const wasAlreadyActive = d.active && d.timer > 0;
+
     d.active = true;
     if (isLevelUp) {
       d.level = Math.min(5, (d.level || 0) + 1);
     }
-    d.damage = 150 + (d.level || 0) * 55;
-    d.fireRate = Math.max(0.09, 0.18 - (d.level || 0) * 0.02);
-    d.timer = Math.min(90.0, (d.timer || 0) + duration);
-    d.maxTimer = Math.max(d.maxTimer || 35.0, d.timer);
+    d.damage = 160 + (d.level || 0) * 60;
+    d.fireRate = Math.max(0.09, 0.17 - (d.level || 0) * 0.02);
+
+    // Balanced duration: max 28s cap so it never flies around permanently
+    d.timer = Math.min(28.0, (d.timer || 0) + duration);
+    d.maxTimer = Math.max(d.maxTimer || 16.0, d.timer);
 
     if (this.player && (!d.x && !d.y)) {
       d.x = this.player.x - 45;
@@ -1822,10 +1826,32 @@ class NeonOverdrive {
     }
 
     if (this.renderer && this.renderer.particles) {
-      this.renderer.particles.spawnBurst(d.x, d.y, 28, '#00ffff', 280, 0.5);
+      this.renderer.particles.spawnBurst(d.x, d.y, 22, '#00ffff', 240, 0.45);
     }
 
-    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+    // If ALREADY active, do NOT repeat voice/announcer! Simply extend cleanly!
+    if (wasAlreadyActive) {
+      if (this.floatingTexts && this.player) {
+        this.floatingTexts.push({
+          x: this.player.x,
+          y: this.player.y - 45,
+          text: `+${Math.round(duration)}s WINGMAN EXTENDED`,
+          color: '#00ffff',
+          size: 19,
+          alpha: 1.0,
+          life: 1.1
+        });
+      }
+      if (window.soundEngine && typeof window.soundEngine.playUIClick === 'function') {
+        window.soundEngine.playUIClick();
+      }
+      this.updateTacticalDroneHUD();
+      return;
+    }
+
+    // Fresh activation from inactive state: announce once
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru') ||
+                 (localStorage.getItem('galaxy_selected_language') === 'ru');
     const title = isRu ? '🎯 ДРОН-СНАЙПЕР В БОЮ!' : '🎯 TACTICAL DRONE ONLINE!';
     const sub = isRu ? 'ПРИЦЕЛ МЫШИ: ЗАЖМИТЕ ЛКМ ДЛЯ СТРЕЛЬБЫ' : 'MOUSE RETICLE: HOLD LMB TO SNIPE';
     this.showStreakCallout('drone_online', title, sub, 0);
@@ -2846,6 +2872,15 @@ class NeonOverdrive {
     }
   }
 
+  countPickupsOnMap(type) {
+    let count = 0;
+    const len = this.pickups.length;
+    for (let i = 0; i < len; i++) {
+      if (this.pickups[i].type === type) count++;
+    }
+    return count;
+  }
+
   killEnemy(enemy, index) {
     this.enemies.splice(index, 1);
     this.kills++;
@@ -2991,28 +3026,53 @@ class NeonOverdrive {
       this.renderer.particles.spawnBurst(enemy.x, enemy.y, 36, enemy.championColor || '#ffe600', 380, 0.65, 4);
       this.renderer.camera.addTrauma(0.22);
       if (enemy.championModifier === 'bounty') {
-        if (window.techTreeManager) window.techTreeManager.addCredits(15);
-        this.score += 500;
-        this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'magnet' });
+        if (window.techTreeManager) window.techTreeManager.addCredits(25);
+        this.score += 650;
+        // Rare magnet drop: only if NO magnet is currently on map
+        if (this.countPickupsOnMap('magnet') === 0 && Math.random() < 0.35) {
+          this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'magnet' });
+        }
       } else if (enemy.championModifier === 'juggernaut') {
-        this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'heal' });
+        // Heal pack: only if fewer than 2 medkits on map
+        if (this.countPickupsOnMap('heal') < 2) {
+          this.pickups.push({ x: enemy.x + 15, y: enemy.y, type: 'heal' });
+        }
       } else if (enemy.championModifier === 'overcharged') {
         this.detonateScreenEMP();
       }
       if (window.soundEngine) window.soundEngine.playExplosion(true);
     }
 
+    // Dynamic, finely tuned drop tables with map-density caps:
+    // Prevents "mesivo" (swamping screen with dozens of blue items, medkits and magnets)
+    const p = this.player;
+    const isLowHp = p && p.hp < p.maxHp * 0.4;
+    const isFullHp = p && p.hp >= p.maxHp;
+
     const roll = Math.random();
-    if (roll < 0.028) {
-      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
-    } else if (roll < 0.048) {
-      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'bomb' });
-    } else if (roll < 0.068) {
-      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'magnet' });
-    } else if (roll < 0.088) {
-      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'clock' });
-    } else if (roll < 0.112) {
-      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'tactical_drone' });
+    // Medkit: dynamic chance (0.15% if full HP, 0.45% base, 0.85% if low HP). Max 2 on map!
+    const healChance = isLowHp ? 0.0085 : (isFullHp ? 0.0015 : 0.0045);
+    
+    if (roll < healChance) {
+      if (this.countPickupsOnMap('heal') < 2) {
+        this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
+      }
+    } else if (roll < healChance + 0.0035) { // EMP Screen Nuke: 0.35%. Max 1 on map!
+      if (this.countPickupsOnMap('bomb') < 1) {
+        this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'bomb' });
+      }
+    } else if (roll < healChance + 0.0065) { // Magnet: 0.30%. Max 1 on map!
+      if (this.countPickupsOnMap('magnet') < 1) {
+        this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'magnet' });
+      }
+    } else if (roll < healChance + 0.0095) { // Chrono Stasis Clock: 0.30%. Max 1 on map!
+      if (this.countPickupsOnMap('clock') < 1) {
+        this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'clock' });
+      }
+    } else if (roll < healChance + 0.0110) { // Tactical Drone Crate: 0.15% (Rare tactical jackpot!). Max 1 on map!
+      if (this.countPickupsOnMap('tactical_drone') < 1) {
+        this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'tactical_drone' });
+      }
     }
 
     if (enemy.isBoss && enemy.bossId === 'nexus_architect') {
@@ -3141,10 +3201,33 @@ class NeonOverdrive {
     }
   }
 
-  activateTimeFreeze(duration = 5.5) {
-    this.timeFreezeTimer = Math.max(this.timeFreezeTimer, duration);
+  activateTimeFreeze(duration = 5.0) {
+    const wasAlreadyActive = this.timeFreezeTimer > 0;
+
+    // If ALREADY active: simply extend duration without repeating voice/announcer!
+    if (wasAlreadyActive) {
+      this.timeFreezeTimer = Math.min(8.5, this.timeFreezeTimer + 3.0);
+      if (this.floatingTexts && this.player) {
+        this.floatingTexts.push({
+          x: this.player.x,
+          y: this.player.y - 45,
+          text: '+3s CHRONO EXTEND',
+          color: '#00ffaa',
+          size: 19,
+          alpha: 1.0,
+          life: 1.1
+        });
+      }
+      if (window.soundEngine && typeof window.soundEngine.playTeslaArc === 'function') {
+        window.soundEngine.playTeslaArc();
+      }
+      return;
+    }
+
+    // Fresh activation from inactive state:
+    this.timeFreezeTimer = duration;
     if (this.renderer && this.renderer.camera) {
-      this.renderer.camera.addTrauma(0.25);
+      this.renderer.camera.addTrauma(0.22);
     }
     // High-energy temporal shockwave
     this.shockwaves.push({
@@ -3156,11 +3239,7 @@ class NeonOverdrive {
       color: '#00ffff',
       damage: 0
     });
-    this.renderer.particles.spawnBurst(this.player.x, this.player.y, 45, '#00ffff', 420, 0.7);
-
-    if (window.soundEngine && typeof window.soundEngine.playStreakAnnouncer === 'function') {
-      window.soundEngine.playStreakAnnouncer('chrono_freeze');
-    }
+    this.renderer.particles.spawnBurst(this.player.x, this.player.y, 40, '#00ffff', 400, 0.65);
 
     const assistant = window.ariaAssistant || window.botAssistant;
     if (assistant && typeof assistant.say === 'function') {
@@ -3178,13 +3257,13 @@ class NeonOverdrive {
   dropXP(x, y, val) {
     if (!val || val <= 0) return null;
 
-    // 1. Proximity Merging (within 48px radius): merge with existing nearby crystal
+    // 1. Proximity Merging (within 64px radius): merge with existing nearby crystal
     for (let i = 0; i < this.pickups.length; i++) {
       const it = this.pickups[i];
       if (it.type === 'xp' && !it.isMagnetized) {
         const dx = it.x - x;
         const dy = it.y - y;
-        if (dx * dx + dy * dy < 48 * 48) {
+        if (dx * dx + dy * dy < 64 * 64) {
           it.val += val;
           it.x = (it.x * 2 + x) / 3;
           it.y = (it.y * 2 + y) / 3;
@@ -3193,8 +3272,8 @@ class NeonOverdrive {
       }
     }
 
-    // 2. Bound total pickups count so arena never gets flooded with blue dots
-    if (this.pickups.length >= 55) {
+    // 2. Bound total pickups count so arena never gets flooded with blue dots (max 38 items)
+    if (this.pickups.length >= 38) {
       this.consolidatePickups(14);
     }
 
@@ -3255,13 +3334,13 @@ class NeonOverdrive {
     const py = p.y;
     const pr = p.pickupRadius;
     const prSq = pr * pr;
-    const collectR = p.radius + 14;
+    const collectR = Math.max(p.radius + 18, 38);
     const collectRSq = collectR * collectR;
 
     // High-performance Pickup Consolidation & Density Capping:
     // Keep total items bounded to prevent cluttered map and ensure clear, crisp visibility
-    if (this.pickups.length > 55) {
-      this.consolidatePickups(16);
+    if (this.pickups.length > 38) {
+      this.consolidatePickups(14);
     }
 
     for (let i = this.pickups.length - 1; i >= 0; i--) {
@@ -3284,7 +3363,7 @@ class NeonOverdrive {
             this.gainXP(item.val);
             if (window.soundEngine) window.soundEngine.playGemPickup();
           } else if (item.type === 'heal') {
-            p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
+            p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
             this.renderer.particles.spawnBurst(p.x, p.y, 16, '#00ff66', 220, 0.4);
             if (window.soundEngine) window.soundEngine.playLevelUp();
           } else if (item.type === 'bomb') {
@@ -3292,9 +3371,9 @@ class NeonOverdrive {
           } else if (item.type === 'magnet') {
             this.activateMagnetVacuum();
           } else if (item.type === 'clock') {
-            this.activateTimeFreeze(5.5);
+            this.activateTimeFreeze(5.0);
           } else if (item.type === 'tactical_drone') {
-            this.activateTacticalDrone(35.0);
+            this.activateTacticalDrone(15.0);
           } else if (item.type === 'equipment') {
             if (window.equipmentManager) {
               window.equipmentManager.addToInventory(item.itemId);
@@ -3428,17 +3507,20 @@ class NeonOverdrive {
 
     this.dropXP(pod.x, pod.y, 85);
 
-    const puRoll = Math.random();
-    if (puRoll < 0.22) {
-      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'tactical_drone' });
-    } else if (puRoll < 0.44) {
-      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'clock' });
-    } else if (puRoll < 0.64) {
-      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'bomb' });
-    } else if (puRoll < 0.84) {
-      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'magnet' });
-    } else {
-      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'heal' });
+    // Balanced bonus drop: 40% chance of powerup, respecting map density limits
+    if (Math.random() < 0.40) {
+      const puRoll = Math.random();
+      if (puRoll < 0.18 && this.countPickupsOnMap('tactical_drone') < 1) {
+        this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'tactical_drone' });
+      } else if (puRoll < 0.42 && this.countPickupsOnMap('clock') < 1) {
+        this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'clock' });
+      } else if (puRoll < 0.68 && this.countPickupsOnMap('bomb') < 1) {
+        this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'bomb' });
+      } else if (puRoll < 0.85 && this.countPickupsOnMap('magnet') < 1) {
+        this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'magnet' });
+      } else if (this.countPickupsOnMap('heal') < 2) {
+        this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'heal' });
+      }
     }
 
     if (window.techTreeManager) {
@@ -3451,7 +3533,8 @@ class NeonOverdrive {
     const p = this.player;
     if (!p) return;
 
-    if (this.worldObjects.length < 6 && Math.random() < dt * 0.5) {
+    // Controlled spawn rate: maximum 3 active world objects on map
+    if (this.worldObjects.length < 3 && Math.random() < dt * 0.15) {
       this.spawnSingleWorldObject(false);
     }
 
@@ -3872,16 +3955,17 @@ class NeonOverdrive {
       });
     }
 
-    // Tactical Combat Wingman Drone card
+    // Tactical Combat Wingman Drone card:
+    // Requires level >= 5, and rolls as a Rare/Epic tactical tech (30% chance when eligible)
     const droneLvl = (this.tacticalDrone && this.tacticalDrone.level) ? this.tacticalDrone.level : 0;
-    if (droneLvl < 5) {
+    if (droneLvl < 5 && this.player.level >= 5 && Math.random() < 0.32) {
       choices.push({
         type: 'tactical_drone_upgrade',
         name: isRu ? 'ТАКТИЧЕСКИЙ ДРОН-СНАЙПЕР' : 'TACTICAL SNIPER DRONE',
         icon: '🎯',
         tier: 'epic',
         level: droneLvl + 1,
-        desc: isRu ? ('Боевой орбитальный дрон с лазерным прицелом мыши. Зажмите [ЛКМ] для стрельбы бронебойными пулями. +' + (droneLvl ? 55 : 150) + ' урона.') : ('Orbital combat drone with mouse laser crosshair. Hold [LMB] to snipe enemies with piercing slugs. +' + (droneLvl ? 55 : 150) + ' damage.'),
+        desc: isRu ? ('Редкая поддержка: вызов дрона-снайпера с лазерным наведением мыши. Зажмите [ЛКМ] для стрельбы. +' + (droneLvl ? 60 : 160) + ' урона.') : ('Rare tactical air-support: sniper wingman with mouse laser reticle. Hold [LMB] to snipe. +' + (droneLvl ? 60 : 160) + ' damage.'),
         isNew: droneLvl === 0
       });
     }
@@ -3972,7 +4056,7 @@ class NeonOverdrive {
       });
       this.recalculatePassiveStats();
     } else if (choice.type === 'tactical_drone_upgrade') {
-      this.activateTacticalDrone(45.0, true);
+      this.activateTacticalDrone(20.0, true);
     } else if (choice.type === 'surplus_heal') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.45);
       if (this.player.shieldCount !== undefined) {

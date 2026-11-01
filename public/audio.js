@@ -1477,6 +1477,13 @@ class SoundEngine {
     if (this.isMuted) return;
     if (!('speechSynthesis' in window)) return;
 
+    // Speech throttle: prevent rapid-fire chattering
+    const now = performance.now();
+    if (this.lastAnnouncerSpokenTime && (now - this.lastAnnouncerSpokenTime < 7500)) {
+      return;
+    }
+    this.lastAnnouncerSpokenTime = now;
+
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);

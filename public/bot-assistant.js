@@ -678,6 +678,13 @@ class BotAssistant {
 
     if (this.inTour && window.gameInstance && window.gameInstance.state === 'playing') return;
 
+    // Anti-parrot throttle: in-game voice callouts cannot trigger faster than every 9 seconds
+    const now = Date.now();
+    if (this.lastSpokenTime && (now - this.lastSpokenTime < 9000) && !this.inTour) {
+      return;
+    }
+    this.lastSpokenTime = now;
+
     // Clear any prior speech
     this.stopSpeech();
 
