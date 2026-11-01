@@ -304,20 +304,23 @@ class ControlsManager {
       }
     }
 
-    // 2. Aiming: Right Stick (Twin-Stick Aiming) or Auto-Aim or Mouse
-    let rightStickAiming = false;
+    // 2. Aiming: Right Stick (Twin-Stick Aiming) or Auto-Aim or Mouse with Smooth Target Hysteresis
+    let rightStickAngle = null;
     if (pad && pad.axes && pad.axes.length >= 4) {
       const rx = pad.axes[2] || 0;
       const ry = pad.axes[3] || 0;
       const stickMag = Math.hypot(rx, ry);
       if (stickMag > this.deadzone * 1.4) {
-        p.angle = Math.atan2(ry, rx);
-        rightStickAiming = true;
+        rightStickAngle = Math.atan2(ry, rx);
       }
     }
 
-    if (!rightStickAiming) {
-      if (game.autoAim) {
+    if (game.updateAimAngle) {
+      game.updateAimAngle(p, dt, rightStickAngle);
+    } else {
+      if (rightStickAngle !== null) {
+        p.angle = rightStickAngle;
+      } else if (game.autoAim) {
         const nearest = game.getNearestEnemy(p.x, p.y, 650);
         if (nearest) {
           p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);

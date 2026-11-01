@@ -197,6 +197,14 @@
     </div>
   </div>
 
+  <!-- Tactical Combat Wingman Drone Indicator -->
+  <div id="hudDroneIndicator" class="hud-drone-indicator hidden">
+    <span class="hud-drone-badge">🎯</span>
+    <span class="hud-drone-label">TACTICAL WINGMAN</span>
+    <span class="hud-drone-sub">LMB: MANUAL FIRE</span>
+    <span id="hudDroneTimer" class="hud-drone-timer">30.0s</span>
+  </div>
+
   <!-- In-Game Hyperspace Superluminal Warp Banner (Non-blocking, live in-game HUD) -->
   <div id="hyperspaceHudBanner" class="hyperspace-hud-banner hidden">
     <div class="hud-warp-badge">⚡ QUANTUM WARP SURGE • SUPERLUMINAL VELOCITY</div>
@@ -1078,6 +1086,7 @@
   <script src="audio.js?v=20261017_galaxy_fix_v31"></script>
   <script src="weapons.js?v=20261017_galaxy_fix_v31"></script>
   <script src="ships.js?v=20261017_galaxy_fix_v31"></script>
+  <script src="ship-progression.js?v=20261101_ship_upg_v1"></script>
   <script src="equipment.js?v=20261017_galaxy_fix_v31"></script>
   <script src="enemies.js?v=20261017_galaxy_fix_v31"></script>
   <script src="missions.js?v=20261017_galaxy_fix_v31"></script>
@@ -1148,10 +1157,15 @@
 
         const hullTier = window.techTreeManager ? window.techTreeManager.getLevel('hull') : 0;
         const thrusterTier = window.techTreeManager ? window.techTreeManager.getLevel('thrusters') : 0;
-        const hpBonus = hullTier * 15;
-        const speedBonus = Math.round(ship.stats.speed * (thrusterTier * 0.06));
+        const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(shipKey) : { hpBonus: 0, speedBonus: 0, damageMultBonus: 0, shieldCountBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
+        const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(shipKey) : { badge: '🔰', rank: 1, title: 'MK-I [STOCK]', titleRu: 'MK-I [СТАНДАРТ]', color: '#94a3b8' };
+
+        const hpBonus = (hullTier * 15) + (shipBonuses.hpBonus || 0);
+        const speedBonus = Math.round(ship.stats.speed * (thrusterTier * 0.06)) + (shipBonuses.speedBonus || 0);
         const effectiveHp = ship.stats.maxHp + hpBonus;
         const effectiveSpeed = ship.stats.speed + speedBonus;
+        const effectiveCritChance = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
+        const effectiveCritMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
 
         const card = document.createElement('div');
         card.className = `ship-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked-ship' : ''}`;
@@ -1176,9 +1190,16 @@
           `;
         });
 
+        const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+
         card.innerHTML = `
           <div class="ship-card-top-header">
-            <div class="ship-pad">${ship.padId}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+              <div class="ship-pad">${ship.padId}</div>
+              <span class="ship-mastery-pill" style="font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 800; color: ${mastery.color}; background: rgba(255, 255, 255, 0.06); border: 1px solid ${mastery.color}; padding: 2px 6px; border-radius: 4px;">
+                ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}
+              </span>
+            </div>
             <div class="ship-name">${ship.name}</div>
             <div class="ship-class">${ship.class}</div>
             ${!isUnlocked ? `<span class="ship-lock-badge">🔒 💎 ${shipPrice.toLocaleString()}</span>` : ''}
@@ -1203,26 +1224,30 @@
           </div>
 
           <div class="ship-stats">
-            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Скорость:' : 'Speed:'}</span> <strong>${effectiveSpeed}${speedBonus > 0 ? ` (+${speedBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Корпус:' : 'Hull:'}</span> <strong>${effectiveHp} HP${hpBonus > 0 ? ` (+${hpBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Крит:' : 'Crit:'}</span> <strong>${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)</strong></div>
-            <div class="stat-line"><span>${(window.i18n && window.i18n.currentLocale === 'ru') ? 'Оружие:' : 'Weapon:'}</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${(window.i18n && window.i18n.currentLocale === 'ru' && WEAPONS_CONFIG[ship.startingWeapon].nameRu) ? WEAPONS_CONFIG[ship.startingWeapon].nameRu : WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
+            <div class="stat-line"><span>${isRu ? 'Скорость:' : 'Speed:'}</span> <strong>${effectiveSpeed}${speedBonus > 0 ? ` (+${speedBonus})` : ''}</strong></div>
+            <div class="stat-line"><span>${isRu ? 'Корпус:' : 'Hull:'}</span> <strong>${effectiveHp} HP${hpBonus > 0 ? ` (+${hpBonus})` : ''}</strong></div>
+            <div class="stat-line"><span>${isRu ? 'Крит:' : 'Crit:'}</span> <strong>${Math.round(effectiveCritChance * 100)}% (${effectiveCritMult}x)</strong></div>
+            <div class="stat-line"><span>${isRu ? 'Оружие:' : 'Weapon:'}</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${(isRu && WEAPONS_CONFIG[ship.startingWeapon].nameRu) ? WEAPONS_CONFIG[ship.startingWeapon].nameRu : WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
           </div>
           <div class="ship-trait">
-            <strong>${(window.i18n && window.i18n.currentLocale === 'ru' && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}</strong>: ${(window.i18n && window.i18n.currentLocale === 'ru' && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
+            <strong>${(isRu && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}</strong>: ${(isRu && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
           </div>
           ${ship.ultimateName ? `
           <div class="ship-ultimate-info" style="margin-top: 6px; padding: 6px 8px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 6px; font-size: 11px; color: #e2e8f0;">
             <div style="color: var(--neon-cyan); font-weight: 800; font-family: 'Orbitron', sans-serif; display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>${ship.ultimateIcon || '🌀'} ${(window.i18n && window.i18n.currentLocale === 'ru' && ship.ultimateNameRu) ? ship.ultimateNameRu : (ship.ultimateName || ship.name)} [Q] / [X]</span>
-              <span style="color: #94a3b8; font-size: 10px;">${(window.i18n && window.i18n.currentLocale === 'ru') ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
+              <span>${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : (ship.ultimateName || ship.name)} [Q] / [X]</span>
+              <span style="color: #94a3b8; font-size: 10px;">${isRu ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
             </div>
-            <div style="font-size: 10px; line-height: 1.35; color: #cbd5e1;">${(window.i18n && window.i18n.currentLocale === 'ru' && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
+            <div style="font-size: 10px; line-height: 1.35; color: #cbd5e1;">${(isRu && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
           </div>
           ` : ''}
+
+          <!-- Individual Starfighter Tuning & Progression Bay -->
+          ${window.shipProgressionManager ? window.shipProgressionManager.renderHangarUpgradeBay(shipKey) : ''}
+
           ${!isUnlocked ? `
           <button type="button" class="start-btn btn-unlock-ship" data-ship="${shipKey}" style="width: 100%; margin-top: 8px; background: linear-gradient(135deg, #00e5ff, #0077ff); font-size: 11px; padding: 8px 12px; font-family: 'Orbitron', sans-serif; font-weight: 800; border-radius: 6px;">
-            💎 ${(window.i18n && window.i18n.currentLocale === 'ru') ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK SHIP'} (💎 ${shipPrice.toLocaleString()})
+            💎 ${isRu ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK SHIP'} (💎 ${shipPrice.toLocaleString()})
           </button>
           ` : ''}
         `;
@@ -1269,6 +1294,22 @@
             // Update bridge showcase if this is active ship
             if (window.gameInstance && window.gameInstance.selectedShipId === shipKey) {
               updateBridgeShipShowcase(shipKey);
+            }
+          });
+        });
+
+        // Individual Ship Progression Tuning Upgrade listener
+        card.querySelectorAll('.ship-upg-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const sKey = btn.dataset.ship;
+            const statKey = btn.dataset.stat;
+            if (window.shipProgressionManager && window.shipProgressionManager.upgrade(sKey, statKey)) {
+              if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === sKey) {
+                window.shipProgressionManager.applyToPlayer(window.gameInstance.player, sKey);
+              }
+              renderHangarCards();
+              updateBridgeShipShowcase(sKey);
             }
           });
         });
@@ -1445,16 +1486,22 @@
       const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(shipId) : null;
       const skinName = activeSkin ? ((isRu && activeSkin.nameRu) ? activeSkin.nameRu : activeSkin.name) : '';
       const skinBadge = activeSkin ? ` • [${skinName}]` : '';
-      if (classEl) classEl.textContent = `${ship.class} • ${ship.padId}${skinBadge}`;
+      const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(shipId) : null;
+      const masteryBadge = mastery ? ` • ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}` : '';
+      if (classEl) classEl.textContent = `${ship.class} • ${ship.padId}${skinBadge}${masteryBadge}`;
+
+      const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(shipId) : { hpBonus: 0, speedBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
 
       const spdEl = document.getElementById('menuSpecSpeed');
-      if (spdEl) spdEl.textContent = ship.stats.speed;
+      if (spdEl) spdEl.textContent = `${ship.stats.speed + (shipBonuses.speedBonus || 0)}${shipBonuses.speedBonus > 0 ? ` (+${shipBonuses.speedBonus})` : ''}`;
 
       const hpEl = document.getElementById('menuSpecHp');
-      if (hpEl) hpEl.textContent = `${ship.stats.maxHp} HP`;
+      if (hpEl) hpEl.textContent = `${ship.stats.maxHp + (shipBonuses.hpBonus || 0)} HP${shipBonuses.hpBonus > 0 ? ` (+${shipBonuses.hpBonus})` : ''}`;
 
       const critEl = document.getElementById('menuSpecCrit');
-      if (critEl) critEl.textContent = `${Math.round(ship.stats.critChance * 100)}% (${ship.stats.critMult}x)`;
+      const effCrit = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
+      const effMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
+      if (critEl) critEl.textContent = `${Math.round(effCrit * 100)}% (${effMult}x)`;
 
       const wpnEl = document.getElementById('menuSpecWeapon');
       if (wpnEl && WEAPONS_CONFIG[ship.startingWeapon]) {

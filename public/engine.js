@@ -2570,6 +2570,41 @@ class CanvasRenderer {
       ctx.fillText('✦ LOOT ✦', 0, 22);
 
       ctx.restore();
+    } else if (p.type === 'tactical_drone') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const now = performance.now() * 0.003;
+      const ringR = 15 + Math.sin(now * 5) * 3;
+
+      // Outer tactical targeting brackets
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 1.8;
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rotating satellite cross-brackets
+      ctx.save();
+      ctx.rotate(now * 1.5);
+      for (let b = 0; b < 4; b++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = '#00f3ff';
+        ctx.fillRect(ringR - 2, -2, 5, 4);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 17px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎯', 0, 0);
+
+      ctx.fillStyle = '#00f3ff';
+      ctx.font = '900 9px "Orbitron", sans-serif';
+      ctx.fillText('WINGMAN', 0, 20);
+      ctx.restore();
     } else {
       // 3D FACETED CRYSTAL PRISM (Octahedral Gemstone) - 4 Scaled Tiers
       const r = p.val >= 220 ? 13.5 : (p.val >= 80 ? 10.5 : (p.val >= 25 ? 8.2 : 6.0));

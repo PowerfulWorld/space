@@ -60,6 +60,28 @@ class NeonOverdrive {
     this.worldObjects = [];
     this.timeFreezeTimer = 0;
 
+    // Smooth Aiming & Target Lock Hysteresis (prevents twitching when multiple targets are nearby)
+    this.currentTarget = null;
+    this.targetLockTimer = 0;
+    this.aimTurnSpeed = 18.0;
+
+    // Tactical Combat Wingman Drone (manual mouse sniper assistant)
+    this.tacticalDrone = {
+      active: false,
+      timer: 0,
+      maxTimer: 30.0,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      recoil: 0,
+      cooldownTimer: 0,
+      fireRate: 0.15,
+      damage: 140,
+      level: 0
+    };
+
     // Weapons & Passives Inventories
     this.equippedWeapons = [];
     this.equippedPassives = [];
@@ -154,7 +176,7 @@ class NeonOverdrive {
       ? window.getEquippedShipSkin(this.selectedShipId) 
       : (window.SHIP_SKINS && window.SHIP_SKINS[this.selectedShipId] ? window.SHIP_SKINS[this.selectedShipId][0] : null);
 
-    return {
+    const p = {
       x: this.arenaSize / 2,
       y: this.arenaSize / 2,
       vx: 0,
@@ -215,6 +237,13 @@ class NeonOverdrive {
       critChance: stats.critChance,
       critMult: stats.critMult
     };
+
+    // Apply individual starfighter chassis progression upgrades
+    if (window.shipProgressionManager) {
+      window.shipProgressionManager.applyToPlayer(p, this.selectedShipId);
+    }
+
+    return p;
   }
 
   setupInitialLoadout() {
@@ -590,9 +619,22 @@ class NeonOverdrive {
       window.equipmentManager.applyStatsToPlayer(this.player);
     }
 
+    // Apply individual starfighter chassis progression upgrades
+    if (window.shipProgressionManager) {
+      window.shipProgressionManager.applyToPlayer(this.player, this.selectedShipId);
+    }
+
     // Apply consumable combat mission boosters
     if (window.shopManager && window.shopManager.consumeAndApplyActiveBoosters) {
       window.shopManager.consumeAndApplyActiveBoosters(this.player, this);
+    }
+
+    this.currentTarget = null;
+    this.targetLockTimer = 0;
+    if (this.tacticalDrone) {
+      this.tacticalDrone.active = false;
+      this.tacticalDrone.timer = 0;
+      this.tacticalDrone.level = 0;
     }
 
     this.enemies = [];
@@ -1165,6 +1207,8 @@ class NeonOverdrive {
     this.rebuildEnemyGrid();
     this.updateWeapons(dt);
     this.updateProjectiles(dt);
+    this.updateTacticalDrone(dt);
+    this.updateTacticalDroneHUD();
     this.updateEnemies(dt);
     this.updatePickups(dt);
     this.updateCryoMines(dt);
@@ -1604,16 +1648,7 @@ class NeonOverdrive {
         }
       }
 
-      if (this.autoAim) {
-        const nearest = this.getNearestEnemy(p.x, p.y, 650);
-        if (nearest) {
-          p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-        } else if (Math.hypot(p.vx, p.vy) > 10) {
-          p.angle = Math.atan2(p.vy, p.vx);
-        }
-      } else {
-        p.angle = Math.atan2(this.mouse.worldY - p.y, this.mouse.worldX - p.x);
-      }
+      this.updateAimAngle(p, dt);
     }
 
     // Void Leech parasite movement slow penalty
@@ -1650,6 +1685,402 @@ class NeonOverdrive {
 
     p.x = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.x));
     p.y = Math.max(p.radius, Math.min(this.arenaSize - p.radius, p.y));
+  }
+
+  // ==========================================
+  // SMOOTH AIMING & TARGET LOCK HYSTERESIS
+  // ==========================================
+
+  updateAimAngle(p, dt, overrideAngle = null) {
+    if (!p) return;
+    if (overrideAngle !== null && !isNaN(overrideAngle)) {
+      p.angle = overrideAngle;
+      this.currentTarget = null;
+      return;
+    }
+
+    let targetAngle = p.angle || 0;
+
+    if (this.autoAim) {
+      if (this.targetLockTimer > 0) {
+        this.targetLockTimer -= dt;
+      }
+
+      // Check current locked target
+      if (this.currentTarget) {
+        const t = this.currentTarget;
+        const isDeadOrMissing = t.isDead || t.hp <= 0 || !this.enemies.includes(t);
+        const dist = Math.hypot(t.x - p.x, t.y - p.y);
+        if (isDeadOrMissing || dist > 750) {
+          this.currentTarget = null;
+          this.targetLockTimer = 0;
+        }
+      }
+
+      // Re-evaluate target when timer expires or none locked
+      if (!this.currentTarget || this.targetLockTimer <= 0) {
+        let bestTarget = null;
+        let bestScore = Infinity;
+
+        for (let i = 0; i < this.enemies.length; i++) {
+          const e = this.enemies[i];
+          if (e.isDead || e.hp <= 0) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d > 650) continue;
+
+          // Hysteresis: existing locked target gets 35% distance preference discount to prevent jitter
+          let score = d;
+          if (e === this.currentTarget) {
+            score *= 0.65;
+          }
+          if (score < bestScore) {
+            bestScore = score;
+            bestTarget = e;
+          }
+        }
+
+        if (bestTarget) {
+          if (bestTarget !== this.currentTarget) {
+            this.currentTarget = bestTarget;
+            this.targetLockTimer = 0.32; // Hold target lock for minimum 320ms
+          }
+        } else {
+          this.currentTarget = null;
+        }
+      }
+
+      if (this.currentTarget) {
+        targetAngle = Math.atan2(this.currentTarget.y - p.y, this.currentTarget.x - p.x);
+      } else if (Math.hypot(p.vx, p.vy) > 10) {
+        targetAngle = Math.atan2(p.vy, p.vx);
+      } else {
+        targetAngle = p.angle || 0;
+      }
+    } else {
+      // Manual aim with mouse
+      targetAngle = Math.atan2(this.mouse.worldY - p.y, this.mouse.worldX - p.x);
+    }
+
+    // Smooth slerp interpolation to targetAngle (prevents snap vibration)
+    if (isNaN(p.angle)) p.angle = targetAngle;
+    const diff = Math.atan2(Math.sin(targetAngle - p.angle), Math.cos(targetAngle - p.angle));
+    const maxTurn = (this.aimTurnSpeed || 18.0) * dt;
+    if (Math.abs(diff) < maxTurn) {
+      p.angle = targetAngle;
+    } else {
+      p.angle += Math.sign(diff) * maxTurn;
+    }
+  }
+
+  // ==========================================
+  // TACTICAL COMBAT WINGMAN DRONE (MANUAL MOUSE SNIPER)
+  // ==========================================
+
+  activateTacticalDrone(duration = 35.0, isLevelUp = false) {
+    if (!this.tacticalDrone) {
+      this.tacticalDrone = {
+        active: false,
+        timer: 0,
+        maxTimer: 35.0,
+        x: this.player ? this.player.x - 40 : 0,
+        y: this.player ? this.player.y - 40 : 0,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        recoil: 0,
+        cooldownTimer: 0,
+        fireRate: 0.16,
+        damage: 150,
+        level: 0
+      };
+    }
+
+    const d = this.tacticalDrone;
+    d.active = true;
+    if (isLevelUp) {
+      d.level = Math.min(5, (d.level || 0) + 1);
+    }
+    d.damage = 150 + (d.level || 0) * 55;
+    d.fireRate = Math.max(0.09, 0.18 - (d.level || 0) * 0.02);
+    d.timer = Math.min(90.0, (d.timer || 0) + duration);
+    d.maxTimer = Math.max(d.maxTimer || 35.0, d.timer);
+
+    if (this.player && (!d.x && !d.y)) {
+      d.x = this.player.x - 45;
+      d.y = this.player.y - 45;
+    }
+
+    if (this.renderer && this.renderer.particles) {
+      this.renderer.particles.spawnBurst(d.x, d.y, 28, '#00ffff', 280, 0.5);
+    }
+
+    const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru');
+    const title = isRu ? '🎯 ДРОН-СНАЙПЕР В БОЮ!' : '🎯 TACTICAL DRONE ONLINE!';
+    const sub = isRu ? 'ПРИЦЕЛ МЫШИ: ЗАЖМИТЕ ЛКМ ДЛЯ СТРЕЛЬБЫ' : 'MOUSE RETICLE: HOLD LMB TO SNIPE';
+    this.showStreakCallout('drone_online', title, sub, 0);
+
+    if (window.soundEngine && window.soundEngine.playLevelUp) {
+      window.soundEngine.playLevelUp();
+    }
+    this.updateTacticalDroneHUD();
+  }
+
+  updateTacticalDrone(dt) {
+    const d = this.tacticalDrone;
+    if (!d || !d.active) return;
+    const p = this.player;
+    if (!p || p.isDead) return;
+
+    d.timer -= dt;
+    if (d.timer <= 0) {
+      d.active = false;
+      this.updateTacticalDroneHUD();
+      if (this.renderer && this.renderer.particles) {
+        this.renderer.particles.spawnBurst(d.x, d.y, 16, '#00e5ff', 180, 0.4);
+      }
+      return;
+    }
+
+    // Smooth orbital formation around player
+    const orbitSpeed = 1.8;
+    const orbitDist = 58;
+    const orbitAngle = (this.gameTime || 0) * orbitSpeed;
+    const targetX = p.x + Math.cos(orbitAngle) * orbitDist;
+    const targetY = p.y + Math.sin(orbitAngle) * orbitDist;
+
+    // Dampened spring follow towards orbit target
+    d.x += (targetX - d.x) * Math.min(1.0, dt * 8.5);
+    d.y += (targetY - d.y) * Math.min(1.0, dt * 8.5);
+
+    // Aim railgun directly at mouse world reticle
+    const aimAngle = Math.atan2(this.mouse.worldY - d.y, this.mouse.worldX - d.x);
+    d.angle = aimAngle;
+
+    // Recoil recovery
+    if (d.recoil > 0) {
+      d.recoil = Math.max(0, d.recoil - dt * 25);
+    }
+
+    // Cooldown management
+    if (d.cooldownTimer > 0) {
+      d.cooldownTimer -= dt;
+    }
+
+    // Manual sniper firing triggered by LMB (mouse.isDown)
+    if (this.mouse && this.mouse.isDown && d.cooldownTimer <= 0) {
+      this.fireTacticalDroneSniper();
+    }
+
+    // Ion thruster exhaust particles
+    if (Math.random() < 0.45 && this.renderer && this.renderer.particles) {
+      const exAngle = d.angle + Math.PI + (Math.random() - 0.5) * 0.4;
+      this.renderer.particles.spawn(
+        d.x + Math.cos(exAngle) * 12,
+        d.y + Math.sin(exAngle) * 12,
+        Math.cos(exAngle) * 90,
+        Math.sin(exAngle) * 90,
+        2.4,
+        '#00ffea',
+        0.2,
+        true
+      );
+    }
+  }
+
+  fireTacticalDroneSniper() {
+    const d = this.tacticalDrone;
+    if (!d || !d.active) return;
+    const p = this.player;
+
+    d.cooldownTimer = d.fireRate;
+    d.recoil = 8;
+
+    const aimAngle = d.angle;
+    const bulletSpeed = 1750; // Hyper-velocity sniper slug
+    const dmg = Math.round(d.damage * (p.damageMult || 1));
+    const isCrit = Math.random() < Math.min(0.85, (p.critChance || 0.1) + 0.25);
+    const finalDmg = isCrit ? Math.round(dmg * (p.critMult || 2.0)) : dmg;
+
+    // Spawn piercing high-velocity sniper round
+    this.playerBullets.push({
+      x: d.x + Math.cos(aimAngle) * 20,
+      y: d.y + Math.sin(aimAngle) * 20,
+      vx: Math.cos(aimAngle) * bulletSpeed,
+      vy: Math.sin(aimAngle) * bulletSpeed,
+      radius: 4.5,
+      color: '#00ffee',
+      damage: finalDmg,
+      pierce: 3 + (d.level || 0),
+      life: 0.95,
+      isCrit: isCrit,
+      isSniperSlug: true
+    });
+
+    // Muzzle flash & shockwave ring
+    if (this.renderer && this.renderer.particles) {
+      this.renderer.particles.spawn(
+        d.x + Math.cos(aimAngle) * 22,
+        d.y + Math.sin(aimAngle) * 22,
+        Math.cos(aimAngle) * 160,
+        Math.sin(aimAngle) * 160,
+        6, '#ffffff', 0.15, true
+      );
+      this.renderer.particles.spawnBurst(
+        d.x + Math.cos(aimAngle) * 20,
+        d.y + Math.sin(aimAngle) * 20,
+        8, '#00ffff', 140, 0.2
+      );
+    }
+
+    if (this.renderer && this.renderer.camera) {
+      this.renderer.camera.addTrauma(0.04);
+    }
+
+    if (window.soundEngine && window.soundEngine.playShoot) {
+      window.soundEngine.playShoot();
+    }
+  }
+
+  renderTacticalDrone(ctx) {
+    const d = this.tacticalDrone;
+    if (!d || !d.active) return;
+
+    ctx.save();
+
+    // 1. Holographic Laser Targeting Beam from Drone to Mouse Reticle
+    const mx = this.mouse.worldX;
+    const my = this.mouse.worldY;
+    const beamDist = Math.hypot(mx - d.x, my - d.y);
+
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(0, 255, 238, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Drone Chassis (Rotated towards aimAngle)
+    ctx.save();
+    const recoilOffset = d.recoil ? -d.recoil : 0;
+    ctx.translate(d.x + Math.cos(d.angle) * recoilOffset, d.y + Math.sin(d.angle) * recoilOffset);
+    ctx.rotate(d.angle);
+
+    // Energy Shield Aura
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Drone Wings & Body
+    ctx.fillStyle = '#0a1622';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 10;
+
+    // Wing geometry
+    ctx.beginPath();
+    ctx.moveTo(14, 0);       // Nose / Railgun muzzle
+    ctx.lineTo(-8, -12);     // Left wingtip
+    ctx.lineTo(-14, -6);     // Left engine
+    ctx.lineTo(-10, 0);      // Center rear
+    ctx.lineTo(-14, 6);      // Right engine
+    ctx.lineTo(-8, 12);      // Right wingtip
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sniper Core Optics / Glowing Sensor Lens
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath();
+    ctx.arc(2, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Railgun Barrel
+    ctx.strokeStyle = '#ffe600';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(17, 0);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // 3. Tactical Mouse Sniper Crosshair & Reticle
+    ctx.save();
+    ctx.translate(mx, my);
+
+    // Outer spinning brackets
+    const bracketRot = (this.gameTime || 0) * 1.5;
+    ctx.rotate(bracketRot);
+    ctx.strokeStyle = d.cooldownTimer <= 0 ? '#00ffcc' : '#ffaa00';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 12;
+
+    const bSize = 14;
+    // 4 Corner Brackets
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.rotate((k * Math.PI) / 2);
+      ctx.beginPath();
+      ctx.moveTo(bSize - 5, bSize);
+      ctx.lineTo(bSize, bSize);
+      ctx.lineTo(bSize, bSize - 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Inner reticle circle and crosshairs
+    ctx.rotate(-bracketRot); // stabilize text/cross
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-9, 0); ctx.lineTo(-4, 0);
+    ctx.moveTo(4, 0);  ctx.lineTo(9, 0);
+    ctx.moveTo(0, -9); ctx.lineTo(0, -4);
+    ctx.moveTo(0, 4);  ctx.lineTo(0, 9);
+    ctx.stroke();
+
+    // Distance & Lock Label
+    ctx.font = '9px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#00ffcc';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(beamDist) + 'm [SNIPER]', 0, 22);
+
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  updateTacticalDroneHUD() {
+    const el = document.getElementById('hudDroneIndicator');
+    if (!el) return;
+    const d = this.tacticalDrone;
+    if (!d || !d.active) {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = 'flex';
+    const fill = document.getElementById('hudDroneBarFill');
+    const timerTxt = document.getElementById('hudDroneTimer');
+    if (fill) {
+      const pct = Math.max(0, Math.min(100, (d.timer / (d.maxTimer || 35.0)) * 100));
+      fill.style.width = pct + '%';
+    }
+    if (timerTxt) {
+      timerTxt.textContent = Math.ceil(d.timer) + 's [MK-' + ((d.level || 0) + 1) + ']';
+    }
   }
 
   // ==========================================
@@ -2561,14 +2992,16 @@ class NeonOverdrive {
     }
 
     const roll = Math.random();
-    if (roll < 0.032) {
+    if (roll < 0.028) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'heal' });
-    } else if (roll < 0.052) {
+    } else if (roll < 0.048) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'bomb' });
-    } else if (roll < 0.072) {
+    } else if (roll < 0.068) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'magnet' });
-    } else if (roll < 0.096) {
+    } else if (roll < 0.088) {
       this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'clock' });
+    } else if (roll < 0.112) {
+      this.pickups.push({ x: enemy.x + 20, y: enemy.y, type: 'tactical_drone' });
     }
 
     if (enemy.isBoss && enemy.bossId === 'nexus_architect') {
@@ -2849,6 +3282,8 @@ class NeonOverdrive {
             this.activateMagnetVacuum();
           } else if (item.type === 'clock') {
             this.activateTimeFreeze(5.5);
+          } else if (item.type === 'tactical_drone') {
+            this.activateTacticalDrone(35.0);
           } else if (item.type === 'equipment') {
             if (window.equipmentManager) {
               window.equipmentManager.addToInventory(item.itemId);
@@ -2983,11 +3418,13 @@ class NeonOverdrive {
     this.dropXP(pod.x, pod.y, 85);
 
     const puRoll = Math.random();
-    if (puRoll < 0.28) {
+    if (puRoll < 0.22) {
+      this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'tactical_drone' });
+    } else if (puRoll < 0.44) {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'clock' });
-    } else if (puRoll < 0.52) {
+    } else if (puRoll < 0.64) {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'bomb' });
-    } else if (puRoll < 0.76) {
+    } else if (puRoll < 0.84) {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'magnet' });
     } else {
       this.pickups.push({ x: pod.x + 22, y: pod.y, type: 'heal' });
@@ -3423,6 +3860,20 @@ class NeonOverdrive {
       });
     }
 
+    // Tactical Combat Wingman Drone card
+    const droneLvl = (this.tacticalDrone && this.tacticalDrone.level) ? this.tacticalDrone.level : 0;
+    if (droneLvl < 5) {
+      choices.push({
+        type: 'tactical_drone_upgrade',
+        name: isRu ? 'ТАКТИЧЕСКИЙ ДРОН-СНАЙПЕР' : 'TACTICAL SNIPER DRONE',
+        icon: '🎯',
+        tier: 'epic',
+        level: droneLvl + 1,
+        desc: isRu ? ('Боевой орбитальный дрон с лазерным прицелом мыши. Зажмите [ЛКМ] для стрельбы бронебойными пулями. +' + (droneLvl ? 55 : 150) + ' урона.') : ('Orbital combat drone with mouse laser crosshair. Hold [LMB] to snipe enemies with piercing slugs. +' + (droneLvl ? 55 : 150) + ' damage.'),
+        isNew: droneLvl === 0
+      });
+    }
+
     // 6. Late-Game Emergency Surplus Rewards (when all 4 weapons & passives are maxed/evolved)
     // Guarantees choices is NEVER empty in late waves or after beating high-tier bosses!
     if (choices.length === 0) {
@@ -3508,6 +3959,8 @@ class NeonOverdrive {
         config: PASSIVES_CONFIG[choice.passiveId]
       });
       this.recalculatePassiveStats();
+    } else if (choice.type === 'tactical_drone_upgrade') {
+      this.activateTacticalDrone(45.0, true);
     } else if (choice.type === 'surplus_heal') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.45);
       if (this.player.shieldCount !== undefined) {
@@ -3549,6 +4002,10 @@ class NeonOverdrive {
     // Preserve permanent Pilot Tech Tree RPG enhancements
     if (window.techTreeManager) {
       window.techTreeManager.applyToPlayer(p);
+    }
+    // Preserve individual Ship Progression Upgrades
+    if (window.shipProgressionManager) {
+      window.shipProgressionManager.applyToPlayer(p, this.selectedShipId);
     }
 
     this.equippedPassives.forEach((ep) => {
@@ -4009,6 +4466,11 @@ class NeonOverdrive {
     }
 
     this.renderer.renderPlayer(this.player);
+
+    // Tactical Wingman Drone & Sniper Laser Reticle
+    if (this.tacticalDrone && this.tacticalDrone.active) {
+      this.renderTacticalDrone(ctx);
+    }
 
     // 8.5 Cadet Academy render hook (Waypoints & Laser Gates)
     if (this.academy && this.academy.active) {

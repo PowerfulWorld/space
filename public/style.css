@@ -5940,6 +5940,241 @@ body, html {
   margin-left: auto;
 }
 
+/* ============================================================================
+   INDIVIDUAL SHIP PROGRESSION & CHASSIS TUNING (HANGAR)
+   ============================================================================ */
+.ship-chassis-tuning-box {
+  width: 100%;
+  margin-top: 10px;
+  background: rgba(4, 9, 20, 0.85);
+  border: 1px solid rgba(0, 243, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.6);
+}
+
+.ship-mastery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.mastery-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mastery-badge {
+  font-size: 14px;
+}
+
+.mastery-rank-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.mastery-progress {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.ship-tuning-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ship-tuning-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 6px;
+  padding: 5px 8px;
+  transition: all 0.2s ease;
+}
+
+.ship-tuning-row:hover {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(0, 243, 255, 0.3);
+}
+
+.ship-tuning-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tuning-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.tuning-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tuning-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.tuning-desc {
+  font-size: 9px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ship-tuning-pips {
+  display: flex;
+  gap: 3px;
+  margin: 0 10px;
+  align-items: center;
+}
+
+.ship-upg-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.2s ease;
+}
+
+.ship-upg-pip.filled {
+  background: #00f3ff;
+  border-color: #00f3ff;
+  box-shadow: 0 0 6px rgba(0, 243, 255, 0.8);
+}
+
+.ship-tuning-action {
+  flex-shrink: 0;
+}
+
+.ship-upg-btn {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.ship-upg-btn.affordable {
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(0, 119, 255, 0.35));
+  border-color: var(--neon-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+}
+
+.ship-upg-btn.affordable:hover {
+  background: linear-gradient(135deg, #00f3ff, #0077ff);
+  color: #000;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.7);
+  transform: translateY(-1px);
+}
+
+.ship-upg-btn.locked {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.ship-upg-btn.maxed {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #22c55e;
+  color: #4ade80;
+  cursor: default;
+}
+
+/* ============================================================================
+   TACTICAL COMBAT WINGMAN DRONE HUD PILL
+   ============================================================================ */
+.hud-drone-indicator {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(6, 12, 28, 0.88);
+  border: 1.5px solid var(--neon-cyan);
+  border-radius: 20px;
+  padding: 6px 14px;
+  box-shadow: 0 0 16px rgba(0, 243, 255, 0.4), inset 0 0 8px rgba(0, 243, 255, 0.2);
+  z-index: 95;
+  pointer-events: none;
+  animation: dronePillPulse 2s infinite ease-in-out;
+}
+
+.hud-drone-indicator.hidden {
+  display: none !important;
+}
+
+.hud-drone-badge {
+  font-size: 14px;
+  animation: droneBadgeSpin 6s linear infinite;
+}
+
+.hud-drone-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+.hud-drone-sub {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  background: rgba(0, 243, 255, 0.15);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.hud-drone-timer {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffe600;
+}
+
+@keyframes dronePillPulse {
+  0%, 100% { border-color: rgba(0, 243, 255, 0.6); box-shadow: 0 0 12px rgba(0, 243, 255, 0.3); }
+  50% { border-color: rgba(0, 243, 255, 1.0); box-shadow: 0 0 20px rgba(0, 243, 255, 0.7); }
+}
+
+@keyframes droneBadgeSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+
 
 
 
