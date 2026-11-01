@@ -1086,8 +1086,16 @@ class CanvasRenderer {
       ctx.restore();
     }
 
-    if (enemy.isBoss) {
+    // Dedicated Boss Rendering Pipeline (Hybrid Sprites + Procedural FX)
+    if (enemy.isBoss || (enemy.shape && enemy.shape.startsWith('boss_'))) {
+      ctx.shadowColor = drawColor;
+      ctx.shadowBlur = 24;
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = drawColor;
       this.renderBoss(enemy, ctx, r, drawColor);
+      ctx.restore();
+      this.renderBossWorldBar(enemy);
+      return;
     } else if (enemy.shape === 'bio_leech') {
       this.renderBioLeech(enemy, ctx, r, drawColor);
     } else if (enemy.shape === 'aegis_hex') {
@@ -1133,35 +1141,12 @@ class CanvasRenderer {
           else ctx.lineTo(hx, hy);
         }
         ctx.closePath();
-      } else if (enemy.shape === 'boss_hex' || enemy.shape === 'boss_star' || enemy.shape === 'boss_nexus') {
-        const spikes = enemy.shape === 'boss_nexus' ? 8 : 6;
-        for (let i = 0; i < spikes * 2; i++) {
-          const rad = i % 2 === 0 ? r : r * 0.55;
-          const a = (i * Math.PI) / spikes;
-          const x = Math.cos(a) * rad;
-          const y = Math.sin(a) * rad;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
       } else {
         ctx.arc(0, 0, r, 0, Math.PI * 2);
       }
 
       ctx.fill();
       ctx.stroke();
-
-      // Boss Glowing Core
-      if (enemy.isBoss) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const corePulse = 0.5 + Math.sin(performance.now() * 0.01) * 0.3;
-        ctx.fillStyle = enemy.color;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.35 * corePulse, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
     }
 
     ctx.restore();
@@ -1605,12 +1590,23 @@ class CanvasRenderer {
   // Gears rotate, eyes shine & track, weapons fire from physical hardpoints
   // =========================================================================
 
+  // Get or dynamically on-demand load boss sprite
+  getBossSprite(bossId) {
+    if (!this.bossSprites) this.bossSprites = {};
+    if (!this.bossSprites[bossId]) {
+      const img = new Image();
+      img.src = `assets/sprite_boss_${bossId}.png?v=20261101_v35`;
+      this.bossSprites[bossId] = img;
+    }
+    return this.bossSprites[bossId];
+  }
+
   renderBoss(enemy, ctx, r, drawColor) {
     const time = performance.now() * 0.003;
     const isFlashing = enemy.flashTimer > 0;
     const isFrozen = enemy.frozenTimer > 0;
     const bId = enemy.bossId || 'giga_behemoth';
-    const sprite = this.bossSprites ? this.bossSprites[bId] : null;
+    const sprite = this.getBossSprite(bId);
     const hasSprite = sprite && sprite.complete && sprite.naturalWidth > 0;
 
     // Boss scale factor (r * 3.2 gives commanding screen presence: 250 - 410px)
