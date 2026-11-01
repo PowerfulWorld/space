@@ -827,7 +827,7 @@ class CanvasRenderer {
         ctx.strokeStyle = g.color || '#00f3ff';
         ctx.lineWidth = 1.6;
         if (window.ShipRenderer && player.shipConfig) {
-          window.ShipRenderer.render(ctx, player.shipConfig, player);
+          window.ShipRenderer.render(ctx, player.shipConfig, { ...player, flashTimer: 0, isOverdrive: false, isDashing: false });
         } else {
           ctx.beginPath();
           ctx.arc(0, 0, player.radius, 0, Math.PI * 2);

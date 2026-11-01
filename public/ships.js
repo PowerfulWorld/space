@@ -1055,6 +1055,8 @@ const SHIP_SKINS = {
 
 class ShipRenderer {
   static sprites = {};
+  static tintCanvas = null;
+  static tintCtx = null;
 
   static getSprite(shipId, spritePath) {
     if (!this.sprites[shipId] && spritePath) {
@@ -1063,6 +1065,36 @@ class ShipRenderer {
       this.sprites[shipId] = img;
     }
     return this.sprites[shipId];
+  }
+
+  // Pixel-perfect sprite tinting on an isolated transparent offscreen canvas.
+  // Eliminates bounding-box square artifacts when taking damage or using super abilities.
+  static getTintedSprite(spriteImg, isFlashing, isOverdrive) {
+    if (!this.tintCanvas) {
+      this.tintCanvas = document.createElement('canvas');
+      this.tintCanvas.width = 256;
+      this.tintCanvas.height = 256;
+      this.tintCtx = this.tintCanvas.getContext('2d');
+    }
+    const tCtx = this.tintCtx;
+    tCtx.clearRect(0, 0, 256, 256);
+
+    // 1. Draw base sprite onto transparent buffer
+    tCtx.globalCompositeOperation = 'source-over';
+    tCtx.drawImage(spriteImg, 0, 0, 256, 256);
+
+    // 2. Tint ONLY the non-transparent pixels of the ship
+    tCtx.globalCompositeOperation = 'source-atop';
+    if (isFlashing) {
+      tCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      tCtx.fillRect(0, 0, 256, 256);
+    } else if (isOverdrive) {
+      tCtx.fillStyle = 'rgba(255, 230, 0, 0.55)';
+      tCtx.fillRect(0, 0, 256, 256);
+    }
+    tCtx.globalCompositeOperation = 'source-over';
+
+    return this.tintCanvas;
   }
 
   static drawThrusterFlames(ctx, shipConfig, player, size) {
@@ -1156,7 +1188,8 @@ class ShipRenderer {
     const mainColor = isFlashing ? '#ffffff' : (isOverdrive ? '#ffe600' : baseColor);
     const secColor = isFlashing ? '#ffffff' : (isOverdrive ? '#ffffff' : baseSecColor);
 
-    const spriteImg = this.getSprite(shipConfig.id, shipConfig.sprite);
+    const hasCustomSkin = skin && skin.id && skin.id !== 'default';
+    const spriteImg = !hasCustomSkin ? this.getSprite(shipConfig.id, shipConfig.sprite) : null;
     if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
       const radius = player.radius || shipConfig.radius || 19;
       const size = Math.round(radius * 3.1);
@@ -1169,24 +1202,19 @@ class ShipRenderer {
       ctx.shadowColor = isOverdrive ? '#ffe600' : (isFlashing ? '#ffffff' : mainColor);
       ctx.shadowBlur = isFlashing ? 28 : (isOverdrive ? 26 : 14);
 
-      // 3. Draw 2D Top-Down Sprite
-      ctx.drawImage(spriteImg, -size / 2, -size / 2, size, size);
-
-      // 4. Overdrive / Flash Tint
-      if (isFlashing) {
-        ctx.globalCompositeOperation = 'source-atop';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.fillRect(-size / 2, -size / 2, size, size);
-      } else if (isOverdrive) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255, 230, 0, 0.28)';
-        ctx.fillRect(-size / 2, -size / 2, size, size);
+      // 3. Draw 2D Top-Down Sprite with Pixel-Perfect Silhouette Masking (NO square artifacts!)
+      if (isFlashing || isOverdrive) {
+        const tintedCanvas = this.getTintedSprite(spriteImg, isFlashing, isOverdrive);
+        ctx.drawImage(tintedCanvas, -size / 2, -size / 2, size, size);
+      } else {
+        ctx.drawImage(spriteImg, -size / 2, -size / 2, size, size);
       }
+
       ctx.restore();
       return;
     }
 
-    // Vector geometry fallback while sprite loads
+    // Vector geometry fallback while sprite loads or when custom skin is active
     this.renderVectorFallback(ctx, shipConfig, player, mainColor, secColor);
   }
 

@@ -4459,7 +4459,7 @@ class NeonOverdrive {
         ctx.rotate(this.player.angle || 0);
         ctx.globalAlpha = 0.65;
         if (window.ShipRenderer && this.player.shipConfig) {
-          window.ShipRenderer.render(ctx, this.player.shipConfig, { ...this.player, isDashing: false, isOverdrive: false });
+          window.ShipRenderer.render(ctx, this.player.shipConfig, { ...this.player, flashTimer: 0, isDashing: false, isOverdrive: false });
         }
         ctx.restore();
       }
