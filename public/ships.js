@@ -12,7 +12,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ffffff',
     accentColor: '#0066ff',
     image: 'assets/ship_vortex.jpg',
-    sprite: 'assets/sprite_vortex_apex.png',
+    sprite: 'assets/sprite_vortex_apex.png?v=3',
     desc: 'High-agility striker with twin ion thrusters and dual-phase blink.',
     startingWeapon: 'pulse_blaster',
     padId: 'PAD 01',
@@ -83,7 +83,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#ff5500',
     accentColor: '#ffe600',
     image: 'assets/ship_titan.jpg',
-    sprite: 'assets/sprite_solar_titan.png',
+    sprite: 'assets/sprite_solar_titan.png?v=3',
     desc: 'Heavy armored juggernaut built with fortified solar titanium plating.',
     startingWeapon: 'void_missiles',
     padId: 'PAD 02',
@@ -132,7 +132,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#bd00ff',
     accentColor: '#ffffff',
     image: 'assets/ship_phantom.jpg',
-    sprite: 'assets/sprite_phantom_eclipse.png',
+    sprite: 'assets/sprite_phantom_eclipse.png?v=3',
     desc: 'Stealth combat frame with cloaking emitters and high critical focus.',
     startingWeapon: 'neon_blade',
     padId: 'PAD 03',
@@ -217,7 +217,7 @@ const SHIPS_CONFIG = {
     secondaryColor: '#00f3ff',
     accentColor: '#a020f0',
     image: 'assets/ship_chrono_mirage.jpg',
-    sprite: 'assets/sprite_chrono_mirage.png',
+    sprite: 'assets/sprite_chrono_mirage.png?v=3',
     desc: 'Quantum anomaly vessel with temporal pulse emitter and magnetic field.',
     startingWeapon: 'tesla_arc',
     padId: 'PAD 04',
@@ -1106,22 +1106,30 @@ class ShipRenderer {
     
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+
+    const startX = (shipConfig.id === 'solar_titan' || shipConfig.id === 'chrono_mirage')
+      ? -size * 0.42
+      : (shipConfig.id === 'vortex_apex' || shipConfig.id === 'phantom_eclipse' ? -size * 0.38 : -size * 0.36);
     
-    const flameGrad = ctx.createLinearGradient(-size * 0.36, 0, -size * 0.36 - flameLen * flamePulse, 0);
+    const flameGrad = ctx.createLinearGradient(startX, 0, startX - flameLen * flamePulse, 0);
     flameGrad.addColorStop(0, '#ffffff');
     flameGrad.addColorStop(0.25, isOverdrive ? '#ffe600' : trailCol);
     flameGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = flameGrad;
     
     const engineOffsets = (shipConfig.id === 'solar_titan' || shipConfig.id === 'hyperion_behemoth')
-      ? [-size * 0.22, -size * 0.08, size * 0.08, size * 0.22]
-      : (shipConfig.id === 'shadow_reaper' ? [0] : [-size * 0.14, size * 0.14]);
+      ? [-size * 0.24, -size * 0.08, size * 0.08, size * 0.24]
+      : (shipConfig.id === 'chrono_mirage'
+        ? [-size * 0.21, size * 0.21]
+        : (shipConfig.id === 'vortex_apex'
+          ? [-size * 0.07, size * 0.07]
+          : (shipConfig.id === 'shadow_reaper' ? [0] : [-size * 0.14, size * 0.14])));
       
     engineOffsets.forEach(yOffset => {
       ctx.beginPath();
-      ctx.moveTo(-size * 0.36, yOffset - 4);
-      ctx.lineTo(-size * 0.36 - flameLen * flamePulse, yOffset);
-      ctx.lineTo(-size * 0.36, yOffset + 4);
+      ctx.moveTo(startX, yOffset - 4);
+      ctx.lineTo(startX - flameLen * flamePulse, yOffset);
+      ctx.lineTo(startX, yOffset + 4);
       ctx.closePath();
       ctx.fill();
     });
