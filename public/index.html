@@ -461,7 +461,7 @@
 
   <!-- Starfighter Hangar & Persistent Pilot Tech Lab Modal -->
   <div id="hangarModal" class="modal-overlay hidden">
-    <div class="modal-content hangar-full-modal" style="max-width: 1040px;">
+    <div class="modal-content hangar-full-modal">
       <div class="hangar-modal-tabs">
         <button id="tabHangarShips" class="secondary-btn active-tab">🚀 STARFIGHTER FLEET</button>
         <button id="tabHangarTechLab" class="secondary-btn">🧬 PILOT TECH LAB (RPG UPGRADES)</button>
@@ -469,14 +469,27 @@
         <button class="secondary-btn icon-only-btn" id="btnCloseHangarTop" style="margin-left: auto;">✕</button>
       </div>
 
-      <!-- Tab 1: Starfighter Fleet Bay -->
-      <div id="hangarShipBayContainer">
-        <div class="hangar-grid" id="hangarShipGrid">
-          <!-- Populated dynamically -->
+      <!-- Tab 1: Starfighter Fleet Bay (Fullscreen Showcase Carousel) -->
+      <div id="hangarShipBayContainer" class="hangar-bay-fullscreen">
+        <!-- Top Fleet Carousel Navigation Strip -->
+        <div class="hangar-fleet-carousel-bar">
+          <button type="button" class="hangar-nav-arrow-btn" id="btnHangarPrevShip" title="Previous Ship (A / ←)">
+            ◀
+          </button>
+          <div class="hangar-fleet-selector-strip" id="hangarFleetSelectorStrip">
+            <!-- Populated dynamically with 10 ship tabs -->
+          </div>
+          <button type="button" class="hangar-nav-arrow-btn" id="btnHangarNextShip" title="Next Ship (D / →)">
+            ▶
+          </button>
+          <div class="hangar-page-indicator" id="hangarPageIndicator">
+            1 / 10
+          </div>
         </div>
-        <div class="menu-options" style="margin-top: 15px;">
-          <button class="start-btn" id="btnDeployShip">DEPLOY CHASSIS</button>
-          <button class="secondary-btn" id="btnCloseHangar">BACK TO BRIDGE</button>
+
+        <!-- Main Showcase Inspector: Active Ship Showcase (2-Column Fullscreen View) -->
+        <div class="hangar-showcase-container" id="hangarShowcaseContainer">
+          <!-- Populated dynamically by renderHangarCards() -->
         </div>
       </div>
 
@@ -1104,17 +1117,22 @@
     // Ship Hangar Population & Cosmetic Skin Customization
     let hangarPreviewAnimId = null;
 
+    let currentHangarShipIndex = 0;
+
     function renderAllHangarPreviews(time = performance.now()) {
       if (!window.ShipRenderer || !window.SHIPS_CONFIG) return;
-      Object.keys(window.SHIPS_CONFIG).forEach((shipKey, idx) => {
-        const canvas = document.getElementById('hangarShipCanvas_' + shipKey);
-        if (!canvas) return;
-        const ship = window.SHIPS_CONFIG[shipKey];
-        const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(shipKey) : null;
-        const hoverOffsetY = Math.sin((time * 0.0028) + (idx * 1.5)) * 3;
-        const hoverAngle = -Math.PI / 2 + Math.sin((time * 0.0018) + (idx * 0.8)) * 0.04;
-        window.ShipRenderer.renderPreview(canvas, ship, activeSkin, hoverAngle, hoverOffsetY);
-      });
+      const canvas = document.getElementById('hangarActiveShipCanvas');
+      if (!canvas) return;
+      const shipKeys = Object.keys(window.SHIPS_CONFIG);
+      if (shipKeys.length === 0) return;
+      const activeShipKey = shipKeys[currentHangarShipIndex] || shipKeys[0];
+      const ship = window.SHIPS_CONFIG[activeShipKey];
+      if (!ship) return;
+
+      const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(activeShipKey) : null;
+      const hoverOffsetY = Math.sin(time * 0.0028) * 4;
+      const hoverAngle = -Math.PI / 2 + Math.sin(time * 0.0018) * 0.06;
+      window.ShipRenderer.renderPreview(canvas, ship, activeSkin, hoverAngle, hoverOffsetY);
     }
 
     function startHangarPreviewLoop() {
@@ -1142,218 +1160,354 @@
     }
 
     function renderHangarCards() {
-      const grid = document.getElementById('hangarShipGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
+      const strip = document.getElementById('hangarFleetSelectorStrip');
+      const showcase = document.getElementById('hangarShowcaseContainer');
+      if (!showcase) return;
 
-      Object.keys(SHIPS_CONFIG).forEach((shipKey) => {
-        const ship = SHIPS_CONFIG[shipKey];
-        const isSelected = window.gameInstance && window.gameInstance.selectedShipId === shipKey;
-        const skins = (window.SHIP_SKINS && window.SHIP_SKINS[shipKey]) || [];
-        const activeSkin = (window.getEquippedShipSkin ? window.getEquippedShipSkin(shipKey) : skins[0]) || skins[0];
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      if (shipKeys.length === 0) return;
 
-        const isUnlocked = window.equipmentManager ? window.equipmentManager.isShipUnlocked(shipKey) : (shipKey === 'vortex_apex');
-        const shipPrice = (window.SHIP_DIAMOND_PRICES && window.SHIP_DIAMOND_PRICES[shipKey]) || 0;
+      const selectedShipId = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
 
-        const hullTier = window.techTreeManager ? window.techTreeManager.getLevel('hull') : 0;
-        const thrusterTier = window.techTreeManager ? window.techTreeManager.getLevel('thrusters') : 0;
-        const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(shipKey) : { hpBonus: 0, speedBonus: 0, damageMultBonus: 0, shieldCountBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
-        const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(shipKey) : { badge: '🔰', rank: 1, title: 'MK-I [STOCK]', titleRu: 'MK-I [СТАНДАРТ]', color: '#94a3b8' };
+      // Default index to currently selected ship if out of bounds
+      if (currentHangarShipIndex < 0 || currentHangarShipIndex >= shipKeys.length) {
+        const selIdx = shipKeys.indexOf(selectedShipId);
+        currentHangarShipIndex = selIdx >= 0 ? selIdx : 0;
+      }
 
-        const hpBonus = (hullTier * 15) + (shipBonuses.hpBonus || 0);
-        const speedBonus = Math.round(ship.stats.speed * (thrusterTier * 0.06)) + (shipBonuses.speedBonus || 0);
-        const effectiveHp = ship.stats.maxHp + hpBonus;
-        const effectiveSpeed = ship.stats.speed + speedBonus;
-        const effectiveCritChance = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
-        const effectiveCritMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
+      const activeShipKey = shipKeys[currentHangarShipIndex];
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
 
-        const card = document.createElement('div');
-        card.className = `ship-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked-ship' : ''}`;
-        card.dataset.ship = shipKey;
+      // 1. Render Top Fleet Carousel Selector Strip
+      if (strip) {
+        strip.innerHTML = '';
+        shipKeys.forEach((key, idx) => {
+          const s = window.SHIPS_CONFIG[key];
+          const isCurrent = idx === currentHangarShipIndex;
+          const isDeployed = key === selectedShipId;
+          const isUnlocked = window.equipmentManager ? window.equipmentManager.isShipUnlocked(key) : (key === 'vortex_apex');
+          const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(key) : null;
 
-        // Build cosmetic skin swatches
-        let swatchesHtml = '';
-        skins.forEach((sk, idx) => {
-          const isSkinActive = activeSkin && activeSkin.id === sk.id;
-          const isSkinUnlocked = (idx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(shipKey, sk.id) : true);
-          const skinPrice = 350;
-          const title = `${sk.name}${!isSkinUnlocked ? ` — [🔒 💎 ${skinPrice}]` : ''}`;
-          swatchesHtml += `
-            <button type="button" 
-                    class="skin-swatch-btn ${isSkinActive ? 'active' : ''} ${!isSkinUnlocked ? 'locked-skin' : ''}" 
-                    data-ship="${shipKey}" 
-                    data-skin-id="${sk.id}" 
-                    data-skin-idx="${idx}"
-                    title="${title}"
-                    style="--swatch-color: ${sk.swatch}; --swatch-sec: ${sk.secondaryColor || sk.color};">
-            </button>
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `fleet-ship-tab ${isCurrent ? 'active-ship-tab' : ''} ${isDeployed ? 'deployed-ship-tab' : ''} ${!isUnlocked ? 'locked-tab' : ''}`;
+          tab.dataset.index = idx;
+          tab.dataset.ship = key;
+
+          const shipName = (isRu && s.nameRu) ? s.nameRu : s.name;
+          tab.innerHTML = `
+            <span class="fleet-tab-num">#${idx + 1}</span>
+            <span class="fleet-tab-name">${shipName}</span>
+            ${isDeployed ? '<span class="fleet-tab-check" title="Currently Deployed">✓</span>' : ''}
+            ${!isUnlocked ? '<span class="fleet-tab-lock">🔒</span>' : ''}
+            ${mastery ? `<span class="fleet-tab-badge" style="color: ${mastery.color};">${mastery.badge}</span>` : ''}
           `;
-        });
 
-        const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
-
-        card.innerHTML = `
-          <div class="ship-card-top-header">
-            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-              <div class="ship-pad">${ship.padId}</div>
-              <span class="ship-mastery-pill" style="font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 800; color: ${mastery.color}; background: rgba(255, 255, 255, 0.06); border: 1px solid ${mastery.color}; padding: 2px 6px; border-radius: 4px;">
-                ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}
-              </span>
-            </div>
-            <div class="ship-name">${ship.name}</div>
-            <div class="ship-class">${ship.class}</div>
-            ${!isUnlocked ? `<span class="ship-lock-badge">🔒 💎 ${shipPrice.toLocaleString()}</span>` : ''}
-          </div>
-
-          <!-- Interactive High-Detail Vector Model Viewport -->
-          <div class="ship-viewport-box" id="shipViewportBox_${shipKey}">
-            <canvas class="ship-viewport-canvas" id="hangarShipCanvas_${shipKey}" width="220" height="110"></canvas>
-            <div class="viewport-reticle"></div>
-            <div class="viewport-scan-line"></div>
-          </div>
-
-          <!-- Cosmetic Skins Selector Strip (Identical gameplay stats, unique cosmetic styles) -->
-          <div class="ship-skins-section">
-            <div class="skin-meta-row">
-              <span class="skin-meta-label">SKIN:</span>
-              <span class="skin-active-name" id="skinActiveName_${shipKey}">${activeSkin ? activeSkin.name : 'Default'}</span>
-            </div>
-            <div class="skin-swatches-strip">
-              ${swatchesHtml}
-            </div>
-          </div>
-
-          <div class="ship-stats">
-            <div class="stat-line"><span>${isRu ? 'Скорость:' : 'Speed:'}</span> <strong>${effectiveSpeed}${speedBonus > 0 ? ` (+${speedBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>${isRu ? 'Корпус:' : 'Hull:'}</span> <strong>${effectiveHp} HP${hpBonus > 0 ? ` (+${hpBonus})` : ''}</strong></div>
-            <div class="stat-line"><span>${isRu ? 'Крит:' : 'Crit:'}</span> <strong>${Math.round(effectiveCritChance * 100)}% (${effectiveCritMult}x)</strong></div>
-            <div class="stat-line"><span>${isRu ? 'Оружие:' : 'Weapon:'}</span> <strong>${WEAPONS_CONFIG[ship.startingWeapon].icon} ${(isRu && WEAPONS_CONFIG[ship.startingWeapon].nameRu) ? WEAPONS_CONFIG[ship.startingWeapon].nameRu : WEAPONS_CONFIG[ship.startingWeapon].name}</strong></div>
-          </div>
-          <div class="ship-trait">
-            <strong>${(isRu && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}</strong>: ${(isRu && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
-          </div>
-          ${ship.ultimateName ? `
-          <div class="ship-ultimate-info" style="margin-top: 6px; padding: 6px 8px; background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 6px; font-size: 11px; color: #e2e8f0;">
-            <div style="color: var(--neon-cyan); font-weight: 800; font-family: 'Orbitron', sans-serif; display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : (ship.ultimateName || ship.name)} [Q] / [X]</span>
-              <span style="color: #94a3b8; font-size: 10px;">${isRu ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
-            </div>
-            <div style="font-size: 10px; line-height: 1.35; color: #cbd5e1;">${(isRu && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
-          </div>
-          ` : ''}
-
-          <!-- Individual Starfighter Tuning & Progression Bay -->
-          ${window.shipProgressionManager ? window.shipProgressionManager.renderHangarUpgradeBay(shipKey) : ''}
-
-          ${!isUnlocked ? `
-          <button type="button" class="start-btn btn-unlock-ship" data-ship="${shipKey}" style="width: 100%; margin-top: 8px; background: linear-gradient(135deg, #00e5ff, #0077ff); font-size: 11px; padding: 8px 12px; font-family: 'Orbitron', sans-serif; font-weight: 800; border-radius: 6px;">
-            💎 ${isRu ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK SHIP'} (💎 ${shipPrice.toLocaleString()})
-          </button>
-          ` : ''}
-        `;
-
-        // Skin Swatches click listener
-        card.querySelectorAll('.skin-swatch-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation(); // don't re-select card unexpectedly
-            const skinId = btn.dataset.skinId;
-            const skinIdx = parseInt(btn.dataset.skinIdx || '0', 10);
-            const isSkinUnlocked = (skinIdx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(shipKey, skinId) : true);
-
-            if (!isSkinUnlocked) {
-              if (window.soundEngine) window.soundEngine.playUIClick();
-              const skinPrice = 350;
-              if (window.equipmentManager && window.equipmentManager.unlockSkinWithDiamonds(shipKey, skinId, skinPrice)) {
-                renderHangarCards();
-              }
-              return;
-            }
-
+          tab.addEventListener('click', () => {
             if (window.soundEngine) window.soundEngine.playUIClick();
-            localStorage.setItem('neon_ship_skin_' + shipKey, skinId);
-
-            // Update swatch buttons active styling
-            card.querySelectorAll('.skin-swatch-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            const chosenSkin = skins.find(s => s.id === skinId) || skins[0];
-            const nameEl = document.getElementById('skinActiveName_' + shipKey);
-            if (nameEl) nameEl.textContent = chosenSkin.name;
-
-            // Update in-game player if active
-            if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === shipKey) {
-              window.gameInstance.player.customSkin = chosenSkin;
-            }
-
-            // Immediately redraw canvas
-            const canvas = document.getElementById('hangarShipCanvas_' + shipKey);
-            if (canvas && window.ShipRenderer) {
-              window.ShipRenderer.renderPreview(canvas, ship, chosenSkin, -Math.PI / 2, 0);
-            }
-
-            // Update bridge showcase if this is active ship
-            if (window.gameInstance && window.gameInstance.selectedShipId === shipKey) {
-              updateBridgeShipShowcase(shipKey);
-            }
+            currentHangarShipIndex = idx;
+            renderHangarCards();
           });
+
+          strip.appendChild(tab);
         });
 
-        // Individual Ship Progression Tuning Upgrade listener
-        card.querySelectorAll('.ship-upg-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const sKey = btn.dataset.ship;
-            const statKey = btn.dataset.stat;
-            if (window.shipProgressionManager && window.shipProgressionManager.upgrade(sKey, statKey)) {
-              if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === sKey) {
-                window.shipProgressionManager.applyToPlayer(window.gameInstance.player, sKey);
-              }
-              renderHangarCards();
-              updateBridgeShipShowcase(sKey);
-            }
-          });
-        });
-
-        // Unlock ship with diamonds button listener
-        const unlockBtn = card.querySelector('.btn-unlock-ship');
-        if (unlockBtn) {
-          unlockBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (window.equipmentManager && window.equipmentManager.unlockShipWithDiamonds(shipKey)) {
-              renderHangarCards();
-              updateBridgeShipShowcase(shipKey);
-            }
-          });
+        const activeTab = strip.querySelector('.active-ship-tab');
+        if (activeTab) {
+          activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         }
+      }
 
-        // Chassis card click listener
-        card.addEventListener('click', () => {
-          if (!isUnlocked) {
-            if (window.equipmentManager && window.equipmentManager.unlockShipWithDiamonds(shipKey)) {
+      // Page / Fleet Counter
+      const pageInd = document.getElementById('hangarPageIndicator');
+      if (pageInd) {
+        pageInd.innerHTML = `<span>#${currentHangarShipIndex + 1}</span> / ${shipKeys.length}`;
+      }
+
+      // Arrow navigation
+      const prevBtn = document.getElementById('btnHangarPrevShip');
+      if (prevBtn) {
+        prevBtn.onclick = () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          currentHangarShipIndex = (currentHangarShipIndex - 1 + shipKeys.length) % shipKeys.length;
+          renderHangarCards();
+        };
+      }
+
+      const nextBtn = document.getElementById('btnHangarNextShip');
+      if (nextBtn) {
+        nextBtn.onclick = () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          currentHangarShipIndex = (currentHangarShipIndex + 1) % shipKeys.length;
+          renderHangarCards();
+        };
+      }
+
+      // 2. Render Active Ship Showcase
+      const ship = window.SHIPS_CONFIG[activeShipKey];
+      const isSelected = activeShipKey === selectedShipId;
+      const isUnlocked = window.equipmentManager ? window.equipmentManager.isShipUnlocked(activeShipKey) : (activeShipKey === 'vortex_apex');
+      const shipPrice = (window.SHIP_DIAMOND_PRICES && window.SHIP_DIAMOND_PRICES[activeShipKey]) || 0;
+      const skins = (window.SHIP_SKINS && window.SHIP_SKINS[activeShipKey]) || [];
+      const activeSkin = (window.getEquippedShipSkin ? window.getEquippedShipSkin(activeShipKey) : skins[0]) || skins[0];
+
+      const hullTier = window.techTreeManager ? window.techTreeManager.getLevel('hull') : 0;
+      const thrusterTier = window.techTreeManager ? window.techTreeManager.getLevel('thrusters') : 0;
+      const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(activeShipKey) : { hpBonus: 0, speedBonus: 0, damageMultBonus: 0, shieldCountBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
+      const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(activeShipKey) : { badge: '🔰', rank: 1, title: 'MK-I [STOCK]', titleRu: 'MK-I [СТАНДАРТ]', color: '#94a3b8' };
+
+      const hpBonus = (hullTier * 15) + (shipBonuses.hpBonus || 0);
+      const speedBonus = Math.round(ship.stats.speed * (thrusterTier * 0.06)) + (shipBonuses.speedBonus || 0);
+      const effectiveHp = ship.stats.maxHp + hpBonus;
+      const effectiveSpeed = ship.stats.speed + speedBonus;
+      const effectiveCritChance = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
+      const effectiveCritMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
+      const effectiveShields = (ship.stats.shieldCharges || 0) + (shipBonuses.shieldCountBonus || 0);
+
+      // Cosmetic skin swatches
+      let swatchesHtml = '';
+      skins.forEach((sk, sIdx) => {
+        const isSkinActive = activeSkin && activeSkin.id === sk.id;
+        const isSkinUnlocked = (sIdx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(activeShipKey, sk.id) : true);
+        const skinPrice = 350;
+        const title = `${sk.name}${!isSkinUnlocked ? ` — [🔒 💎 ${skinPrice}]` : ''}`;
+        swatchesHtml += `
+          <button type="button" 
+                  class="skin-swatch-btn ${isSkinActive ? 'active' : ''} ${!isSkinUnlocked ? 'locked-skin' : ''}" 
+                  data-ship="${activeShipKey}" 
+                  data-skin-id="${sk.id}" 
+                  data-skin-idx="${sIdx}"
+                  title="${title}"
+                  style="--swatch-color: ${sk.swatch}; --swatch-sec: ${sk.secondaryColor || sk.color};">
+          </button>
+        `;
+      });
+
+      const wpnCfg = window.WEAPONS_CONFIG ? (window.WEAPONS_CONFIG[ship.startingWeapon] || {}) : {};
+      const wpnName = (isRu && wpnCfg.nameRu) ? wpnCfg.nameRu : (wpnCfg.name || ship.startingWeapon);
+      const wpnIcon = wpnCfg.icon || '🔫';
+
+      showcase.innerHTML = `
+        <div class="hangar-showcase-layout">
+          <!-- Left Column: Holographic 3D Viewport, Skins & Combat Modules -->
+          <div class="hangar-showcase-visual-col">
+            <div class="showcase-viewport-box" id="showcaseViewportBox">
+              <canvas id="hangarActiveShipCanvas" width="460" height="220"></canvas>
+              <div class="viewport-reticle"></div>
+              <div class="viewport-scan-line"></div>
+              <div class="viewport-pad-badge">${ship.padId}</div>
+              ${!isUnlocked ? `<div class="viewport-lock-overlay">🔒 💎 ${shipPrice.toLocaleString()} CREDITS</div>` : ''}
+            </div>
+
+            <!-- Cosmetic Skins Strip -->
+            <div class="showcase-skins-panel">
+              <div class="skin-meta-row">
+                <span class="skin-meta-label">${isRu ? 'КАСТОМНЫЙ СКИН:' : 'COSMETIC SKIN:'}</span>
+                <span class="skin-active-name" id="showcaseActiveSkinName">${activeSkin ? activeSkin.name : 'Default'}</span>
+              </div>
+              <div class="skin-swatches-strip">
+                ${swatchesHtml}
+              </div>
+            </div>
+
+            <!-- Combat Systems: Weapon & Trait -->
+            <div class="showcase-combat-box">
+              <div class="showcase-weapon-row">
+                <span class="showcase-sub-label">${isRu ? 'БОРТОВОЕ ОРУЖИЕ:' : 'PRIMARY WEAPON:'}</span>
+                <span class="showcase-weapon-val">${wpnIcon} ${wpnName}</span>
+              </div>
+              <div class="showcase-trait-text">
+                <strong>${(isRu && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}:</strong> ${(isRu && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
+              </div>
+            </div>
+
+            <!-- Super Ability Card -->
+            ${ship.ultimateName ? `
+            <div class="showcase-ultimate-card">
+              <div class="showcase-ultimate-header">
+                <span class="showcase-ultimate-title">${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : ship.ultimateName} [Q] / [X]</span>
+                <span class="showcase-ultimate-cd">${isRu ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
+              </div>
+              <div class="showcase-ultimate-desc">${(isRu && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
+            </div>
+            ` : ''}
+          </div>
+
+          <!-- Right Column: Specs, Chassis Tuning Bay & Deployment Action Bar -->
+          <div class="hangar-showcase-tuning-col">
+            <!-- Header row -->
+            <div class="showcase-header-row">
+              <div>
+                <div class="showcase-ship-name">${(isRu && ship.nameRu) ? ship.nameRu : ship.name}</div>
+                <div class="showcase-ship-class">${ship.class} • ${ship.padId}</div>
+              </div>
+              <div class="showcase-mastery-badge" style="color: ${mastery.color}; border: 1.5px solid ${mastery.color};">
+                ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}
+              </div>
+            </div>
+
+            <!-- Specs Comparison Grid -->
+            <div class="showcase-stats-grid">
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'СКОРОСТЬ' : 'MAX SPEED'}</div>
+                <div class="stat-card-val">${effectiveSpeed}${speedBonus > 0 ? ` <span class="stat-bonus">(+${speedBonus})</span>` : ''}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill speed-fill" style="width: ${Math.min(100, (effectiveSpeed / 420) * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'КОРПУС (HP)' : 'HULL INTEGRITY'}</div>
+                <div class="stat-card-val">${effectiveHp} HP${hpBonus > 0 ? ` <span class="stat-bonus">(+${hpBonus})</span>` : ''}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill hp-fill" style="width: ${Math.min(100, (effectiveHp / 360) * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'КРИТ. УРОН' : 'CRIT MATRIX'}</div>
+                <div class="stat-card-val">${Math.round(effectiveCritChance * 100)}% (${effectiveCritMult}x)</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill crit-fill" style="width: ${Math.min(100, effectiveCritChance * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'ЭНЕРГОЩИТЫ' : 'SHIELDS'}</div>
+                <div class="stat-card-val">${effectiveShields} ${isRu ? 'ЩИТА' : 'SHIELDS'}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill shield-fill" style="width: ${Math.min(100, (effectiveShields / 4) * 100)}%;"></div></div>
+              </div>
+            </div>
+
+            <!-- Individual Chassis Tuning & Progression Bay -->
+            <div class="showcase-tuning-box">
+              ${window.shipProgressionManager ? window.shipProgressionManager.renderHangarUpgradeBay(activeShipKey) : ''}
+            </div>
+
+            <!-- Bottom Actions -->
+            <div class="showcase-action-bar">
+              ${!isUnlocked ? `
+                <button type="button" class="start-btn btn-showcase-unlock" id="btnDeployShip">
+                  💎 ${isRu ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK CHASSIS'} (💎 ${shipPrice.toLocaleString()})
+                </button>
+              ` : `
+                <button type="button" class="start-btn btn-showcase-deploy ${isSelected ? 'already-active' : ''}" id="btnDeployShip">
+                  ${isSelected ? (isRu ? '✓ ТЕКУЩИЙ ВЫБРАННЫЙ КОРАБЛЬ [В БОЙ]' : '✓ ACTIVE CHASSIS [DEPLOY SORTIE]') : (isRu ? '🚀 ВЫБРАТЬ И В БОЙ' : '🚀 SELECT & DEPLOY CHASSIS')}
+                </button>
+              `}
+              <button type="button" class="secondary-btn" id="btnCloseHangar">
+                ${isRu ? 'НАЗАД НА МОСТИК' : 'BACK TO BRIDGE'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Skin Swatches click listener
+      showcase.querySelectorAll('.skin-swatch-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const skinId = btn.dataset.skinId;
+          const sIdx = parseInt(btn.dataset.skinIdx || '0', 10);
+          const isSkinUnlocked = (sIdx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(activeShipKey, skinId) : true);
+
+          if (!isSkinUnlocked) {
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            const skinPrice = 350;
+            if (window.equipmentManager && window.equipmentManager.unlockSkinWithDiamonds(activeShipKey, skinId, skinPrice)) {
               renderHangarCards();
-              updateBridgeShipShowcase(shipKey);
             }
             return;
           }
+
           if (window.soundEngine) window.soundEngine.playUIClick();
-          document.querySelectorAll('.ship-card').forEach((c) => c.classList.remove('selected'));
-          card.classList.add('selected');
+          localStorage.setItem('neon_ship_skin_' + activeShipKey, skinId);
+
+          const chosenSkin = skins.find(s => s.id === skinId) || skins[0];
+          const nameEl = document.getElementById('showcaseActiveSkinName');
+          if (nameEl) nameEl.textContent = chosenSkin.name;
+
+          if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === activeShipKey) {
+            window.gameInstance.player.customSkin = chosenSkin;
+          }
+
+          showcase.querySelectorAll('.skin-swatch-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          if (window.gameInstance && window.gameInstance.selectedShipId === activeShipKey) {
+            updateBridgeShipShowcase(activeShipKey);
+          }
+        });
+      });
+
+      // Individual Ship Progression Tuning Upgrade listener
+      showcase.querySelectorAll('.ship-upg-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sKey = btn.dataset.ship;
+          const statKey = btn.dataset.stat;
+          if (window.shipProgressionManager && window.shipProgressionManager.upgrade(sKey, statKey)) {
+            if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === sKey) {
+              window.shipProgressionManager.applyToPlayer(window.gameInstance.player, sKey);
+            }
+            renderHangarCards();
+            updateBridgeShipShowcase(sKey);
+          }
+        });
+      });
+
+      // Deploy or Unlock Button listener
+      const deployBtn = document.getElementById('btnDeployShip');
+      if (deployBtn) {
+        deployBtn.addEventListener('click', () => {
+          if (!isUnlocked) {
+            if (window.equipmentManager && window.equipmentManager.unlockShipWithDiamonds(activeShipKey)) {
+              renderHangarCards();
+              updateBridgeShipShowcase(activeShipKey);
+            }
+            return;
+          }
+          if (window.soundEngine) window.soundEngine.playLevelUp();
           if (window.gameInstance) {
-            window.gameInstance.selectedShipId = shipKey;
+            window.gameInstance.selectedShipId = activeShipKey;
+            try { localStorage.setItem('neon_selected_ship', activeShipKey); } catch(e) {}
             if (window.gameInstance.createPlayer) {
               window.gameInstance.player = window.gameInstance.createPlayer();
             }
           }
-          updateBridgeShipShowcase(shipKey);
+          updateBridgeShipShowcase(activeShipKey);
+          closeHangar();
+          document.getElementById('startMenu').classList.add('hidden');
+          if (window.botAssistant) window.botAssistant.stopTour();
+          const secSel = document.getElementById('sectorSelector');
+          window.gameInstance.startNewGame(secSel ? secSel.value : null);
         });
+      }
 
-        grid.appendChild(card);
-      });
+      // Close button listener
+      const closeBtn = document.getElementById('btnCloseHangar');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeHangar);
+      }
 
       // Initial render & launch preview animation loop
       renderAllHangarPreviews();
       startHangarPreviewLoop();
     }
+
+    // Keyboard and Wheel Carousel Navigation
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('hangarModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      const bay = document.getElementById('hangarShipBayContainer');
+      if (!bay || bay.classList.contains('hidden')) return;
+
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      if (shipKeys.length === 0) return;
+
+      if (e.key === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        currentHangarShipIndex = (currentHangarShipIndex - 1 + shipKeys.length) % shipKeys.length;
+        renderHangarCards();
+      } else if (e.key === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        currentHangarShipIndex = (currentHangarShipIndex + 1) % shipKeys.length;
+        renderHangarCards();
+      }
+    });
 
     // Robust Leaderboard Table Population
     function renderLeaderboard(filter = 'all') {
@@ -1577,6 +1731,12 @@
       if (labContainer) labContainer.classList.add('hidden');
       if (eqContainer) eqContainer.classList.add('hidden');
       if (bayContainer) bayContainer.classList.remove('hidden');
+
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      const curShip = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+      const sIdx = shipKeys.indexOf(curShip);
+      if (sIdx >= 0) currentHangarShipIndex = sIdx;
+
       renderHangarCards();
     }
 
@@ -1650,7 +1810,8 @@
       if (window.techTreeManager) window.techTreeManager.updateHUDDisplay();
     };
 
-    document.getElementById('btnCloseHangar').addEventListener('click', closeHangar);
+    const btnCloseHangar = document.getElementById('btnCloseHangar');
+    if (btnCloseHangar) btnCloseHangar.addEventListener('click', closeHangar);
     const btnCloseHangarTop = document.getElementById('btnCloseHangarTop');
     if (btnCloseHangarTop) btnCloseHangarTop.addEventListener('click', closeHangar);
     const btnCloseTechLab = document.getElementById('btnCloseTechLab');
@@ -1658,15 +1819,18 @@
     const btnCloseEquipment = document.getElementById('btnCloseEquipment');
     if (btnCloseEquipment) btnCloseEquipment.addEventListener('click', closeHangar);
 
-    document.getElementById('btnDeployShip').addEventListener('click', () => {
-      if (window.soundEngine) window.soundEngine.playLevelUp();
-      stopHangarPreviewLoop();
-      document.getElementById('hangarModal').classList.add('hidden');
-      document.getElementById('startMenu').classList.add('hidden');
-      if (window.botAssistant) window.botAssistant.stopTour();
-      const secSel = document.getElementById('sectorSelector');
-      window.gameInstance.startNewGame(secSel ? secSel.value : null);
-    });
+    const btnDeployShip = document.getElementById('btnDeployShip');
+    if (btnDeployShip) {
+      btnDeployShip.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playLevelUp();
+        stopHangarPreviewLoop();
+        document.getElementById('hangarModal').classList.add('hidden');
+        document.getElementById('startMenu').classList.add('hidden');
+        if (window.botAssistant) window.botAssistant.stopTour();
+        const secSel = document.getElementById('sectorSelector');
+        window.gameInstance.startNewGame(secSel ? secSel.value : null);
+      });
+    }
 
     const btnResumeActiveSortie = document.getElementById('btnResumeActiveSortie');
     if (btnResumeActiveSortie) {

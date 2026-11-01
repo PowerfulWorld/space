@@ -346,3 +346,4 @@ class ShipProgressionManager {
 // Global instance
 window.ShipProgressionManager = ShipProgressionManager;
 window.shipProgressionManager = new ShipProgressionManager();
+
