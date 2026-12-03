@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#060714">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>NEON OVERDRIVE 2088</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=20261102_zero_v37">
+</head>
+<body>
+  <!-- Cinematic Splash & Loading Launch Screen -->
+  <div id="splashLoadingScreen" class="splash-screen">
+    <div class="splash-bg" style="background-image: url('assets/cover.jpg');"></div>
+    <div class="splash-overlay-gradient"></div>
+    <div class="splash-scanlines"></div>
+
+    <!-- Sci-Fi Corner Brackets -->
+    <div class="splash-corner top-left"></div>
+    <div class="splash-corner top-right"></div>
+    <div class="splash-corner bottom-left"></div>
+    <div class="splash-corner bottom-right"></div>
+
+    <!-- Splash Center Content -->
+    <div class="splash-content">
+      <div class="splash-badge">ARCADE EDITION</div>
+      <h1 class="splash-title">NEON OVERDRIVE</h1>
+      <div class="splash-subtitle">SPACE SURVIVOR</div>
+
+      <!-- Loading Progress Module -->
+      <div class="splash-loader-box">
+        <div class="splash-telemetry-header">
+          <span class="telemetry-tag">SYSTEM STATUS</span>
+          <span id="splashProgressPercent" class="telemetry-percent">0%</span>
+        </div>
+        
+        <div class="splash-progress-track">
+          <div id="splashProgressBar" class="splash-progress-bar">
+            <div class="splash-progress-glow"></div>
+          </div>
+        </div>
+
+        <div id="splashTelemetry" class="splash-telemetry-log">
+          LOADING ASSETS...
+        </div>
+      </div>
+
+      <!-- Launch Action Trigger (Reveals when loaded) -->
+      <button id="splashLaunchBtn" class="splash-launch-btn hidden" aria-label="Start Game">
+        <span class="launch-text" data-i18n="tapToLaunch">START</span>
+      </button>
+
+      <div class="splash-footer-note">
+        v2.088
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Portrait Orientation Warning Overlay -->
+  <div id="portraitWarningOverlay" class="portrait-warning hidden-override">
+    <div class="rotate-device-anim">
+      <div class="phone-icon">
+        <div class="phone-screen"></div>
+      </div>
+      <div class="rotate-arrow">↻</div>
+    </div>
+    <h2 class="rotate-title" data-i18n="rotateTitle">ROTATE DEVICE</h2>
+    <div class="rotate-desc" data-i18n="rotateDesc">
+      Please rotate your smartphone or tablet to landscape orientation.
+    </div>
+    <div class="rotate-sub">
+      OPTIMIZED FOR WIDESCREEN COMBAT FLIGHT
+    </div>
+  </div>
+
+  <!-- 2D Vector Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- In-Game HUD Overlay -->
+  <div id="hudOverlay">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-xp-container">
+        <div class="xp-header">
+          <span id="hudLevel">LVL 1</span>
+          <span>EXP MATRIX</span>
+        </div>
+        <div class="xp-bar-bg">
+          <div id="hudXpBar"></div>
+        </div>
+      </div>
+
+      <div class="hud-stats-cluster">
+        <div class="hud-badge timer" id="hudTime">00:00</div>
+        <div class="hud-badge kills" id="hudKills">0 KILLS</div>
+        <div class="hud-badge credits" id="hudPilotCredits" style="border-color: var(--neon-gold); color: var(--neon-gold);" title="Plasma Credits">💎 0</div>
+        <div class="hud-combo hidden" id="hudCombo">COMBO x2</div>
+      </div>
+
+      <!-- Minimap Radar -->
+      <div class="radar-box">
+        <canvas id="radarCanvas" width="140" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- Boss Warning Banner -->
+    <div id="bossAlert" class="hidden">
+      <div class="boss-mk-container">
+        <div id="bossAlertTitle">BOSS INCOMING</div>
+        <div id="bossAlertName">GIGA-BEHEMOTH PRIME</div>
+        <div id="bossAlertSub">ENGAGE TARGET</div>
+      </div>
+    </div>
+
+    <!-- Tactical Environmental Hazard Alert Ribbon (Non-obstructive top banner) -->
+    <div id="hazardAlert" class="hazard-alert-banner hidden">
+      <div class="hazard-alert-icon" id="hazardAlertIcon">☄️</div>
+      <div class="hazard-alert-text">
+        <div id="hazardAlertTitle" class="hazard-alert-title">METEOR SHOWER DETECTED</div>
+        <div id="hazardAlertSub" class="hazard-alert-sub">COSMIC ASTEROIDS DRIFTING INTO ARENA</div>
+      </div>
+    </div>
+
+    <!-- Killstreak / Flawless / Rage Callout Banner -->
+    <div id="streakCalloutBadge" class="streak-callout hidden">
+      <div id="streakCalloutTier" class="streak-title">RAMPAGE!</div>
+      <div id="streakCalloutBonus" class="streak-bonus">+100 💎 BONUS</div>
+    </div>
+
+    <!-- Hyperspace Warp Ready Gate Banner -->
+    <div id="warpGateBanner" class="warp-gate-banner hidden">
+      <div id="warpGateTitle" class="warp-gate-title">🌌 HYPERSPACE WARP GATE ONLINE!</div>
+      <div class="warp-gate-sub">SECTOR OBJECTIVES COMPLETED • PREPARING FOR JUMP</div>
+    </div>
+
+    <!-- In-Game Galaxy Mission Tracker (HUD Left) -->
+    <div id="hudMissionTracker" class="hud-mission-tracker">
+      <!-- Populated dynamically by missions.js -->
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="hud-bottom">
+      <div class="hud-player-status">
+        <!-- Health Bar -->
+        <div class="hud-hp-box">
+          <div class="hp-meta">
+            <span>HULL INTEGRITY</span>
+            <span id="hudShield"></span>
+            <span id="hudHpText">100 / 100</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="hudHpBar"></div>
+          </div>
+        </div>
+
+        <!-- Overdrive Gauge -->
+        <div class="hud-overdrive-box">
+          <div class="overdrive-meta">
+            <span id="hudOverdriveLabel">OVERDRIVE 0%</span>
+            <span>OVERDRIVE</span>
+          </div>
+          <div class="overdrive-bar-bg">
+            <div id="hudOverdriveBar"></div>
+          </div>
+        </div>
+
+        <!-- Super-Ability (Ultimate) Gauge -->
+        <div class="hud-super-box" id="hudSuperBox">
+          <div class="super-meta">
+            <span id="hudSuperLabel">🌀 SUPER: READY</span>
+            <span id="hudSuperHint">SUPER</span>
+          </div>
+          <div class="super-bar-bg">
+            <div id="hudSuperBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equipped Arsenal -->
+      <div class="hud-inventory" id="hudWeapons">
+        <!-- Weapon & passive slots rendered via JS -->
+      </div>
+      <div id="hudMusicTrack" class="hud-music-track" style="position: absolute; bottom: 8px; left: 16px; font-size: 11px; font-family: 'Orbitron', monospace; color: #00f3ff; opacity: 0.7; pointer-events: none; transition: opacity 0.5s;"></div>
+    </div>
+  </div>
+
+  <!-- Tactical Combat Wingman Drone Indicator -->
+  <div id="hudDroneIndicator" class="hud-drone-indicator hidden">
+    <span class="hud-drone-badge">🎯</span>
+    <span class="hud-drone-label">TACTICAL WINGMAN</span>
+    <span class="hud-drone-sub">LASER TARGETING</span>
+    <span id="hudDroneTimer" class="hud-drone-timer">30.0s</span>
+  </div>
+
+  <!-- In-Game Hyperspace Superluminal Warp Banner (Non-blocking, live in-game HUD) -->
+  <div id="hyperspaceHudBanner" class="hyperspace-hud-banner hidden">
+    <div class="hud-warp-badge">⚡ QUANTUM WARP SURGE • SUPERLUMINAL VELOCITY</div>
+    <div class="hud-warp-dest">WARPING TO <span id="hudWarpDestName">SECTOR II: BIO-VOID SWARM</span></div>
+    <div class="hud-warp-track">
+      <div id="hudWarpProgressBar" class="hud-warp-progress"></div>
+    </div>
+    <div id="hudWarpBonus" class="hud-warp-bonus">+400 💎 PLASMA CREDITS • +1 🔮 WARP CORE • HULL REPAIRED</div>
+  </div>
+
+  <!-- Main Start Menu Modal (Widescreen Sci-Fi Command Bridge) -->
+  <div id="startMenu" class="modal-overlay command-center-overlay hidden">
+    <div class="command-bridge-bg" style="background-image: url('assets/galaxy_bg.jpg');"></div>
+    <div class="command-bridge-vignette"></div>
+
+    <div class="modal-content command-bridge-content">
+      <!-- Top Tactical Status Bar -->
+      <div class="bridge-top-bar">
+        <div class="pilot-identity-cluster">
+          <div class="pilot-avatar-badge">
+            <span class="avatar-icon">🧑‍🚀</span>
+            <span class="pilot-rank-tag">RANK: ACE</span>
+          </div>
+          <div class="pilot-info-box">
+            <div id="commandPilotCodename" class="pilot-codename">COMMANDER_01</div>
+            <div id="commandPilotStatus" class="pilot-status-tag">ONLINE • FLEET ACTIVE</div>
+          </div>
+          <div class="bridge-wallet-pill">
+            <div class="wallet-stat best-score" title="Personal Best Record">
+              <span class="stat-icon">🏆</span>
+              <strong id="menuBestScoreDisplay">0</strong>
+            </div>
+            <div class="wallet-stat credits" title="Plasma Credits">
+              <span class="stat-icon">💎</span>
+              <strong id="menuCreditsDisplay">0</strong>
+            </div>
+            <div class="wallet-stat warp-cores" title="Warp Cores">
+              <span class="stat-icon">🔮</span>
+              <strong id="menuWarpCoresDisplay">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="bridge-top-actions">
+          <div class="lang-selector-container">
+            <span style="font-size: 13px;">🌐</span>
+            <select id="langSelector" class="lang-select" title="Language / Язык">
+              <option value="en">🇬🇧 English</option>
+              <option value="ru">🇷🇺 Русский</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="zh">🇨🇳 中文</option>
+            </select>
+          </div>
+          <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Fullscreen Mode" data-i18n="btnFullscreen">
+            ⛶
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Deck: 2 Large Panoramic Tactical Cards -->
+      <div class="bridge-main-deck">
+        <!-- Left Deck: Sector Operations & Hyperspace Launch -->
+        <div class="bridge-card bridge-operations-card">
+          <div class="card-corner-bracket top-left"></div>
+          <div class="card-corner-bracket top-right"></div>
+          <div class="card-corner-bracket bottom-left"></div>
+          <div class="card-corner-bracket bottom-right"></div>
+
+          <div class="bridge-card-header">
+            <div class="header-tag" data-i18n="headerSectorOps">GALAXY SECTOR OPERATIONS</div>
+            <div class="game-branding-row">
+              <h1 class="bridge-brand-title">NEON OVERDRIVE</h1>
+              <span class="bridge-version-chip">v2.088</span>
+            </div>
+          </div>
+
+          <!-- Sector Selector Strip -->
+          <div class="sector-command-strip">
+            <div class="sector-strip-label">
+              <span data-i18n="targetSectorLabel">TARGET SECTOR:</span>
+              <span id="activeSectorBadge" class="sector-active-badge">SECTOR I</span>
+            </div>
+            <select id="sectorSelector" class="lang-select sector-command-dropdown">
+              <option value="sector_nexus">Sector I: Neon Nexus</option>
+              <option value="sector_bio_void">Sector II: Bio-Void</option>
+              <option value="sector_singularity">Sector III: Event Horizon</option>
+              <option value="sector_solar_flare">Sector IV: Solar Tempest</option>
+              <option value="sector_absolute_zero">Sector V: Absolute Zero</option>
+              <option value="sector_solar_forge">Sector VI: Solar Forge</option>
+              <option value="sector_oblivion_rift">Sector VII: Oblivion Rift</option>
+              <option value="sector_omega_core">Sector VIII: Omega Core</option>
+              <option value="sector_hyper_rift">Sector IX: Hyper-Rift</option>
+              <option value="sector_god_engine">Sector X: Chronos Prime</option>
+            </select>
+          </div>
+
+          <!-- Live Sector Directives Preview -->
+          <div class="sector-objectives-preview" id="menuSectorObjectives">
+            <div class="preview-title" data-i18n="previewTitle">SECTOR DIRECTIVES & OBJECTIVES</div>
+            <div class="directive-item" id="directiveDrones"><span class="obj-bullet">🎯</span> Hostile Drones Interception (60)</div>
+            <div class="directive-item" id="directiveCrystals"><span class="obj-bullet">💎</span> Harvest Plasma Energy Crystals (250)</div>
+            <div class="directive-item boss-target" id="directiveBoss"><span class="obj-bullet">⚠️</span> Neutralize Colossal Sector Boss</div>
+          </div>
+
+          <!-- In-Flight Resume Button (Visible when paused / returning to bridge during sortie) -->
+          <button class="bridge-primary-launch-btn resume-active-sortie-btn hidden" id="btnResumeActiveSortie" style="background: linear-gradient(135deg, rgba(0, 243, 255, 0.22), rgba(0, 255, 136, 0.32)); border: 2px solid #00ff88; box-shadow: 0 0 25px rgba(0, 255, 136, 0.6); margin-bottom: 12px;">
+            <div class="launch-btn-glow" style="background: radial-gradient(circle, rgba(0, 255, 136, 0.5), transparent);"></div>
+            <span class="launch-btn-icon" style="color: #00ff88;">▶️</span>
+            <div class="launch-btn-texts">
+              <span class="btn-main-text" style="color: #00ff88;" data-i18n="resumeCombatSortie">RESUME SORTIE</span>
+              <span class="btn-sub-text" style="color: #00f3ff;" id="resumeSortieSubText">CONTINUE ACTIVE COMBAT</span>
+            </div>
+            <span class="launch-btn-icon" style="color: #00ff88;">▶️</span>
+          </button>
+
+          <!-- Primary Sortie Launch Button -->
+          <button class="bridge-primary-launch-btn" id="btnQuickLaunch">
+            <div class="launch-btn-glow"></div>
+            <span class="launch-btn-icon">⚡</span>
+            <div class="launch-btn-texts">
+              <span class="btn-main-text" data-i18n="btnQuickLaunchMain">ENGAGE SORTIE</span>
+              <span class="btn-sub-text" data-i18n="btnQuickLaunchSub">COMMENCE HYPERSPACE COMBAT</span>
+            </div>
+            <span class="launch-btn-icon">⚡</span>
+          </button>
+        </div>
+
+        <!-- Right Deck: Active Starfighter Showcase & Quick-Chassis Switcher -->
+        <div class="bridge-card bridge-starfighter-card">
+          <div class="card-corner-bracket top-left"></div>
+          <div class="card-corner-bracket top-right"></div>
+          <div class="card-corner-bracket bottom-left"></div>
+          <div class="card-corner-bracket bottom-right"></div>
+
+          <div class="bridge-card-header">
+            <div class="header-tag" data-i18n="headerActiveChassis">ACTIVE COMBAT CHASSIS</div>
+            <div class="ship-header-info">
+              <h2 id="menuActiveShipName" class="active-ship-name">VORTEX APEX</h2>
+              <span id="menuActiveShipClass" class="active-ship-class">MK.VII INTERCEPTOR</span>
+            </div>
+          </div>
+
+          <!-- 3D Ship Showcase Render with Holographic Scanner -->
+          <div class="ship-showcase-render-box">
+            <img id="menuShipRenderImg" src="assets/ship_vortex.jpg" alt="Active Starfighter" class="ship-showcase-image">
+            <div class="ship-scanner-line"></div>
+            <div class="ship-hud-reticle"></div>
+          </div>
+
+          <!-- Quick Chassis Stats Specs Bar -->
+          <div class="ship-specs-mini-grid" id="menuShipSpecsGrid">
+            <div class="spec-mini-item">
+              <span class="spec-label" data-i18n="specSpeed">SPEED</span>
+              <strong id="menuSpecSpeed" class="spec-val">325</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label" data-i18n="specHp">HULL HP</span>
+              <strong id="menuSpecHp" class="spec-val">100 HP</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label" data-i18n="specCrit">CRIT</span>
+              <strong id="menuSpecCrit" class="spec-val">14% (1.6x)</strong>
+            </div>
+            <div class="spec-mini-item">
+              <span class="spec-label">START WEAPON</span>
+              <strong id="menuSpecWeapon" class="spec-val">PULSE BLASTER</strong>
+            </div>
+          </div>
+
+          <!-- 1-Click Quick Chassis Switcher Tabs (All 10 Starfighters) -->
+          <div class="quick-chassis-tabs" id="menuQuickChassisTabs">
+            <button class="quick-chassis-btn active" data-ship="vortex_apex" title="Vortex Apex • Interceptor">VORTEX</button>
+            <button class="quick-chassis-btn" data-ship="solar_titan" title="Solar Titan • Dreadnought">TITAN</button>
+            <button class="quick-chassis-btn" data-ship="phantom_eclipse" title="Phantom Eclipse • Infiltrator">PHANTOM</button>
+            <button class="quick-chassis-btn" data-ship="chrono_mirage" title="Chrono Mirage • Technomancer">MIRAGE</button>
+            <button class="quick-chassis-btn" data-ship="nova_valkyrie" title="Nova Valkyrie • Heavy Assault">VALKYRIE</button>
+            <button class="quick-chassis-btn" data-ship="aurora_spectre" title="Aurora Spectre • Cryo Frigate">AURORA</button>
+            <button class="quick-chassis-btn" data-ship="hyperion_behemoth" title="Hyperion Behemoth • Siege Carrier">BEHEMOTH</button>
+            <button class="quick-chassis-btn" data-ship="shadow_reaper" title="Shadow Reaper • Void Assassin">REAPER</button>
+            <button class="quick-chassis-btn" data-ship="tempest_stormbringer" title="Tempest Stormbringer • Ion Corvette">TEMPEST</button>
+            <button class="quick-chassis-btn" data-ship="ouroboros_genesis" title="Ouroboros Genesis • Heavy Flagship">OUROBOROS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Tactical Unified Dock (4 Consolidated AAA Modules) -->
+      <div class="bridge-bottom-dock">
+        <button class="dock-tab-btn" id="btnOpenHangar">
+          <span class="dock-tab-icon">🚀</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">HANGAR & TECH LAB</span>
+            <span class="dock-tab-desc">STARFIGHTERS & RPG UPGRADES</span>
+          </div>
+        </button>
+
+        <button class="dock-tab-btn" id="btnOpenEquipmentDock">
+          <span class="dock-tab-icon">🛡️</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title" data-i18n="cmdEquipment">EQUIPMENT</span>
+            <span class="dock-tab-desc">3 SLOTS & SELL (💎)</span>
+          </div>
+        </button>
+
+        <button class="dock-tab-btn relative-badge-btn" id="btnOpenAchievements">
+          <span class="dock-tab-icon">🏆</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title" data-i18n="cmdAchievements">MISSIONS & BADGES</span>
+            <span class="dock-tab-desc">22 CARDS & REWARDS</span>
+          </div>
+          <span id="achievementsNotificationBadge" class="ach-notification-badge hidden">NEW</span>
+        </button>
+
+        <button class="dock-tab-btn" id="btnOpenAcademy">
+          <span class="dock-tab-icon">🎓</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title">FLIGHT ACADEMY</span>
+            <span class="dock-tab-desc">DRILLS & TACTICAL SIMS</span>
+          </div>
+        </button>
+
+        <button class="dock-tab-btn" id="btnOpenSettings">
+          <span class="dock-tab-icon">⚙️</span>
+          <div class="dock-tab-texts">
+            <span class="dock-tab-title" data-i18n="cmdSettings">SYSTEMS & STORE</span>
+            <span class="dock-tab-desc">SETTINGS, SHOP & PILOT</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Starfighter Hangar & Persistent Pilot Tech Lab Modal -->
+  <div id="hangarModal" class="modal-overlay hidden">
+    <div class="modal-content hangar-full-modal">
+      <div class="hangar-modal-tabs">
+        <button id="tabHangarShips" class="secondary-btn active-tab">🚀 STARFIGHTER FLEET</button>
+        <button id="tabHangarTechLab" class="secondary-btn">🧬 PILOT TECH LAB (RPG UPGRADES)</button>
+        <button id="tabHangarEquipment" class="secondary-btn">🛡️ EQUIPMENT & MODULES (3 SLOTS)</button>
+        <button class="secondary-btn icon-only-btn" id="btnCloseHangarTop" style="margin-left: auto;">✕</button>
+      </div>
+
+      <!-- Tab 1: Starfighter Fleet Bay (Fullscreen Showcase Carousel) -->
+      <div id="hangarShipBayContainer" class="hangar-bay-fullscreen">
+        <!-- Top Fleet Carousel Navigation Strip -->
+        <div class="hangar-fleet-carousel-bar">
+          <button type="button" class="hangar-nav-arrow-btn" id="btnHangarPrevShip" title="Previous Ship (A / ←)">
+            ◀
+          </button>
+          <div class="hangar-fleet-selector-strip" id="hangarFleetSelectorStrip">
+            <!-- Populated dynamically with 10 ship tabs -->
+          </div>
+          <button type="button" class="hangar-nav-arrow-btn" id="btnHangarNextShip" title="Next Ship (D / →)">
+            ▶
+          </button>
+          <div class="hangar-page-indicator" id="hangarPageIndicator">
+            1 / 10
+          </div>
+        </div>
+
+        <!-- Main Showcase Inspector: Active Ship Showcase (2-Column Fullscreen View) -->
+        <div class="hangar-showcase-container" id="hangarShowcaseContainer">
+          <!-- Populated dynamically by renderHangarCards() -->
+        </div>
+      </div>
+
+      <!-- Tab 2: Pilot Tech Lab (Persistent Upgrades) -->
+      <div id="hangarTechLabContainer" class="hidden">
+        <div class="tech-lab-header">
+          <div class="tech-lab-intro">
+            <h3>QUANTUM NEURAL RESEARCH LAB</h3>
+            <p>Permanent account-wide stat enhancements. Funded by Plasma Credits & Warp Cores.</p>
+          </div>
+          <div class="tech-lab-wallet">
+            <span class="wallet-badge" id="labCreditsDisplay">💎 0 CREDITS</span>
+            <span class="wallet-badge" id="labWarpDisplay">🔮 0 WARP CORES</span>
+          </div>
+        </div>
+        <div class="tech-nodes-grid" id="techLabGrid">
+          <!-- Populated by techTreeManager.renderLab('techLabGrid') -->
+        </div>
+        <div class="menu-options" style="margin-top: 15px;">
+          <button class="secondary-btn" id="btnCloseTechLab">BACK TO BRIDGE</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Ship Equipment Modules & Inventory (3 Slots) -->
+      <div id="hangarEquipmentContainer" class="hidden">
+        <div class="tech-lab-header">
+          <div class="tech-lab-intro">
+            <h3>🛰️ SHIP EQUIPMENT & MODULES</h3>
+            <p>Unique armor, reactor, and weapon modules dropped by sector bosses. Equip to starfighter or sell for Diamonds 💎.</p>
+          </div>
+          <div class="tech-lab-wallet">
+            <span class="wallet-badge" id="equipmentDiamondBalance">💎 0</span>
+          </div>
+        </div>
+
+        <!-- 3 Active Equipment Slots -->
+        <div class="eq-slots-overview-header">
+          <span class="eq-slots-tag">EQUIPPED SHIP MODULES (3 SLOTS)</span>
+          <div class="eq-summary-stats" id="eqSummaryStats"></div>
+        </div>
+
+        <div class="eq-slots-grid">
+          <!-- Slot 1: Armor -->
+          <div class="eq-slot-card" id="eqSlotCard_armor"></div>
+          <!-- Slot 2: Reactor -->
+          <div class="eq-slot-card" id="eqSlotCard_reactor"></div>
+          <!-- Slot 3: Weapon -->
+          <div class="eq-slot-card" id="eqSlotCard_weapon"></div>
+        </div>
+
+        <!-- Filter bar for inventory -->
+        <div class="eq-inventory-header">
+          <h4>📦 EQUIPMENT VAULT (INVENTORY)</h4>
+          <div class="eq-filter-tabs" id="eqFilterTabs">
+            <button class="secondary-btn active-tab" data-filter="all">ALL</button>
+            <button class="secondary-btn" data-filter="armor">🛡️ ARMOR</button>
+            <button class="secondary-btn" data-filter="reactor">⚡ REACTORS</button>
+            <button class="secondary-btn" data-filter="weapon">🔫 WEAPONS</button>
+          </div>
+        </div>
+
+        <div class="eq-inventory-grid" id="eqInventoryGrid"></div>
+
+        <div class="menu-options" style="margin-top: 15px;">
+          <button class="secondary-btn" id="btnCloseEquipment">BACK TO BRIDGE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard & Hall of Fame Modal -->
+  <div id="leaderboardModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 860px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseLeaderboardTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 32px;">HALL OF FAME</h2>
+      <div class="game-subtitle">PILOT LEADERBOARDS & HIGH RECORDS</div>
+
+      <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;">
+        <button class="secondary-btn active-tab" data-filter="all">ALL PILOTS</button>
+        <button class="secondary-btn" data-filter="vortex">VORTEX</button>
+        <button class="secondary-btn" data-filter="titan">TITAN</button>
+        <button class="secondary-btn" data-filter="phantom">PHANTOM</button>
+        <button class="secondary-btn" data-filter="chrono">CHRONO</button>
+      </div>
+
+      <table class="leaderboard-table">
+        <thead>
+          <tr>
+            <th>RANK</th>
+            <th>CODENAME</th>
+            <th>CHASSIS</th>
+            <th>SCORE</th>
+            <th>KILLS</th>
+            <th>TIME</th>
+            <th>WAVE</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardRows">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+
+      <h3 style="font-family: 'Orbitron'; font-size: 16px; color: var(--neon-gold); margin-top: 14px;">PILOT ACHIEVEMENTS</h3>
+      <div class="achievements-grid" id="achievementsGrid">
+        <!-- Populated by JS -->
+      </div>
+
+      <button class="secondary-btn" id="btnCloseLeaderboard" style="margin-top: 16px;">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 780px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseSettingsTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 30px;" data-i18n="settingsTitle">SYSTEM SETTINGS</h2>
+      <div class="game-subtitle" data-i18n="settingsSub">HARDWARE & GAMEPLAY CONFIGURATION</div>
+
+      <!-- Quick Language Bar in Settings -->
+      <div style="background: rgba(0, 243, 255, 0.08); border: 1px solid rgba(0, 243, 255, 0.3); border-radius: 8px; padding: 10px 16px; margin: 12px 0 16px 0; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-weight: 700; color: var(--neon-cyan); font-family: 'Orbitron', sans-serif; font-size: 13px;" data-i18n="settingLanguage">🌐 INTERFACE LANGUAGE / ЯЗЫК:</span>
+        <select class="setting-select" id="optLanguage" style="width: auto; padding: 6px 14px; font-weight: 700; border-color: var(--neon-cyan); background: rgba(5, 10, 25, 0.9);">
+          <option value="en">🇬🇧 English</option>
+          <option value="ru">🇷🇺 Русский</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="zh">🇨🇳 中文</option>
+        </select>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Graphics Settings -->
+        <div class="settings-group">
+          <h3>🖥️ GRAPHICS & EFFECTS</h3>
+          <div class="setting-row">
+            <span>Visual Quality</span>
+            <select class="setting-select" id="optQuality">
+              <option value="ultra">Ultra (Max Particles)</option>
+              <option value="high" selected>High (Recommended)</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low (Performance)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Neon Bloom Glow</span>
+            <input type="checkbox" id="optBloom" checked>
+          </div>
+          <div class="setting-row">
+            <span>CRT Scanlines & Vignette</span>
+            <input type="checkbox" id="optScanlines" checked>
+          </div>
+          <div class="setting-row">
+            <span>Dynamic Lighting Illumination</span>
+            <input type="checkbox" id="optDynamicLights" checked>
+          </div>
+          <div class="setting-row">
+            <span>Screen Shake Trauma</span>
+            <input type="range" class="setting-slider" id="optScreenShake" min="0" max="1.5" step="0.1" value="1.0">
+          </div>
+          <div class="setting-row">
+            <span>Floating Damage Numbers</span>
+            <input type="checkbox" id="optDamageNumbers" checked>
+          </div>
+          <div class="setting-row">
+            <span>FPS / Thermal Cap</span>
+            <select class="setting-select" id="optFpsLimit">
+              <option value="auto" selected>Auto (60 FPS Cool Mobile)</option>
+              <option value="30">30 FPS (Max Battery Saver)</option>
+              <option value="60">60 FPS (Balanced)</option>
+              <option value="120">120 FPS (High Power)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Real-Time FPS Counter</span>
+            <input type="checkbox" id="optFps" checked>
+          </div>
+        </div>
+
+        <!-- Audio & Controls -->
+        <div class="settings-group">
+          <h3>🔊 AUDIO SYNTHESIZER</h3>
+          <div class="setting-row">
+            <span>Combat Soundtrack</span>
+            <select class="setting-select" id="optMusicTrack">
+              <option value="ambient_playlist" selected>🌌 Space Ambient (10 Chill Tracks)</option>
+              <option value="procedural">⚡ Procedural Synthwave OST</option>
+              <option value="chess_phonk">👑 Chess Edit Phonk (Featured Video)</option>
+            </select>
+          </div>
+          <div class="setting-row" id="ambientTrackControlsRow" style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding: 4px 8px; background: rgba(0, 243, 255, 0.05); border-radius: 4px; border: 1px solid rgba(0, 243, 255, 0.2);">
+            <span style="font-size: 11px; color: #88bbdd;" id="currentTrackDisplay">Space 1990-B - Kevin MacLeod</span>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="btn-micro" id="btnPrevTrack" title="Previous Track" style="padding: 2px 8px; font-size: 12px; background: rgba(0,243,255,0.15); border: 1px solid #00f3ff; color: #00f3ff; border-radius: 4px; cursor: pointer;">⏮</button>
+              <button type="button" class="btn-micro" id="btnNextTrack" title="Next Track" style="padding: 2px 8px; font-size: 12px; background: rgba(0,243,255,0.15); border: 1px solid #00f3ff; color: #00f3ff; border-radius: 4px; cursor: pointer;">⏭</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Master Volume</span>
+            <input type="range" class="setting-slider" id="optMasterVol" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="setting-row">
+            <span>Music Volume</span>
+            <input type="range" class="setting-slider" id="optMusicVol" min="0" max="1" step="0.05" value="0.55">
+          </div>
+          <div class="setting-row">
+            <span>SFX Volume</span>
+            <input type="range" class="setting-slider" id="optSfxVol" min="0" max="1" step="0.05" value="0.75">
+          </div>
+
+          <h3 style="margin-top: 20px;">🕹️ CONTROLS & AIM</h3>
+          <div class="setting-row">
+            <span>Auto-Aiming Assist</span>
+            <input type="checkbox" id="optAutoAim" checked>
+          </div>
+          <div class="setting-row">
+            <span>Target Reticle</span>
+            <select class="setting-select" id="optCrosshair">
+              <option value="reticle" selected>Holographic Reticle</option>
+              <option value="dot">Laser Dot</option>
+              <option value="cross">Tactical Cross</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Viewport Scale</span>
+            <select class="setting-select" id="optMobileScale">
+              <option value="auto" selected>Auto • Optimal (0.68x)</option>
+              <option value="compact">Compact Field of View (0.60x)</option>
+              <option value="standard">Standard (0.75x)</option>
+              <option value="pc">Wide View (1.0x)</option>
+            </select>
+          </div>
+          <div class="setting-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0, 240, 255, 0.2);">
+            <span>Gamepad Bindings</span>
+            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 GAMEPAD CONTROLS</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnSaveSettings" style="padding: 10px 32px; font-size: 15px;">SAVE CONFIG</button>
+        <button class="secondary-btn" id="btnResetSettings">RESET TO DEFAULTS</button>
+        <button class="secondary-btn" id="btnCloseSettings">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- High Score Codename Input Modal -->
+  <div id="highScoreInputModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 580px;">
+      <h2 class="game-title" style="font-size: 32px; color: var(--neon-gold);">🎉 NEW TOP RECORD!</h2>
+      <div class="game-subtitle">YOU HAVE QUALIFIED FOR THE HALL OF FAME</div>
+      
+      <div style="font-size: 36px; font-family: 'Orbitron'; font-weight: 900; color: var(--neon-cyan); margin: 12px 0;" id="highScorePromptScore">0</div>
+      
+      <div style="font-size: 15px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.8);">ENTER YOUR PILOT CODENAME:</div>
+      <input type="text" id="inputPilotCodename" class="codename-input" maxlength="12" placeholder="PILOT_01" value="CYBER_PILOT">
+
+      <div class="menu-options" style="margin-top: 15px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <button class="start-btn" id="btnSubmitCodename">CONFIRM RECORD</button>
+        <button class="secondary-btn" id="btnSubmitAndLeaderboard" style="border-color: var(--neon-gold); color: #fff;">🏆 CONFIRM & VIEW LEADERBOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelUpModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h2 class="game-title">LEVEL UP</h2>
+      <div class="game-subtitle">CHOOSE SYSTEM UPGRADE</div>
+      <div class="cards-grid" id="upgradeCards">
+        <!-- Cards generated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu Modal -->
+  <div id="pauseMenu" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 650px;">
+      <h2 class="game-title">SYSTEM PAUSED</h2>
+      <div class="game-subtitle">TACTICAL RECONNAISSANCE</div>
+
+      <div class="pause-loadout" id="pauseLoadout">
+        <!-- Inventory loadout -->
+      </div>
+
+      <div class="menu-options">
+        <button class="start-btn" id="btnResume" style="padding: 12px 36px; font-size: 16px;">RESUME</button>
+        <button class="secondary-btn" id="btnRestart">RESTART RUN</button>
+        <button class="secondary-btn" id="btnPauseEquipment" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">🛡️ EQUIPMENT</button>
+        <button class="secondary-btn" id="btnPauseSettings">SETTINGS</button>
+        <button class="secondary-btn" id="btnPauseControls">🎮 CONTROLS</button>
+        <button class="secondary-btn" id="btnPauseAccount">ACCOUNT</button>
+        <button class="secondary-btn" id="btnPauseMainMenu" style="border-color: rgba(255, 60, 90, 0.7); color: #ff5577; font-weight: 700;">ABORT TO MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  <div id="gameOverModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h1 class="game-title" id="gameOverTitle">SORTIE TERMINATED</h1>
+      <div class="game-subtitle" id="highScoreNotice">MISSION METRICS</div>
+
+      <div class="stats-summary-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
+        <div class="stat-card">
+          <div class="stat-label">FINAL SCORE</div>
+          <div class="stat-val" id="statScore">0</div>
+        </div>
+        <div class="stat-card" style="border-color: rgba(255, 230, 0, 0.45);">
+          <div class="stat-label" style="color: var(--neon-gold);">PERSONAL BEST</div>
+          <div class="stat-val" id="statPersonalBest" style="color: var(--neon-gold);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">TIME SURVIVED</div>
+          <div class="stat-val" id="statTime">00:00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">HOSTILES VAPORIZED</div>
+          <div class="stat-val" id="statKills">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">MAX COMBO</div>
+          <div class="stat-val" id="statCombo">x1</div>
+        </div>
+      </div>
+
+      <div class="stat-label" style="text-align: left; width: 100%; margin-bottom: 8px;">WEAPON DAMAGE TELEMETRY</div>
+      <div class="dps-breakdown-box" id="weaponBreakdown">
+        <!-- Breakdown bars -->
+      </div>
+
+      <div class="menu-options" style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+        <button class="start-btn" id="btnPlayAgain">PLAY AGAIN</button>
+        <button class="secondary-btn" id="btnGameOverLeaderboard">🏆 LEADERBOARD</button>
+        <button class="secondary-btn" id="btnGameOverBridge">BACK TO BRIDGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide & Synergies Modal -->
+  <div id="guideModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 780px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseGuideTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 28px;">WEAPON EVOLUTION RECIPES</h2>
+      <div class="guide-text">
+        <p>To forge a <strong>LEGENDARY EVOLUTION</strong>, upgrade a weapon to Level 5 and acquire the corresponding passive module at Level 1 minimum:</p>
+        
+        <div class="synergy-item">
+          <strong>⚡ Pulse Blaster + ⏱️ Overclock Module = 🌟 Tachyon Gatling</strong>
+          <br>Transforms blaster into a hyper-velocity laser minigun piercing through all swarms.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🔮 Plasma Orbs + ⚛️ Quantum Core = 🌟 Singularity Vortex</strong>
+          <br>Orbital spheres transform into black holes that pull in and crush enemies.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🚀 Void Missiles + 🎯 Critical Matrix = 🌟 Apocalypse Cluster</strong>
+          <br>Missiles detonate into 4 secondary cluster warheads with chain reaction.
+        </div>
+        
+        <div class="synergy-item">
+          <strong>🌩️ Tesla Arc + 🧲 Magnetron Array = 🌟 Storm God</strong>
+          <br>Emits continuous lightning storm striking up to 24 targets simultaneously.
+        </div>
+
+        <div class="synergy-item">
+          <strong>❄️ Cryo Mines + 🛡️ Titanium Hull = 🌟 Absolute Zero</strong>
+          <br>Full-screen absolute zero shockwaves. Frozen hostiles shatter into deadly ice shards upon destruction.
+        </div>
+
+        <div class="synergy-item">
+          <strong>⚔️ Neon Blade + 💨 Hyper Thrusters = 🌟 Chrono Storm</strong>
+          <br>Twin spinning light blades continuously deflecting incoming enemy projectiles!
+        </div>
+
+        <h3>CONTROLS</h3>
+        <p><strong>Virtual Joystick</strong>: Starfighter Movement<br>
+        <strong>Auto-Aim / Touch Drag</strong>: Targeting (toggle Auto-Aim in Settings)<br>
+        <strong>⚡ DASH Button</strong>: Phase Dash (invulnerability window)<br>
+        <strong>🌀 SUPER Button</strong>: Ship Ultimate Ability<br>
+        <strong>🔥 OVER Button</strong>: Activate OVERDRIVE protocol (speed, damage surge, slow-mo)<br>
+        <strong>Gamepad</strong>: Full support for Bluetooth Xbox / PlayStation controllers</p>
+      </div>
+
+      <button class="secondary-btn" id="btnCloseGuide">CLOSE GUIDE</button>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls Overlay -->
+  <div id="touchControls" class="touch-controls hidden">
+    <button id="touchPauseBtn" class="touch-action-btn" aria-label="Pause">⏸️</button>
+    <button id="touchDashBtn" class="touch-action-btn" aria-label="Dash">⚡<span style="font-size: 10px; margin-top: 2px;">DASH</span></button>
+    <button id="touchSuperBtn" class="touch-action-btn" aria-label="Super">🌀<span style="font-size: 10px; margin-top: 2px;">SUPER</span></button>
+    <button id="touchOverdriveBtn" class="touch-action-btn" aria-label="Overdrive">🔥<span style="font-size: 10px; margin-top: 2px;">OVER</span></button>
+  </div>
+
+  <!-- Cybernetic Pilot Account / Cross-Platform Sync Modal -->
+  <div id="accountModal" class="modal-overlay hidden" style="z-index: 100;">
+    <div class="modal-content" style="max-width: 580px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseAccountTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 28px;">PILOT IDENTIFICATION</h2>
+      <div class="game-subtitle">PILOT PROFILE CLOUD SYNC</div>
+
+      <!-- Guest / Auth Forms -->
+      <div id="authGuestView">
+        <div class="menu-options" style="margin-top: 4px; margin-bottom: 18px;">
+          <button class="secondary-btn active-tab" id="tabAuthLogin">LOGIN</button>
+          <button class="secondary-btn" id="tabAuthRegister">REGISTER</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="formLogin" onsubmit="return false;">
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">PILOT EMAIL ADDRESS</div>
+            <input type="email" id="loginEmail" class="codename-input auth-input" placeholder="pilot@neon2088.io" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 14px;">
+            <div class="auth-label">SECURITY PASSCODE</div>
+            <input type="password" id="loginPassword" class="codename-input auth-input" placeholder="••••••••" required>
+          </div>
+          <div id="authLoginError" class="hidden" style="color: #ff0055; margin-bottom: 10px; font-size: 14px; font-weight: 700;"></div>
+          <button class="start-btn" id="btnSubmitLogin" style="width: 100%; font-size: 15px;">RESTORE CLOUD PROFILE</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="formRegister" class="hidden" onsubmit="return false;">
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">CALLSIGN / CODENAME</div>
+            <input type="text" id="regCodename" class="codename-input auth-input" placeholder="CYBER_PILOT" maxlength="14" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 12px;">
+            <div class="auth-label">PILOT EMAIL ADDRESS</div>
+            <input type="email" id="regEmail" class="codename-input auth-input" placeholder="pilot@neon2088.io" required>
+          </div>
+          <div style="text-align: left; margin-bottom: 14px;">
+            <div class="auth-label">SECURITY PASSCODE</div>
+            <input type="password" id="regPassword" class="codename-input auth-input" placeholder="••••••••" required>
+          </div>
+          <div id="authRegisterError" class="hidden" style="color: #ff0055; margin-bottom: 10px; font-size: 14px; font-weight: 700;"></div>
+          <button class="start-btn" id="btnSubmitRegister" style="width: 100%; font-size: 15px;">INITIALIZE PILOT PROFILE</button>
+        </form>
+      </div>
+
+      <!-- Logged-in Profile View -->
+      <div id="authProfileView" class="hidden">
+        <div style="font-size: 30px; font-family: 'Orbitron'; font-weight: 900; color: var(--neon-gold); margin: 6px 0;" id="profCodename">PILOT</div>
+        <div style="color: #88aaff; font-size: 14px; margin-bottom: 14px;" id="profEmail">pilot@domain.io</div>
+
+        <div class="stats-summary-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
+          <div class="stat-card">
+            <div class="stat-label">ACCOUNT TIER</div>
+            <div class="stat-val" id="profLevel">LVL 1</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">PLASMA CREDITS</div>
+            <div class="stat-val" style="color: var(--neon-cyan);" id="profCredits">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">MAX RECORD</div>
+            <div class="stat-val" id="profHighScore">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">SORTIES LAUNCHED</div>
+            <div class="stat-val" id="profRuns">0</div>
+          </div>
+        </div>
+
+        <div style="font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.5; margin-bottom: 16px; background: rgba(0, 243, 255, 0.05); padding: 10px; border-radius: 6px; border: 1px solid rgba(0, 243, 255, 0.2);">
+          ☁️ <strong>Cross-platform cloud sync active:</strong> Continue your progression seamlessly across desktop, tablet, and mobile. All unlocked starfighters, cosmetic skins, and plasma credits sync automatically.
+        </div>
+
+        <button class="secondary-btn" id="btnLogout" style="color: #ff0055; border-color: #ff0055; width: 100%;">LOGOUT FROM THIS DEVICE</button>
+      </div>
+
+      <button class="secondary-btn" id="btnCloseAccount" style="margin-top: 14px; width: 100%;">BACK TO NEXUS</button>
+    </div>
+  </div>
+
+  <!-- Cyber Store / Cosmetics & Passes Modal -->
+  <div id="shopModal" class="modal-overlay hidden" style="z-index: 100;">
+    <div class="modal-content" style="max-width: 840px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseShopTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 4px;" data-i18n="shopTitle">CYBERNETIC ARSENAL</h2>
+      <div class="game-subtitle" style="margin-bottom: 12px;" data-i18n="shopSubtitle">CHASSIS CUSTOMIZATION & STYLE • ZERO PAY-TO-WIN</div>
+
+      <!-- Currency Switcher Bar -->
+      <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px;" id="shopCurrencySelector">
+        <span style="font-size: 11px; letter-spacing: 1px; color: var(--neon-cyan);" data-i18n="currencyLabel">CURRENCY:</span>
+        <button class="secondary-btn active-tab" data-currency="USD" style="padding: 4px 12px; font-size: 11px;">$ USD</button>
+        <button class="secondary-btn" data-currency="EUR" style="padding: 4px 12px; font-size: 11px;">€ EUR</button>
+        <button class="secondary-btn" data-currency="RUB" style="padding: 4px 12px; font-size: 11px;">₽ RUB</button>
+        <button class="secondary-btn" data-currency="STARS" style="padding: 4px 12px; font-size: 11px;">⭐ STARS</button>
+      </div>
+
+      <!-- Shop Category Tabs -->
+      <div class="menu-options" style="margin-top: 0; margin-bottom: 12px;" id="shopCategoryTabs">
+        <button class="secondary-btn active-tab" data-tab="skins" data-i18n="tabSkins">🎨 SHIP SKINS</button>
+        <button class="secondary-btn" data-tab="trails" data-i18n="tabTrails">⚡ ENGINE TRAILS</button>
+        <button class="secondary-btn" data-tab="boosters">🚀 COMBAT BOOSTERS</button>
+        <button class="secondary-btn" data-tab="warps">🔮 WARP CORES</button>
+        <button class="secondary-btn" data-tab="passes" data-i18n="tabPass">🎟️ CYBER PASS & CREDITS</button>
+      </div>
+
+      <!-- Items Grid -->
+      <div class="shop-grid" id="shopItemsGrid">
+        <!-- Injected via shop.js -->
+      </div>
+
+      <button class="secondary-btn" id="btnCloseShop" style="margin-top: 14px; width: 100%;" data-i18n="close">CLOSE STORE</button>
+    </div>
+  </div>
+
+  <!-- Events & Achievements Modal (Matching Reference Design) -->
+  <div id="achievementsModal" class="modal-overlay hidden" style="z-index: 110;">
+    <div class="modal-content achievements-modal-content" style="position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseAchievementsTop" title="Close">✕</button>
+      <div class="ach-modal-header">
+        <div class="ach-header-left">
+          <h2 class="ach-header-title">🏆 MISSION BADGES & MERITS</h2>
+          <div class="ach-header-sub">COMBAT MERITS & SECTOR OPERATIONS • PLASMA REWARDS</div>
+        </div>
+        <div class="ach-header-right">
+          <div class="ach-stat-chip">Started: <strong id="achStatStarted">0/21</strong></div>
+          <div class="ach-stat-chip">Completed: <strong id="achStatCollected">0/21</strong></div>
+          <div class="ach-stat-chip highlight">Claimable: <strong id="achStatClaimable">0</strong> 💎</div>
+          <button class="primary-btn ach-claim-all-btn" id="btnClaimAllRewards" style="display: none; padding: 6px 14px; font-size: 11px; background: linear-gradient(135deg, #00f0ff, #00ffaa); color: #020813; font-weight: 800; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 0 15px rgba(0, 255, 170, 0.5); animation: pulseGlow 1.5s infinite alternate;">💎 CLAIM ALL</button>
+          <button class="secondary-btn" id="btnMarkAllSeen" style="padding: 4px 10px; font-size: 11px;">MARK ALL VIEWED ✓</button>
+        </div>
+      </div>
+
+      <!-- Card Grid Container -->
+      <div class="ach-cards-grid" id="achievementsCardsGrid">
+        <!-- Rendered dynamically by achievements.js -->
+      </div>
+
+      <div class="ach-footer-disclaimer">
+        💡 Plasma credits earned from operational merits are immediately credited to your balance and available in the Cyber Store.
+      </div>
+
+      <button class="secondary-btn" id="btnCloseAchievements" style="margin-top: 14px; width: 100%;">BACK TO BRIDGE</button>
+    </div>
+  </div>
+
+  <!-- Controls & Keybindings / Xbox Gamepad Modal -->
+  <div id="controlsModal" class="modal-overlay hidden">
+    <div class="modal-content controls-config-modal" style="max-width: 820px; position: relative;">
+      <button class="modal-close-icon-btn" id="btnCloseControlsTop" title="Close">✕</button>
+      <h2 class="game-title" style="font-size: 28px;">🎮 GAMEPAD CONTROLS</h2>
+      <div class="game-subtitle">BLUETOOTH CONTROLLER CUSTOMIZATION</div>
+
+      <!-- Gamepad Connection Badge -->
+      <div id="gamepadConnectionBadge" class="gamepad-badge disconnected">
+        ⚪ GAMEPAD NOT DETECTED (CONNECT XBOX CONTROLLER VIA USB / BLUETOOTH)
+      </div>
+
+      <!-- Rebind In-Progress Banner -->
+      <div id="controlsRebindNotice" class="controls-rebind-banner hidden"></div>
+
+      <!-- Visual Xbox Layout Helper -->
+      <div class="controller-visual-guide">
+        <div class="guide-item">🕹️ <strong>Left Stick / D-Pad:</strong> 360° Starfighter Maneuvers</div>
+        <div class="guide-item">🎯 <strong>Right Stick:</strong> 360° Twin-Stick Aiming</div>
+        <div class="guide-item">⚡ <strong>Button A / LB / RT:</strong> Tactical Phase Dash</div>
+        <div class="guide-item">🔥 <strong>Button X / Y / RB / LT:</strong> Overdrive Protocol</div>
+        <div class="guide-item">⏸️ <strong>Start Button (☰):</strong> Tactical Pause / Menu</div>
+        <div class="guide-item">🃏 <strong>Buttons A, X, Y:</strong> Upgrade Card Selection on Level Up</div>
+      </div>
+
+      <!-- Controller Settings: Vibration & Deadzone -->
+      <div class="controller-settings-row">
+        <div class="setting-item">
+          <label for="optGamepadVibration">📳 Gamepad Vibration (Haptic Rumble):</label>
+          <input type="checkbox" id="optGamepadVibration" checked>
+        </div>
+        <div class="setting-item">
+          <label for="optGamepadDeadzone">🎯 Stick Deadzone Threshold:</label>
+          <input type="range" id="optGamepadDeadzone" min="0.05" max="0.35" step="0.01" value="0.16">
+          <span id="optGamepadDeadzoneVal" style="font-family: 'Orbitron'; color: var(--neon-cyan); font-weight: bold; min-width: 38px;">16%</span>
+        </div>
+        <button class="secondary-btn" id="btnTestVibration" style="padding: 5px 12px; font-size: 11px;">📳 TEST VIBRATION</button>
+      </div>
+
+      <div style="font-size: 12px; color: rgba(255, 255, 255, 0.6); margin: 10px 0 6px 0; text-align: left;">
+        💡 <em>Tap any action binding below to assign a controller button.</em>
+      </div>
+
+      <!-- Action Mapping List Generated Dynamically -->
+      <div class="controls-mapping-list" id="controlsMappingList">
+        <!-- Rendered by controls.js -->
+      </div>
+
+      <!-- Modal Footer Action Buttons -->
+      <div class="menu-options" style="margin-top: 15px;">
+        <button class="secondary-btn" id="btnResetControls" style="border-color: #ff3366; color: #ff3366;">RESET TO DEFAULTS</button>
+        <button class="start-btn" id="btnCloseControls" style="padding: 10px 32px; font-size: 14px;">SAVE & CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Gamepad Navigation HUD Prompt -->
+  <div id="gamepadNavPromptBar" class="gamepad-nav-prompt-bar hidden">
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-stick">🕹️ STICK / D-PAD</span> <span>NAVIGATE</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-a">A</span> <span>SELECT</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-b">B</span> <span>BACK</span></div>
+    <div class="gamepad-prompt-item"><span class="gamepad-prompt-key btn-bumper">LB / RB</span> <span>TABS</span></div>
+  </div>
+
+  <!-- Game Scripts in Strict Load Order -->
+  <script src="i18n.js?v=20261102_zero_v37"></script>
+  <script src="techtree.js?v=20261102_zero_v37"></script>
+  <script src="shop.js?v=20261102_zero_v37"></script>
+  <script src="devpanel.js?v=20261102_zero_v37"></script>
+  <script src="auth.js?v=20261102_zero_v37"></script>
+  <script src="settings.js?v=20261102_zero_v37"></script>
+  <script src="audio.js?v=20261102_zero_v37"></script>
+  <script src="weapons.js?v=20261102_zero_v37"></script>
+  <script src="ships.js?v=20261102_zero_v37"></script>
+  <script src="ship-progression.js?v=20261102_zero_v37"></script>
+  <script src="equipment.js?v=20261102_zero_v37"></script>
+  <script src="enemies.js?v=20261102_zero_v37"></script>
+  <script src="missions.js?v=20261102_zero_v37"></script>
+  <script src="leaderboard.js?v=20261102_zero_v37"></script>
+  <script src="engine.js?v=20261102_zero_v37"></script>
+  <script src="tutorial.js?v=20261102_zero_v37"></script>
+  <script src="bot-assistant.js?v=20261102_zero_v37"></script>
+  <script src="achievements.js?v=20261102_zero_v37"></script>
+  <script src="controls.js?v=20261102_zero_v37"></script>
+  <script src="splash.js?v=20261102_zero_v37"></script>
+  <script src="game.js?v=20261102_zero_v37"></script>
+
+  <!-- Interactive UI Event Controller -->
+  <script>
+    // Ship Hangar Population & Cosmetic Skin Customization
+    let hangarPreviewAnimId = null;
+
+    let currentHangarShipIndex = 0;
+
+    function renderAllHangarPreviews(time = performance.now()) {
+      if (!window.ShipRenderer || !window.SHIPS_CONFIG) return;
+      const canvas = document.getElementById('hangarActiveShipCanvas');
+      if (!canvas) return;
+      const shipKeys = Object.keys(window.SHIPS_CONFIG);
+      if (shipKeys.length === 0) return;
+      const activeShipKey = shipKeys[currentHangarShipIndex] || shipKeys[0];
+      const ship = window.SHIPS_CONFIG[activeShipKey];
+      if (!ship) return;
+
+      const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(activeShipKey) : null;
+      const hoverOffsetY = Math.sin(time * 0.0028) * 4;
+      const hoverAngle = -Math.PI / 2 + Math.sin(time * 0.0018) * 0.06;
+      window.ShipRenderer.renderPreview(canvas, ship, activeSkin, hoverAngle, hoverOffsetY);
+    }
+
+    function startHangarPreviewLoop() {
+      if (hangarPreviewAnimId) cancelAnimationFrame(hangarPreviewAnimId);
+      function loop(time) {
+        const modal = document.getElementById('hangarModal');
+        if (!modal || modal.classList.contains('hidden')) {
+          hangarPreviewAnimId = null;
+          return;
+        }
+        const bayContainer = document.getElementById('hangarShipBayContainer');
+        if (bayContainer && !bayContainer.classList.contains('hidden')) {
+          renderAllHangarPreviews(time);
+        }
+        hangarPreviewAnimId = requestAnimationFrame(loop);
+      }
+      hangarPreviewAnimId = requestAnimationFrame(loop);
+    }
+
+    function stopHangarPreviewLoop() {
+      if (hangarPreviewAnimId) {
+        cancelAnimationFrame(hangarPreviewAnimId);
+        hangarPreviewAnimId = null;
+      }
+    }
+
+    function renderHangarCards() {
+      const strip = document.getElementById('hangarFleetSelectorStrip');
+      const showcase = document.getElementById('hangarShowcaseContainer');
+      if (!showcase) return;
+
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      if (shipKeys.length === 0) return;
+
+      const selectedShipId = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+
+      // Default index to currently selected ship if out of bounds
+      if (currentHangarShipIndex < 0 || currentHangarShipIndex >= shipKeys.length) {
+        const selIdx = shipKeys.indexOf(selectedShipId);
+        currentHangarShipIndex = selIdx >= 0 ? selIdx : 0;
+      }
+
+      const activeShipKey = shipKeys[currentHangarShipIndex];
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+
+      // 1. Render Top Fleet Carousel Selector Strip
+      if (strip) {
+        strip.innerHTML = '';
+        shipKeys.forEach((key, idx) => {
+          const s = window.SHIPS_CONFIG[key];
+          const isCurrent = idx === currentHangarShipIndex;
+          const isDeployed = key === selectedShipId;
+          const isUnlocked = window.equipmentManager ? window.equipmentManager.isShipUnlocked(key) : (key === 'vortex_apex');
+          const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(key) : null;
+
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `fleet-ship-tab ${isCurrent ? 'active-ship-tab' : ''} ${isDeployed ? 'deployed-ship-tab' : ''} ${!isUnlocked ? 'locked-tab' : ''}`;
+          tab.dataset.index = idx;
+          tab.dataset.ship = key;
+
+          const shipName = (isRu && s.nameRu) ? s.nameRu : s.name;
+          tab.innerHTML = `
+            <span class="fleet-tab-num">#${idx + 1}</span>
+            <span class="fleet-tab-name">${shipName}</span>
+            ${isDeployed ? '<span class="fleet-tab-check" title="Currently Deployed">✓</span>' : ''}
+            ${!isUnlocked ? '<span class="fleet-tab-lock">🔒</span>' : ''}
+            ${mastery ? `<span class="fleet-tab-badge" style="color: ${mastery.color};">${mastery.badge}</span>` : ''}
+          `;
+
+          tab.addEventListener('click', () => {
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            currentHangarShipIndex = idx;
+            renderHangarCards();
+          });
+
+          strip.appendChild(tab);
+        });
+
+        const activeTab = strip.querySelector('.active-ship-tab');
+        if (activeTab) {
+          activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }
+
+      // Page / Fleet Counter
+      const pageInd = document.getElementById('hangarPageIndicator');
+      if (pageInd) {
+        pageInd.innerHTML = `<span>#${currentHangarShipIndex + 1}</span> / ${shipKeys.length}`;
+      }
+
+      // Arrow navigation
+      const prevBtn = document.getElementById('btnHangarPrevShip');
+      if (prevBtn) {
+        prevBtn.onclick = () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          currentHangarShipIndex = (currentHangarShipIndex - 1 + shipKeys.length) % shipKeys.length;
+          renderHangarCards();
+        };
+      }
+
+      const nextBtn = document.getElementById('btnHangarNextShip');
+      if (nextBtn) {
+        nextBtn.onclick = () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          currentHangarShipIndex = (currentHangarShipIndex + 1) % shipKeys.length;
+          renderHangarCards();
+        };
+      }
+
+      // 2. Render Active Ship Showcase
+      const ship = window.SHIPS_CONFIG[activeShipKey];
+      const isSelected = activeShipKey === selectedShipId;
+      const isUnlocked = window.equipmentManager ? window.equipmentManager.isShipUnlocked(activeShipKey) : (activeShipKey === 'vortex_apex');
+      const shipPrice = (window.SHIP_DIAMOND_PRICES && window.SHIP_DIAMOND_PRICES[activeShipKey]) || 0;
+      const skins = (window.SHIP_SKINS && window.SHIP_SKINS[activeShipKey]) || [];
+      const activeSkin = (window.getEquippedShipSkin ? window.getEquippedShipSkin(activeShipKey) : skins[0]) || skins[0];
+
+      const hullTier = window.techTreeManager ? window.techTreeManager.getLevel('hull') : 0;
+      const thrusterTier = window.techTreeManager ? window.techTreeManager.getLevel('thrusters') : 0;
+      const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(activeShipKey) : { hpBonus: 0, speedBonus: 0, damageMultBonus: 0, shieldCountBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
+      const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(activeShipKey) : { badge: '🔰', rank: 1, title: 'MK-I [STOCK]', titleRu: 'MK-I [СТАНДАРТ]', color: '#94a3b8' };
+
+      const hpBonus = (hullTier * 15) + (shipBonuses.hpBonus || 0);
+      const speedBonus = Math.round(ship.stats.speed * (thrusterTier * 0.06)) + (shipBonuses.speedBonus || 0);
+      const effectiveHp = ship.stats.maxHp + hpBonus;
+      const effectiveSpeed = ship.stats.speed + speedBonus;
+      const effectiveCritChance = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
+      const effectiveCritMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
+      const effectiveShields = (ship.stats.shieldCharges || 0) + (shipBonuses.shieldCountBonus || 0);
+
+      // Cosmetic skin swatches
+      let swatchesHtml = '';
+      skins.forEach((sk, sIdx) => {
+        const isSkinActive = activeSkin && activeSkin.id === sk.id;
+        const isSkinUnlocked = (sIdx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(activeShipKey, sk.id) : true);
+        const skinPrice = 350;
+        const title = `${sk.name}${!isSkinUnlocked ? ` — [🔒 💎 ${skinPrice}]` : ''}`;
+        swatchesHtml += `
+          <button type="button" 
+                  class="skin-swatch-btn ${isSkinActive ? 'active' : ''} ${!isSkinUnlocked ? 'locked-skin' : ''}" 
+                  data-ship="${activeShipKey}" 
+                  data-skin-id="${sk.id}" 
+                  data-skin-idx="${sIdx}"
+                  title="${title}"
+                  style="--swatch-color: ${sk.swatch}; --swatch-sec: ${sk.secondaryColor || sk.color};">
+          </button>
+        `;
+      });
+
+      const wpnCfg = window.WEAPONS_CONFIG ? (window.WEAPONS_CONFIG[ship.startingWeapon] || {}) : {};
+      const wpnName = (isRu && wpnCfg.nameRu) ? wpnCfg.nameRu : (wpnCfg.name || ship.startingWeapon);
+      const wpnIcon = wpnCfg.icon || '🔫';
+
+      showcase.innerHTML = `
+        <div class="hangar-showcase-layout">
+          <!-- Left Column: Holographic 3D Viewport, Skins & Combat Modules -->
+          <div class="hangar-showcase-visual-col">
+            <div class="showcase-viewport-box" id="showcaseViewportBox">
+              <canvas id="hangarActiveShipCanvas" width="460" height="220"></canvas>
+              <div class="viewport-reticle"></div>
+              <div class="viewport-scan-line"></div>
+              <div class="viewport-pad-badge">${ship.padId}</div>
+              ${!isUnlocked ? `<div class="viewport-lock-overlay">🔒 💎 ${shipPrice.toLocaleString()} CREDITS</div>` : ''}
+            </div>
+
+            <!-- Cosmetic Skins Strip -->
+            <div class="showcase-skins-panel">
+              <div class="skin-meta-row">
+                <span class="skin-meta-label">${isRu ? 'КАСТОМНЫЙ СКИН:' : 'COSMETIC SKIN:'}</span>
+                <span class="skin-active-name" id="showcaseActiveSkinName">${activeSkin ? activeSkin.name : 'Default'}</span>
+              </div>
+              <div class="skin-swatches-strip">
+                ${swatchesHtml}
+              </div>
+            </div>
+
+            <!-- Combat Systems: Weapon & Trait -->
+            <div class="showcase-combat-box">
+              <div class="showcase-weapon-row">
+                <span class="showcase-sub-label">${isRu ? 'БОРТОВОЕ ОРУЖИЕ:' : 'PRIMARY WEAPON:'}</span>
+                <span class="showcase-weapon-val">${wpnIcon} ${wpnName}</span>
+              </div>
+              <div class="showcase-trait-text">
+                <strong>${(isRu && ship.traitNameRu) ? ship.traitNameRu : ship.traitName}:</strong> ${(isRu && ship.traitDescRu) ? ship.traitDescRu : ship.traitDesc}
+              </div>
+            </div>
+
+            <!-- Super Ability Card -->
+            ${ship.ultimateName ? `
+            <div class="showcase-ultimate-card">
+              <div class="showcase-ultimate-header">
+                <span class="showcase-ultimate-title">${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : ship.ultimateName}</span>
+                <span class="showcase-ultimate-cd">${isRu ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
+              </div>
+              <div class="showcase-ultimate-desc">${(isRu && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
+            </div>
+            ` : ''}
+          </div>
+
+          <!-- Right Column: Specs, Chassis Tuning Bay & Deployment Action Bar -->
+          <div class="hangar-showcase-tuning-col">
+            <!-- Header row -->
+            <div class="showcase-header-row">
+              <div>
+                <div class="showcase-ship-name">${(isRu && ship.nameRu) ? ship.nameRu : ship.name}</div>
+                <div class="showcase-ship-class">${ship.class} • ${ship.padId}</div>
+              </div>
+              <div class="showcase-mastery-badge" style="color: ${mastery.color}; border: 1.5px solid ${mastery.color};">
+                ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}
+              </div>
+            </div>
+
+            <!-- Specs Comparison Grid -->
+            <div class="showcase-stats-grid">
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'СКОРОСТЬ' : 'MAX SPEED'}</div>
+                <div class="stat-card-val">${effectiveSpeed}${speedBonus > 0 ? ` <span class="stat-bonus">(+${speedBonus})</span>` : ''}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill speed-fill" style="width: ${Math.min(100, (effectiveSpeed / 420) * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'КОРПУС (HP)' : 'HULL INTEGRITY'}</div>
+                <div class="stat-card-val">${effectiveHp} HP${hpBonus > 0 ? ` <span class="stat-bonus">(+${hpBonus})</span>` : ''}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill hp-fill" style="width: ${Math.min(100, (effectiveHp / 360) * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'КРИТ. УРОН' : 'CRIT MATRIX'}</div>
+                <div class="stat-card-val">${Math.round(effectiveCritChance * 100)}% (${effectiveCritMult}x)</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill crit-fill" style="width: ${Math.min(100, effectiveCritChance * 100)}%;"></div></div>
+              </div>
+              <div class="showcase-stat-card">
+                <div class="stat-card-title">${isRu ? 'ЭНЕРГОЩИТЫ' : 'SHIELDS'}</div>
+                <div class="stat-card-val">${effectiveShields} ${isRu ? 'ЩИТА' : 'SHIELDS'}</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill shield-fill" style="width: ${Math.min(100, (effectiveShields / 4) * 100)}%;"></div></div>
+              </div>
+            </div>
+
+            <!-- Individual Chassis Tuning & Progression Bay -->
+            <div class="showcase-tuning-box">
+              ${window.shipProgressionManager ? window.shipProgressionManager.renderHangarUpgradeBay(activeShipKey) : ''}
+            </div>
+
+            <!-- Bottom Actions -->
+            <div class="showcase-action-bar">
+              ${!isUnlocked ? `
+                <button type="button" class="start-btn btn-showcase-unlock" id="btnDeployShip">
+                  💎 ${isRu ? 'РАЗБЛОКИРОВАТЬ КОРПУС' : 'UNLOCK CHASSIS'} (💎 ${shipPrice.toLocaleString()})
+                </button>
+              ` : `
+                <button type="button" class="start-btn btn-showcase-deploy ${isSelected ? 'already-active' : ''}" id="btnDeployShip">
+                  ${isSelected ? (isRu ? '✓ ТЕКУЩИЙ ВЫБРАННЫЙ КОРАБЛЬ [В БОЙ]' : '✓ ACTIVE CHASSIS [DEPLOY SORTIE]') : (isRu ? '🚀 ВЫБРАТЬ И В БОЙ' : '🚀 SELECT & DEPLOY CHASSIS')}
+                </button>
+              `}
+              <button type="button" class="secondary-btn" id="btnCloseHangar">
+                ${isRu ? 'НАЗАД НА МОСТИК' : 'BACK TO BRIDGE'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Skin Swatches click listener
+      showcase.querySelectorAll('.skin-swatch-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const skinId = btn.dataset.skinId;
+          const sIdx = parseInt(btn.dataset.skinIdx || '0', 10);
+          const isSkinUnlocked = (sIdx === 0) || (window.equipmentManager ? window.equipmentManager.isSkinUnlocked(activeShipKey, skinId) : true);
+
+          if (!isSkinUnlocked) {
+            if (window.soundEngine) window.soundEngine.playUIClick();
+            const skinPrice = 350;
+            if (window.equipmentManager && window.equipmentManager.unlockSkinWithDiamonds(activeShipKey, skinId, skinPrice)) {
+              renderHangarCards();
+            }
+            return;
+          }
+
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          localStorage.setItem('neon_ship_skin_' + activeShipKey, skinId);
+
+          const chosenSkin = skins.find(s => s.id === skinId) || skins[0];
+          const nameEl = document.getElementById('showcaseActiveSkinName');
+          if (nameEl) nameEl.textContent = chosenSkin.name;
+
+          if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === activeShipKey) {
+            window.gameInstance.player.customSkin = chosenSkin;
+          }
+
+          showcase.querySelectorAll('.skin-swatch-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          if (window.gameInstance && window.gameInstance.selectedShipId === activeShipKey) {
+            updateBridgeShipShowcase(activeShipKey);
+          }
+        });
+      });
+
+      // Individual Ship Progression Tuning Upgrade listener
+      showcase.querySelectorAll('.ship-upg-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sKey = btn.dataset.ship;
+          const statKey = btn.dataset.stat;
+          if (window.shipProgressionManager && window.shipProgressionManager.upgrade(sKey, statKey)) {
+            if (window.gameInstance && window.gameInstance.player && window.gameInstance.selectedShipId === sKey) {
+              window.shipProgressionManager.applyToPlayer(window.gameInstance.player, sKey);
+            }
+            renderHangarCards();
+            updateBridgeShipShowcase(sKey);
+          }
+        });
+      });
+
+      // Deploy or Unlock Button listener
+      const deployBtn = document.getElementById('btnDeployShip');
+      if (deployBtn) {
+        deployBtn.addEventListener('click', () => {
+          if (!isUnlocked) {
+            if (window.equipmentManager && window.equipmentManager.unlockShipWithDiamonds(activeShipKey)) {
+              renderHangarCards();
+              updateBridgeShipShowcase(activeShipKey);
+            }
+            return;
+          }
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+          if (window.gameInstance) {
+            window.gameInstance.selectedShipId = activeShipKey;
+            try { localStorage.setItem('neon_selected_ship', activeShipKey); } catch(e) {}
+            if (window.gameInstance.createPlayer) {
+              window.gameInstance.player = window.gameInstance.createPlayer();
+            }
+          }
+          updateBridgeShipShowcase(activeShipKey);
+          closeHangar();
+          document.getElementById('startMenu').classList.add('hidden');
+          if (window.botAssistant) window.botAssistant.stopTour();
+          const secSel = document.getElementById('sectorSelector');
+          window.gameInstance.startNewGame(secSel ? secSel.value : null);
+        });
+      }
+
+      // Close button listener
+      const closeBtn = document.getElementById('btnCloseHangar');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeHangar);
+      }
+
+      // Initial render & launch preview animation loop
+      renderAllHangarPreviews();
+      startHangarPreviewLoop();
+    }
+
+    // Keyboard and Wheel Carousel Navigation
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('hangarModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      const bay = document.getElementById('hangarShipBayContainer');
+      if (!bay || bay.classList.contains('hidden')) return;
+
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      if (shipKeys.length === 0) return;
+
+      if (e.key === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        currentHangarShipIndex = (currentHangarShipIndex - 1 + shipKeys.length) % shipKeys.length;
+        renderHangarCards();
+      } else if (e.key === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        currentHangarShipIndex = (currentHangarShipIndex + 1) % shipKeys.length;
+        renderHangarCards();
+      }
+    });
+
+    // Robust Leaderboard Table Population
+    function renderLeaderboard(filter = 'all') {
+      const tbody = document.getElementById('leaderboardRows');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      const lm = window.leaderboardManager;
+      const scores = (lm && typeof lm.getScores === 'function') ? lm.getScores(filter) : [];
+
+      if (!scores || scores.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 22px; color: rgba(255,255,255,0.5);">NO RECORDS REGISTERED YET</td></tr>`;
+      } else {
+        scores.forEach((entry, idx) => {
+          const tr = document.createElement('tr');
+          const rankClass = idx === 0 ? 'rank-gold' : (idx === 1 ? 'rank-silver' : (idx === 2 ? 'rank-bronze' : ''));
+          tr.innerHTML = `
+            <td class="${rankClass}">#${idx + 1}</td>
+            <td style="font-weight:700;">${entry.name || 'PILOT'}</td>
+            <td>${entry.ship || 'Vortex Apex'}</td>
+            <td style="color:var(--neon-gold); font-weight:900;">${(entry.score || 0).toLocaleString()}</td>
+            <td>${entry.kills || 0}</td>
+            <td>${entry.time || '00:00'}</td>
+            <td>${entry.wave || 1}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Render Achievements Safely
+      const achGrid = document.getElementById('achievementsGrid');
+      if (achGrid) {
+        achGrid.innerHTML = '';
+        const unlocked = (lm && Array.isArray(lm.unlockedAchievements)) ? lm.unlockedAchievements : [];
+        const achList = (typeof ACHIEVEMENTS_CONFIG !== 'undefined' ? ACHIEVEMENTS_CONFIG : (window.ACHIEVEMENTS_CONFIG || []));
+
+        achList.forEach((ach) => {
+          const isUnlocked = unlocked.includes(ach.id);
+          const card = document.createElement('div');
+          card.className = `achievement-card ${isUnlocked ? 'unlocked' : ''}`;
+          card.innerHTML = `
+            <div class="achievement-icon">${ach.icon || '🏆'}</div>
+            <div>
+              <div class="achievement-title">${ach.name || 'Badge'} ${isUnlocked ? '✓' : '🔒'}</div>
+              <div class="achievement-desc">${ach.desc || ''}</div>
+            </div>
+          `;
+          achGrid.appendChild(card);
+        });
+      }
+    }
+
+    // Settings Modal Population
+    function populateSettingsUI() {
+      const s = window.settingsManager;
+      document.getElementById('optQuality').value = s.get('quality');
+      document.getElementById('optBloom').checked = s.get('bloom');
+      document.getElementById('optScanlines').checked = s.get('scanlines');
+      document.getElementById('optDynamicLights').checked = s.get('dynamicLighting');
+      document.getElementById('optScreenShake').value = s.get('screenShake');
+      document.getElementById('optDamageNumbers').checked = s.get('damageNumbers');
+      if (document.getElementById('optFpsLimit')) {
+        document.getElementById('optFpsLimit').value = s.get('fpsLimit') || 'auto';
+      }
+      document.getElementById('optFps').checked = s.get('fpsCounter');
+      document.getElementById('optMasterVol').value = s.get('masterVolume');
+      document.getElementById('optMusicVol').value = s.get('musicVolume');
+      document.getElementById('optSfxVol').value = s.get('sfxVolume');
+      if (document.getElementById('optMusicTrack')) {
+        document.getElementById('optMusicTrack').value = s.get('musicTrack') || 'ambient_playlist';
+      }
+      if (window.soundEngine && window.soundEngine.getCurrentTrack) {
+        const tr = window.soundEngine.getCurrentTrack();
+        if (tr) {
+          const el = document.getElementById('currentTrackDisplay');
+          if (el) el.textContent = `${tr.title} - ${tr.artist}`;
+        }
+      }
+      document.getElementById('optAutoAim').checked = s.get('autoAim');
+      document.getElementById('optCrosshair').value = s.get('crosshair');
+      if (document.getElementById('optMobileScale')) {
+        document.getElementById('optMobileScale').value = s.get('mobileScale') || 'auto';
+      }
+    }
+
+    function saveSettingsFromUI() {
+      const s = window.settingsManager;
+      s.set('quality', document.getElementById('optQuality').value);
+      s.set('bloom', document.getElementById('optBloom').checked);
+      s.set('scanlines', document.getElementById('optScanlines').checked);
+      s.set('dynamicLighting', document.getElementById('optDynamicLights').checked);
+      s.set('screenShake', parseFloat(document.getElementById('optScreenShake').value));
+      s.set('damageNumbers', document.getElementById('optDamageNumbers').checked);
+      if (document.getElementById('optFpsLimit')) {
+        s.set('fpsLimit', document.getElementById('optFpsLimit').value);
+      }
+      s.set('fpsCounter', document.getElementById('optFps').checked);
+      s.set('masterVolume', parseFloat(document.getElementById('optMasterVol').value));
+      s.set('musicVolume', parseFloat(document.getElementById('optMusicVol').value));
+      s.set('sfxVolume', parseFloat(document.getElementById('optSfxVol').value));
+      if (document.getElementById('optMusicTrack')) {
+        const oldTrack = s.get('musicTrack');
+        const newTrack = document.getElementById('optMusicTrack').value;
+        s.set('musicTrack', newTrack);
+        if (oldTrack !== newTrack && window.soundEngine && window.soundEngine.isPlayingMusic) {
+          window.soundEngine.stopMusic();
+          window.soundEngine.startMusic();
+        }
+      }
+      s.set('autoAim', document.getElementById('optAutoAim').checked);
+      s.set('crosshair', document.getElementById('optCrosshair').value);
+      if (document.getElementById('optMobileScale')) {
+        s.set('mobileScale', document.getElementById('optMobileScale').value);
+      }
+
+      if (window.gameInstance) {
+        window.gameInstance.autoAim = s.get('autoAim');
+        if (typeof window.gameInstance.getEffectiveZoom === 'function' && window.gameInstance.renderer) {
+          window.gameInstance.renderer.camera.targetZoom = window.gameInstance.getEffectiveZoom();
+        }
+      }
+    }
+
+    // Modal navigation listeners
+    // Update Starfighter Showcase in Main Menu Command Center
+    function updateBridgeShipShowcase(shipId) {
+      const ship = SHIPS_CONFIG[shipId] || SHIPS_CONFIG.vortex_apex;
+      const imgEl = document.getElementById('menuShipRenderImg');
+      if (imgEl && ship.image) imgEl.src = ship.image;
+
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+      const nameEl = document.getElementById('menuActiveShipName');
+      if (nameEl) nameEl.textContent = ((isRu && ship.nameRu) ? ship.nameRu : ship.name).toUpperCase();
+
+      const classEl = document.getElementById('menuActiveShipClass');
+      const activeSkin = window.getEquippedShipSkin ? window.getEquippedShipSkin(shipId) : null;
+      const skinName = activeSkin ? ((isRu && activeSkin.nameRu) ? activeSkin.nameRu : activeSkin.name) : '';
+      const skinBadge = activeSkin ? ` • [${skinName}]` : '';
+      const mastery = window.shipProgressionManager ? window.shipProgressionManager.getShipMastery(shipId) : null;
+      const masteryBadge = mastery ? ` • ${mastery.badge} ${isRu ? mastery.titleRu : mastery.title}` : '';
+      if (classEl) classEl.textContent = `${ship.class} • ${ship.padId}${skinBadge}${masteryBadge}`;
+
+      const shipBonuses = window.shipProgressionManager ? window.shipProgressionManager.getShipBonuses(shipId) : { hpBonus: 0, speedBonus: 0, critChanceBonus: 0, critMultBonus: 0 };
+
+      const spdEl = document.getElementById('menuSpecSpeed');
+      if (spdEl) spdEl.textContent = `${ship.stats.speed + (shipBonuses.speedBonus || 0)}${shipBonuses.speedBonus > 0 ? ` (+${shipBonuses.speedBonus})` : ''}`;
+
+      const hpEl = document.getElementById('menuSpecHp');
+      if (hpEl) hpEl.textContent = `${ship.stats.maxHp + (shipBonuses.hpBonus || 0)} HP${shipBonuses.hpBonus > 0 ? ` (+${shipBonuses.hpBonus})` : ''}`;
+
+      const critEl = document.getElementById('menuSpecCrit');
+      const effCrit = Math.min(1.0, ship.stats.critChance + (shipBonuses.critChanceBonus || 0));
+      const effMult = (ship.stats.critMult + (shipBonuses.critMultBonus || 0)).toFixed(1);
+      if (critEl) critEl.textContent = `${Math.round(effCrit * 100)}% (${effMult}x)`;
+
+      const wpnEl = document.getElementById('menuSpecWeapon');
+      if (wpnEl && WEAPONS_CONFIG[ship.startingWeapon]) {
+        const wpnCfg = WEAPONS_CONFIG[ship.startingWeapon];
+        const wName = (isRu && wpnCfg.nameRu) ? wpnCfg.nameRu : wpnCfg.name;
+        wpnEl.textContent = `${wpnCfg.icon} ${wName}`;
+      }
+
+      // Update active button state
+      document.querySelectorAll('#menuQuickChassisTabs .quick-chassis-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ship === shipId);
+      });
+
+      if (window.gameInstance) {
+        window.gameInstance.selectedShipId = shipId;
+        try { localStorage.setItem('neon_selected_ship', shipId); } catch(e) {}
+        if (window.gameInstance.createPlayer) {
+          window.gameInstance.player = window.gameInstance.createPlayer();
+        }
+      }
+    }
+
+    window.updateBridgeActiveShipDisplay = function() {
+      const sId = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+      updateBridgeShipShowcase(sId);
+    };
+
+    // Quick Chassis switcher clicks on main bridge
+    document.querySelectorAll('#menuQuickChassisTabs .quick-chassis-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        updateBridgeShipShowcase(btn.dataset.ship);
+      });
+    });
+
+    // Initialize with saved ship selection
+    const savedShip = localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+    updateBridgeShipShowcase(savedShip);
+
+    // Tech Lab / Hangar / Equipment Tab Switching
+    const tabHangarShips = document.getElementById('tabHangarShips');
+    const tabHangarTechLab = document.getElementById('tabHangarTechLab');
+    const tabHangarEquipment = document.getElementById('tabHangarEquipment');
+    const bayContainer = document.getElementById('hangarShipBayContainer');
+    const labContainer = document.getElementById('hangarTechLabContainer');
+    const eqContainer = document.getElementById('hangarEquipmentContainer');
+
+    function openTechLabView() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      if (tabHangarShips) tabHangarShips.classList.remove('active-tab');
+      if (tabHangarEquipment) tabHangarEquipment.classList.remove('active-tab');
+      if (tabHangarTechLab) tabHangarTechLab.classList.add('active-tab');
+
+      if (bayContainer) bayContainer.classList.add('hidden');
+      if (eqContainer) eqContainer.classList.add('hidden');
+      if (labContainer) labContainer.classList.remove('hidden');
+
+      if (window.techTreeManager) {
+        window.techTreeManager.renderLab('techLabGrid');
+        const cEl = document.getElementById('labCreditsDisplay');
+        if (cEl) cEl.textContent = `💎 ${window.techTreeManager.getCredits().toLocaleString()} CREDITS`;
+        const wEl = document.getElementById('labWarpDisplay');
+        if (wEl) wEl.textContent = `🔮 ${window.techTreeManager.getWarpCores().toLocaleString()} WARP CORES`;
+      }
+    }
+
+    function openHangarShipView() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      if (tabHangarTechLab) tabHangarTechLab.classList.remove('active-tab');
+      if (tabHangarEquipment) tabHangarEquipment.classList.remove('active-tab');
+      if (tabHangarShips) tabHangarShips.classList.add('active-tab');
+
+      if (labContainer) labContainer.classList.add('hidden');
+      if (eqContainer) eqContainer.classList.add('hidden');
+      if (bayContainer) bayContainer.classList.remove('hidden');
+
+      const shipKeys = Object.keys(window.SHIPS_CONFIG || {});
+      const curShip = (window.gameInstance && window.gameInstance.selectedShipId) || localStorage.getItem('neon_selected_ship') || 'vortex_apex';
+      const sIdx = shipKeys.indexOf(curShip);
+      if (sIdx >= 0) currentHangarShipIndex = sIdx;
+
+      renderHangarCards();
+    }
+
+    function openEquipmentView() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      if (tabHangarShips) tabHangarShips.classList.remove('active-tab');
+      if (tabHangarTechLab) tabHangarTechLab.classList.remove('active-tab');
+      if (tabHangarEquipment) tabHangarEquipment.classList.add('active-tab');
+
+      if (bayContainer) bayContainer.classList.add('hidden');
+      if (labContainer) labContainer.classList.add('hidden');
+      if (eqContainer) eqContainer.classList.remove('hidden');
+
+      if (window.equipmentManager) {
+        window.equipmentManager.renderEquipmentUI();
+      }
+    }
+
+    if (tabHangarShips) tabHangarShips.addEventListener('click', openHangarShipView);
+    if (tabHangarTechLab) tabHangarTechLab.addEventListener('click', openTechLabView);
+    if (tabHangarEquipment) tabHangarEquipment.addEventListener('click', openEquipmentView);
+
+    // Equipment inventory filter tabs
+    const eqFilterTabs = document.getElementById('eqFilterTabs');
+    if (eqFilterTabs) {
+      eqFilterTabs.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          eqFilterTabs.querySelectorAll('button').forEach(b => b.classList.remove('active-tab'));
+          btn.classList.add('active-tab');
+          if (window.equipmentManager) {
+            window.equipmentManager.activeFilter = btn.dataset.filter || 'all';
+            window.equipmentManager.renderEquipmentUI();
+          }
+        });
+      });
+    }
+
+    // Modal navigation listeners
+    document.getElementById('btnOpenHangar').addEventListener('click', () => {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      openHangarShipView();
+      document.getElementById('startMenu').classList.add('hidden');
+      document.getElementById('hangarModal').classList.remove('hidden');
+    });
+
+    const btnOpenEquipmentDock = document.getElementById('btnOpenEquipmentDock');
+    if (btnOpenEquipmentDock) {
+      btnOpenEquipmentDock.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        openEquipmentView();
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('hangarModal').classList.remove('hidden');
+      });
+    }
+
+    let hangarOpenedFromPause = false;
+
+    const closeHangar = () => {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      stopHangarPreviewLoop();
+      document.getElementById('hangarModal').classList.add('hidden');
+      if (hangarOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+        hangarOpenedFromPause = false;
+        const pm = document.getElementById('pauseMenu');
+        if (pm) pm.classList.remove('hidden');
+      } else {
+        document.getElementById('startMenu').classList.remove('hidden');
+        if (typeof updateBridgeResumeButton === 'function') updateBridgeResumeButton();
+      }
+      if (window.techTreeManager) window.techTreeManager.updateHUDDisplay();
+    };
+
+    const btnCloseHangar = document.getElementById('btnCloseHangar');
+    if (btnCloseHangar) btnCloseHangar.addEventListener('click', closeHangar);
+    const btnCloseHangarTop = document.getElementById('btnCloseHangarTop');
+    if (btnCloseHangarTop) btnCloseHangarTop.addEventListener('click', closeHangar);
+    const btnCloseTechLab = document.getElementById('btnCloseTechLab');
+    if (btnCloseTechLab) btnCloseTechLab.addEventListener('click', closeHangar);
+    const btnCloseEquipment = document.getElementById('btnCloseEquipment');
+    if (btnCloseEquipment) btnCloseEquipment.addEventListener('click', closeHangar);
+
+    const btnDeployShip = document.getElementById('btnDeployShip');
+    if (btnDeployShip) {
+      btnDeployShip.addEventListener('click', () => {
+        if (window.soundEngine && typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else if (window.soundEngine) window.soundEngine.playLevelUp();
+        stopHangarPreviewLoop();
+        document.getElementById('hangarModal').classList.add('hidden');
+        document.getElementById('startMenu').classList.add('hidden');
+        if (window.botAssistant) window.botAssistant.stopTour();
+        const secSel = document.getElementById('sectorSelector');
+        window.gameInstance.startNewGame(secSel ? secSel.value : null);
+      });
+    }
+
+    const btnResumeActiveSortie = document.getElementById('btnResumeActiveSortie');
+    if (btnResumeActiveSortie) {
+      btnResumeActiveSortie.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          window.soundEngine.playUIClick();
+        }
+        if (window.gameInstance) {
+          const gi = window.gameInstance;
+          if (!gi.hasActiveRun || !gi.player || gi.player.isDead || gi.state === 'dying' || gi.state === 'gameover' || gi.state === 'victory') {
+            if (typeof updateBridgeResumeButton === 'function') updateBridgeResumeButton();
+            return;
+          }
+          document.getElementById('startMenu').classList.add('hidden');
+          const pm = document.getElementById('pauseMenu');
+          if (pm) pm.classList.add('hidden');
+          if (gi.state === 'paused') {
+            gi.togglePause();
+          } else {
+            gi.state = 'playing';
+            gi.showTouchControls();
+            gi.lastTime = performance.now();
+            if (window.soundEngine && !window.soundEngine.isPlayingMusic) {
+              window.soundEngine.startMusic();
+            }
+          }
+        }
+      });
+    }
+
+    function updateBridgeResumeButton() {
+      const btn = document.getElementById('btnResumeActiveSortie');
+      if (!btn) return;
+      const gi = window.gameInstance;
+      if (gi && gi.hasActiveRun && gi.player && !gi.player.isDead && (gi.state === 'paused' || gi.state === 'playing')) {
+        btn.classList.remove('hidden');
+        const sub = document.getElementById('resumeSortieSubText');
+        if (sub && gi.player) {
+          const secName = gi.missionManager && gi.missionManager.activeSector ? gi.missionManager.activeSector.name : 'SECTOR';
+          sub.textContent = `${secName} • LVL ${gi.player.level} • KILLS ${gi.kills}`;
+        }
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+    window.updateBridgeResumeButton = updateBridgeResumeButton;
+
+    document.getElementById('btnQuickLaunch').addEventListener('click', () => {
+      if (window.soundEngine && typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else if (window.soundEngine) window.soundEngine.playLevelUp();
+      document.getElementById('startMenu').classList.add('hidden');
+      if (window.botAssistant) window.botAssistant.stopTour();
+      const secSel = document.getElementById('sectorSelector');
+      window.gameInstance.startNewGame(secSel ? secSel.value : null);
+    });
+
+    const btnOpenAcademy = document.getElementById('btnOpenAcademy');
+    if (btnOpenAcademy) {
+      btnOpenAcademy.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        document.getElementById('startMenu').classList.add('hidden');
+        if (window.gameInstance && window.gameInstance.academy) {
+          window.gameInstance.academy.startAcademy();
+        }
+      });
+    }
+
+    function updateMenuDirectivesPreview(sectorId) {
+      const container = document.getElementById('menuSectorObjectives');
+      if (!container || typeof GALAXY_SECTORS === 'undefined') return;
+      const sector = GALAXY_SECTORS.find(s => s.id === sectorId) || GALAXY_SECTORS[0];
+      if (!sector) return;
+
+      let html = `<div class="preview-title">${sector.name.toUpperCase()} • DIRECTIVES</div>`;
+      if (Array.isArray(sector.objectives)) {
+        sector.objectives.forEach(obj => {
+          const isBoss = obj.metric.startsWith('boss');
+          html += `<div class="directive-item ${isBoss ? 'boss-target' : ''}"><span class="obj-bullet">${isBoss ? '⚠️' : '🎯'}</span> ${obj.desc}</div>`;
+        });
+      }
+      html += `<div class="directive-item" style="color: #00ffaa; font-weight: 700;"><span class="obj-bullet">💎</span> Clearance: +${sector.creditBonus} Credits • +1 Warp Core</div>`;
+      container.innerHTML = html;
+    }
+
+    const sectorSelector = document.getElementById('sectorSelector');
+    if (sectorSelector) {
+      updateMenuDirectivesPreview(sectorSelector.value);
+      sectorSelector.addEventListener('change', (e) => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        updateMenuDirectivesPreview(e.target.value);
+        if (window.gameInstance) {
+          window.gameInstance.activeSector = e.target.value;
+          window.gameInstance.hasActiveRun = false;
+          if (typeof updateBridgeResumeButton === 'function') {
+            updateBridgeResumeButton();
+          }
+          if (window.gameInstance.renderer) {
+            window.gameInstance.renderer.activeSectorId = e.target.value;
+          }
+          if (window.gameInstance.waveManager) {
+            window.gameInstance.waveManager.activeSector = e.target.value;
+          }
+          if (window.gameInstance.missionManager && typeof GALAXY_SECTORS !== 'undefined') {
+            const idx = GALAXY_SECTORS.findIndex(s => s.id === e.target.value);
+            if (idx !== -1) window.gameInstance.missionManager.initSector(idx);
+          }
+          const badge = document.getElementById('activeSectorBadge');
+          if (badge && typeof SECTORS_CONFIG !== 'undefined') {
+            const sec = SECTORS_CONFIG[e.target.value];
+            badge.textContent = sec ? (sec.name ? sec.name.split(':')[0] : 'SECTOR') : 'SECTOR';
+            badge.style.color = sec ? sec.color : 'var(--neon-gold)';
+          }
+        }
+      });
+    }
+
+    let leaderboardOpenedFrom = 'menu'; // 'menu', 'gameover'
+
+    function openLeaderboardModal(filter = 'all', openedFrom = 'menu') {
+      leaderboardOpenedFrom = openedFrom;
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      const lbModal = document.getElementById('leaderboardModal');
+      if (lbModal) {
+        lbModal.classList.remove('hidden');
+        lbModal.style.zIndex = '150';
+      }
+      try {
+        renderLeaderboard(filter);
+      } catch (err) {
+        console.error('Error rendering leaderboard:', err);
+      }
+    }
+
+    function closeLeaderboardModal() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      const lbModal = document.getElementById('leaderboardModal');
+      if (lbModal) lbModal.classList.add('hidden');
+
+      const gi = window.gameInstance;
+      const isDeadOrEnded = gi && (gi.state === 'gameover' || gi.state === 'victory' || (gi.player && gi.player.isDead));
+      if (leaderboardOpenedFrom === 'gameover' || isDeadOrEnded) {
+        const goModal = document.getElementById('gameOverModal');
+        if (goModal) goModal.classList.remove('hidden');
+      } else {
+        const sm = document.getElementById('startMenu');
+        if (sm) sm.classList.remove('hidden');
+      }
+    }
+
+    const btnOpenLeaderboard = document.getElementById('btnOpenLeaderboard');
+    if (btnOpenLeaderboard) {
+      btnOpenLeaderboard.addEventListener('click', () => {
+        openLeaderboardModal('all', 'menu');
+      });
+    }
+
+    const btnCloseLeaderboard = document.getElementById('btnCloseLeaderboard');
+    if (btnCloseLeaderboard) {
+      btnCloseLeaderboard.addEventListener('click', closeLeaderboardModal);
+    }
+
+    document.querySelectorAll('#leaderboardModal .secondary-btn[data-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#leaderboardModal .secondary-btn[data-filter]').forEach((b) => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+        renderLeaderboard(btn.dataset.filter);
+      });
+    });
+
+    let settingsOpenedFromPause = false;
+
+    function openSettings(fromPause = false) {
+      settingsOpenedFromPause = fromPause;
+      populateSettingsUI();
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      const sm = document.getElementById('settingsModal');
+      if (sm) sm.classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      const sm = document.getElementById('settingsModal');
+      if (sm) sm.classList.add('hidden');
+      if (settingsOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+        const pm = document.getElementById('pauseMenu');
+        if (pm) pm.classList.remove('hidden');
+      }
+    }
+
+    const btnOpenSettings = document.getElementById('btnOpenSettings');
+    if (btnOpenSettings) btnOpenSettings.addEventListener('click', () => openSettings(false));
+
+    const btnPauseSettings = document.getElementById('btnPauseSettings');
+    if (btnPauseSettings) btnPauseSettings.addEventListener('click', () => openSettings(true));
+
+    const btnPauseEquipment = document.getElementById('btnPauseEquipment');
+    if (btnPauseEquipment) {
+      btnPauseEquipment.addEventListener('click', () => {
+        hangarOpenedFromPause = true;
+        const pm = document.getElementById('pauseMenu');
+        if (pm) pm.classList.add('hidden');
+        openEquipmentView();
+        const hm = document.getElementById('hangarModal');
+        if (hm) hm.classList.remove('hidden');
+      });
+    }
+
+    const btnSaveSettings = document.getElementById('btnSaveSettings');
+    if (btnSaveSettings) {
+      btnSaveSettings.addEventListener('click', () => {
+        saveSettingsFromUI();
+        closeSettingsModal();
+      });
+    }
+
+    const btnCloseSettings = document.getElementById('btnCloseSettings');
+    if (btnCloseSettings) btnCloseSettings.addEventListener('click', () => closeSettingsModal());
+
+    const btnOpenControlsFromSettings = document.getElementById('btnOpenControlsFromSettings');
+    if (btnOpenControlsFromSettings) {
+      btnOpenControlsFromSettings.addEventListener('click', () => {
+        closeSettingsModal();
+        if (window.controlsManager) {
+          window.controlsManager.openModal(settingsOpenedFromPause);
+        }
+      });
+    }
+
+    const btnPauseControls = document.getElementById('btnPauseControls');
+    if (btnPauseControls) {
+      btnPauseControls.addEventListener('click', () => {
+        const pm = document.getElementById('pauseMenu');
+        if (pm) pm.classList.add('hidden');
+        if (window.controlsManager) {
+          window.controlsManager.openModal(true);
+        }
+      });
+    }
+
+    const btnPrevTrack = document.getElementById('btnPrevTrack');
+    if (btnPrevTrack) {
+      btnPrevTrack.addEventListener('click', () => {
+        if (window.soundEngine && window.soundEngine.playPrevAmbientTrack) {
+          window.soundEngine.playPrevAmbientTrack();
+          const tr = window.soundEngine.getCurrentTrack();
+          if (tr) {
+            const el = document.getElementById('currentTrackDisplay');
+            if (el) el.textContent = `${tr.title} - ${tr.artist}`;
+          }
+        }
+      });
+    }
+
+    const btnNextTrack = document.getElementById('btnNextTrack');
+    if (btnNextTrack) {
+      btnNextTrack.addEventListener('click', () => {
+        if (window.soundEngine && window.soundEngine.playNextAmbientTrack) {
+          window.soundEngine.playNextAmbientTrack();
+          const tr = window.soundEngine.getCurrentTrack();
+          if (tr) {
+            const el = document.getElementById('currentTrackDisplay');
+            if (el) el.textContent = `${tr.title} - ${tr.artist}`;
+          }
+        }
+      });
+    }
+
+    const btnResetSettings = document.getElementById('btnResetSettings');
+    if (btnResetSettings) {
+      btnResetSettings.addEventListener('click', () => {
+        window.settingsManager.resetToDefaults();
+        populateSettingsUI();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      });
+    }
+
+    const btnHowToPlay = document.getElementById('btnHowToPlay');
+    if (btnHowToPlay) {
+      btnHowToPlay.addEventListener('click', () => {
+        const gm = document.getElementById('guideModal');
+        if (gm) gm.classList.remove('hidden');
+      });
+    }
+
+    const btnCloseGuide = document.getElementById('btnCloseGuide');
+    if (btnCloseGuide) {
+      btnCloseGuide.addEventListener('click', () => {
+        const gm = document.getElementById('guideModal');
+        if (gm) gm.classList.add('hidden');
+      });
+    }
+
+    const btnPlayAgain = document.getElementById('btnPlayAgain');
+    if (btnPlayAgain) {
+      btnPlayAgain.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          if (typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else window.soundEngine.playLevelUp();
+        }
+        window.gameInstance.startNewGame();
+      });
+    }
+
+    const btnResume = document.getElementById('btnResume');
+    if (btnResume) {
+      btnResume.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          window.soundEngine.playUIClick();
+        }
+        window.gameInstance.togglePause();
+      });
+    }
+
+    const btnRestart = document.getElementById('btnRestart');
+    if (btnRestart) {
+      btnRestart.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          window.soundEngine.playUIClick();
+        }
+        window.gameInstance.startNewGame();
+      });
+    }
+
+    const btnPauseMainMenu = document.getElementById('btnPauseMainMenu');
+    if (btnPauseMainMenu) {
+      btnPauseMainMenu.addEventListener('click', () => {
+        if (window.soundEngine) {
+          window.soundEngine.ensureContext();
+          window.soundEngine.playUIClick();
+        }
+        if (window.gameInstance && typeof window.gameInstance.returnToMainMenu === 'function') {
+          window.gameInstance.returnToMainMenu();
+        }
+      });
+    }
+
+    const btnGameOverLeaderboard = document.getElementById('btnGameOverLeaderboard');
+    if (btnGameOverLeaderboard) {
+      btnGameOverLeaderboard.addEventListener('click', () => {
+        const goModal = document.getElementById('gameOverModal');
+        if (goModal) goModal.classList.add('hidden');
+        openLeaderboardModal('all', 'gameover');
+      });
+    }
+
+    const btnGameOverBridge = document.getElementById('btnGameOverBridge');
+    if (btnGameOverBridge) {
+      btnGameOverBridge.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        const goModal = document.getElementById('gameOverModal');
+        if (goModal) goModal.classList.add('hidden');
+        if (window.gameInstance && typeof window.gameInstance.returnToMainMenu === 'function') {
+          window.gameInstance.returnToMainMenu(false);
+        } else {
+          const sm = document.getElementById('startMenu');
+          if (sm) sm.classList.remove('hidden');
+        }
+      });
+    }
+
+    // High Score Submission with Enter key and guaranteed persistence
+    const submitHighScoreAction = (showLeaderboardDirectly = false) => {
+      const input = document.getElementById('inputPilotCodename');
+      const codename = (input && input.value ? input.value : 'CYBER_PILOT').trim().toUpperCase() || 'CYBER_PILOT';
+      const gi = window.gameInstance;
+
+      try {
+        localStorage.setItem('neon_pilot_codename', codename);
+      } catch (e) {}
+
+      if (window.leaderboardManager && gi) {
+        window.leaderboardManager.recordRun({
+          name: codename,
+          score: gi.score,
+          ship: (gi.player && gi.player.shipConfig && gi.player.shipConfig.name) ? gi.player.shipConfig.name : 'Vortex Apex',
+          kills: gi.kills,
+          time: gi.formatTime(gi.gameTime),
+          wave: (gi.waveManager && gi.waveManager.currentWave) ? gi.waveManager.currentWave : 1,
+          date: new Date().toISOString().split('T')[0]
+        });
+      }
+
+      const hsModal = document.getElementById('highScoreInputModal');
+      if (hsModal) hsModal.classList.add('hidden');
+
+      if (showLeaderboardDirectly) {
+        const goModal = document.getElementById('gameOverModal');
+        if (goModal) goModal.classList.add('hidden');
+        openLeaderboardModal('all', 'gameover');
+      } else if (gi) {
+        gi.showGameOverModal(gi.pendingResultStatus || (gi.state === 'victory' ? 'VICTORY' : 'DEFEAT'));
+      }
+    };
+
+    const btnSubmitCodename = document.getElementById('btnSubmitCodename');
+    if (btnSubmitCodename) {
+      btnSubmitCodename.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        submitHighScoreAction(false);
+      });
+    }
+
+    const btnSubmitAndLeaderboard = document.getElementById('btnSubmitAndLeaderboard');
+    if (btnSubmitAndLeaderboard) {
+      btnSubmitAndLeaderboard.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        submitHighScoreAction(true);
+      });
+    }
+
+    const inputPilotCodename = document.getElementById('inputPilotCodename');
+    if (inputPilotCodename) {
+      inputPilotCodename.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (window.soundEngine) window.soundEngine.playUIClick();
+          submitHighScoreAction();
+        }
+      });
+    }
+
+    // ========================================================================
+    // Pilot Account & Cloud Sync UI Handlers
+    // ========================================================================
+    let accountOpenedFromPause = false;
+
+    function openAccountModal(fromPause = false) {
+      accountOpenedFromPause = fromPause;
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      if (window.authManager) window.authManager.updateUI();
+
+      // Reset any error messages
+      document.getElementById('authLoginError').classList.add('hidden');
+      document.getElementById('authRegisterError').classList.add('hidden');
+
+      document.getElementById('accountModal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      if (window.soundEngine) window.soundEngine.playUIClick();
+      document.getElementById('accountModal').classList.add('hidden');
+      if (accountOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+        document.getElementById('pauseMenu').classList.remove('hidden');
+      }
+    }
+
+    const btnOpenAccount = document.getElementById('btnOpenAccount');
+    if (btnOpenAccount) btnOpenAccount.addEventListener('click', () => openAccountModal(false));
+
+    const btnPauseAccount = document.getElementById('btnPauseAccount');
+    if (btnPauseAccount) btnPauseAccount.addEventListener('click', () => openAccountModal(true));
+
+    const btnCloseAccount = document.getElementById('btnCloseAccount');
+    if (btnCloseAccount) btnCloseAccount.addEventListener('click', closeAccountModal);
+
+    // Auth Tabs
+    const tabLogin = document.getElementById('tabAuthLogin');
+    const tabRegister = document.getElementById('tabAuthRegister');
+    const formLogin = document.getElementById('formLogin');
+    const formRegister = document.getElementById('formRegister');
+
+    if (tabLogin && tabRegister) {
+      tabLogin.addEventListener('click', () => {
+        tabLogin.classList.add('active-tab');
+        tabRegister.classList.remove('active-tab');
+        formLogin.classList.remove('hidden');
+        formRegister.classList.add('hidden');
+      });
+
+      tabRegister.addEventListener('click', () => {
+        tabRegister.classList.add('active-tab');
+        tabLogin.classList.remove('active-tab');
+        formRegister.classList.remove('hidden');
+        formLogin.classList.add('hidden');
+      });
+    }
+
+    // Login Submission
+    const btnSubmitLogin = document.getElementById('btnSubmitLogin');
+    if (btnSubmitLogin) {
+      btnSubmitLogin.addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPassword').value;
+        const errEl = document.getElementById('authLoginError');
+        errEl.classList.add('hidden');
+
+        if (!email || !pass) {
+          errEl.textContent = 'Please enter both email and passcode.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        btnSubmitLogin.textContent = 'CONNECTING TO NEXUS...';
+        btnSubmitLogin.disabled = true;
+
+        const res = await window.authManager.login(email, pass);
+        btnSubmitLogin.textContent = 'RESTORE CLOUD PROFILE';
+        btnSubmitLogin.disabled = false;
+
+        if (res.success) {
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+          window.authManager.updateUI();
+        } else {
+          errEl.textContent = `❌ ${res.error || 'Authentication failed'}`;
+          errEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    // Register Submission
+    const btnSubmitRegister = document.getElementById('btnSubmitRegister');
+    if (btnSubmitRegister) {
+      btnSubmitRegister.addEventListener('click', async () => {
+        const codename = document.getElementById('regCodename').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const pass = document.getElementById('regPassword').value;
+        const errEl = document.getElementById('authRegisterError');
+        errEl.classList.add('hidden');
+
+        if (!codename || !email || !pass) {
+          errEl.textContent = 'Please fill out all pilot registration fields.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        btnSubmitRegister.textContent = 'REGISTERING IN DATABASE...';
+        btnSubmitRegister.disabled = true;
+
+        const res = await window.authManager.register(email, pass, codename);
+        btnSubmitRegister.textContent = 'INITIALIZE PILOT PROFILE';
+        btnSubmitRegister.disabled = false;
+
+        if (res.success) {
+          if (window.soundEngine) window.soundEngine.playLevelUp();
+          window.authManager.updateUI();
+        } else {
+          errEl.textContent = `❌ ${res.error || 'Registration failed'}`;
+          errEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    // Logout
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', () => {
+        window.authManager.logout();
+        if (window.soundEngine) window.soundEngine.playUIClick();
+      });
+    }
+
+    // Trigger initial UI update from cached token
+    if (window.authManager) {
+      window.authManager.updateUI();
+    }
+
+    // ========================================================================
+    // Cyber Shop & Multi-Currency Handlers
+    // ========================================================================
+    const btnOpenShop = document.getElementById('btnOpenShop');
+    const shopModal = document.getElementById('shopModal');
+    const btnCloseShop = document.getElementById('btnCloseShop');
+
+    if (btnOpenShop && shopModal) {
+      btnOpenShop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.shopManager) window.shopManager.renderShopUI();
+        shopModal.classList.remove('hidden');
+      });
+    }
+
+    if (btnCloseShop && shopModal) {
+      btnCloseShop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        shopModal.classList.add('hidden');
+      });
+    }
+
+    // Shop Category Tabs
+    document.querySelectorAll('#shopCategoryTabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#shopCategoryTabs button').forEach(b => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+        if (window.shopManager) {
+          window.shopManager.activeTab = btn.dataset.tab;
+          window.shopManager.renderShopUI();
+        }
+      });
+    });
+
+    // Currency Selector Tabs
+    document.querySelectorAll('#shopCurrencySelector button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (window.i18n) {
+          window.i18n.setCurrency(btn.dataset.currency);
+        }
+      });
+    });
+
+    // Language Selectors (Bridge Top Bar & Settings Modal)
+    const langSelector = document.getElementById('langSelector');
+    const optLanguage = document.getElementById('optLanguage');
+
+    const handleLangChange = (newLocale) => {
+      if (window.i18n) {
+        window.i18n.setLocale(newLocale);
+        if (langSelector) langSelector.value = newLocale;
+        if (optLanguage) optLanguage.value = newLocale;
+        if (typeof updateBridgeShipShowcase === 'function') {
+          const curShip = window.gameInstance ? window.gameInstance.selectedShipId : (localStorage.getItem('neon_selected_ship') || 'vortex_apex');
+          updateBridgeShipShowcase(curShip);
+        }
+        if (typeof renderHangarCards === 'function') renderHangarCards();
+        if (typeof updateSynergiesGuideText === 'function') updateSynergiesGuideText();
+      }
+    };
+
+    if (langSelector) {
+      langSelector.value = window.i18n ? window.i18n.currentLocale : 'ru';
+      langSelector.addEventListener('change', (e) => handleLangChange(e.target.value));
+    }
+    if (optLanguage) {
+      optLanguage.value = window.i18n ? window.i18n.currentLocale : 'ru';
+      optLanguage.addEventListener('change', (e) => handleLangChange(e.target.value));
+    }
+
+    // Synergies Guide Bilingual Content Updater
+    window.updateSynergiesGuideText = function() {
+      const guideBody = document.querySelector('#guideModal .guide-text');
+      if (!guideBody) return;
+      const isRu = (window.i18n && window.i18n.currentLocale === 'ru');
+      if (isRu) {
+        guideBody.innerHTML = `
+          <p>Для создания <strong>ЛЕГЕНДАРНОЙ ЭВОЛЮЦИИ</strong> прокачайте оружие до 5 уровня и возьмите соответствующий пассивный модуль хотя бы 1 уровня:</p>
+          
+          <div class="synergy-item">
+            <strong>⚡ Импульсный бластер + ⏱️ Модуль разгона = 🌟 Тахионный пулемет</strong>
+            <br>Превращает бластер в высокоскоростной лазерный пулемет с пробитием сквозь всю толпу.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🔮 Плазменные сферы + ⚛️ Квантовое ядро = 🌟 Вортекс Сингулярности</strong>
+            <br>Орбитальные сферы превращаются в черные дыры, притягивающие и расплющивающие врагов.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🚀 Ракеты Бездны + 🎯 Критическая матрица = 🌟 Кассетный Апокалипсис</strong>
+            <br>Ракеты при взрыве распадаются на 4 вторичные кассетные боеголовки с цепной реакцией.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🌩️ Дуга Теслы + 🧲 Магнетронный массив = 🌟 Повелитель Бури</strong>
+            <br>Создает постоянное грозовое поле, бьющее молниями по 24 целям одновременно.
+          </div>
+
+          <div class="synergy-item">
+            <strong>❄️ Крио-мины + 🛡️ Титановый корпус = 🌟 Абсолютный Ноль</strong>
+            <br>Экранные волны абсолютного нуля. Замороженные враги взрываются осколками при смерти.
+          </div>
+
+          <div class="synergy-item">
+            <strong>⚔️ Неоновый клинок + 💨 Гипердвигатели = 🌟 Хроно-Шторм</strong>
+            <br>Двойные вращающиеся световые лезвия, непрерывно отражающие все вражеские пули!
+          </div>
+
+          <h3>УПРАВЛЕНИЕ</h3>
+          <p><strong>Экранный джойстик</strong>: Движение корабля<br>
+          <strong>Автоприцел / Касание</strong>: Наведение (настраивается в Параметрах)<br>
+          <strong>Кнопка ⚡ DASH</strong>: Фазовый рывок (неуязвимость)<br>
+          <strong>Кнопка 🌀 SUPER</strong>: Суперспособность корабля<br>
+          <strong>Кнопка 🔥 OVER</strong>: Режим OVERDRIVE (ускорение, урон, замедление врагов)<br>
+          <strong>Геймпад</strong>: Поддержка Bluetooth-контроллеров Xbox / PlayStation</p>
+        `;
+      } else {
+        guideBody.innerHTML = `
+          <p>To forge a <strong>LEGENDARY EVOLUTION</strong>, upgrade a weapon to Level 5 and acquire the corresponding passive module at Level 1 minimum:</p>
+          
+          <div class="synergy-item">
+            <strong>⚡ Pulse Blaster + ⏱️ Overclock Module = 🌟 Tachyon Gatling</strong>
+            <br>Transforms blaster into a hyper-velocity laser minigun piercing through all swarms.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🔮 Plasma Orbs + ⚛️ Quantum Core = 🌟 Singularity Vortex</strong>
+            <br>Orbital spheres transform into black holes that pull in and crush enemies.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🚀 Void Missiles + 🎯 Critical Matrix = 🌟 Apocalypse Cluster</strong>
+            <br>Missiles detonate into 4 secondary cluster warheads with chain reaction.
+          </div>
+          
+          <div class="synergy-item">
+            <strong>🌩️ Tesla Arc + 🧲 Magnetron Array = 🌟 Storm God</strong>
+            <br>Emits continuous lightning storm striking up to 24 targets simultaneously.
+          </div>
+
+          <div class="synergy-item">
+            <strong>❄️ Cryo Mines + 🛡️ Titanium Hull = 🌟 Absolute Zero</strong>
+            <br>Full-screen absolute zero shockwaves. Frozen hostiles shatter into deadly ice shards upon destruction.
+          </div>
+
+          <div class="synergy-item">
+            <strong>⚔️ Neon Blade + 💨 Hyper Thrusters = 🌟 Chrono Storm</strong>
+            <br>Twin spinning light blades continuously deflecting incoming enemy projectiles!
+          </div>
+
+          <h3>CONTROLS</h3>
+          <p><strong>Virtual Joystick</strong>: Starfighter Movement<br>
+          <strong>Auto-Aim / Touch Drag</strong>: Targeting (toggle Auto-Aim in Settings)<br>
+          <strong>⚡ DASH Button</strong>: Phase Dash (invulnerability window)<br>
+          <strong>🌀 SUPER Button</strong>: Ship Ultimate Ability<br>
+          <strong>🔥 OVER Button</strong>: Activate OVERDRIVE protocol (speed, damage surge, slow-mo)<br>
+          <strong>Gamepad</strong>: Full support for Bluetooth Xbox / PlayStation controllers</p>
+        `;
+      }
+    };
+
+    // Edition Switcher Button (Commercial vs Creator Sandbox)
+    const btnSwitchEdition = document.getElementById('btnSwitchEdition');
+    if (btnSwitchEdition) {
+      btnSwitchEdition.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playLevelUp();
+        if (window.devSandbox) {
+          window.devSandbox.toggleMode();
+        }
+      });
+    }
+
+    // ========================================================================
+    // Events & Achievements Modal Event Handlers
+    // ========================================================================
+    const btnOpenAchievements = document.getElementById('btnOpenAchievements');
+    const achievementsModal = document.getElementById('achievementsModal');
+    const btnCloseAchievements = document.getElementById('btnCloseAchievements');
+    const btnCloseAchievementsTop = document.getElementById('btnCloseAchievementsTop');
+    const btnMarkAllSeen = document.getElementById('btnMarkAllSeen');
+
+    if (btnOpenAchievements && achievementsModal) {
+      btnOpenAchievements.addEventListener('click', () => {
+        if (window.soundEngine && typeof window.soundEngine.playUIClick === 'function') {
+          window.soundEngine.playUIClick();
+        }
+        if (window.achievementsManager) {
+          window.achievementsManager.markAllSeen();
+          window.achievementsManager.renderUI();
+        }
+        achievementsModal.classList.remove('hidden');
+      });
+    }
+
+    const closeAchModal = () => {
+      if (window.soundEngine && typeof window.soundEngine.playUIClick === 'function') {
+        window.soundEngine.playUIClick();
+      }
+      if (achievementsModal) achievementsModal.classList.add('hidden');
+    };
+
+    if (btnCloseAchievements) {
+      btnCloseAchievements.addEventListener('click', closeAchModal);
+    }
+    if (btnCloseAchievementsTop) {
+      btnCloseAchievementsTop.addEventListener('click', closeAchModal);
+    }
+
+    if (btnMarkAllSeen) {
+      btnMarkAllSeen.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.achievementsManager) {
+          window.achievementsManager.markAllSeen();
+        }
+      });
+    }
+
+    // Top-right close buttons for seamless one-click dismissal
+    const btnCloseLeaderboardTop = document.getElementById('btnCloseLeaderboardTop');
+    if (btnCloseLeaderboardTop) {
+      btnCloseLeaderboardTop.addEventListener('click', closeLeaderboardModal);
+    }
+
+    const btnCloseSettingsTop = document.getElementById('btnCloseSettingsTop');
+    if (btnCloseSettingsTop) {
+      btnCloseSettingsTop.addEventListener('click', closeSettingsModal);
+    }
+
+    const btnCloseGuideTop = document.getElementById('btnCloseGuideTop');
+    if (btnCloseGuideTop) {
+      btnCloseGuideTop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        const gm = document.getElementById('guideModal');
+        if (gm) gm.classList.add('hidden');
+      });
+    }
+
+    const btnCloseAccountTop = document.getElementById('btnCloseAccountTop');
+    if (btnCloseAccountTop) {
+      btnCloseAccountTop.addEventListener('click', closeAccountModal);
+    }
+
+    const btnCloseShopTop = document.getElementById('btnCloseShopTop');
+    if (btnCloseShopTop) {
+      btnCloseShopTop.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        const sm = document.getElementById('shopModal');
+        if (sm) sm.classList.add('hidden');
+      });
+    }
+
+    // ========================================================================
+    // Universal Modal Backdrop Click Handler (Zero Dead-Ends)
+    // Clicking outside modal content smoothly closes the active modal
+    // ========================================================================
+    document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          // Never dismiss startMenu, levelUpModal, gameOverModal, or highScoreInputModal via backdrop
+          const nonDismissable = ['startMenu', 'levelUpModal', 'gameOverModal', 'highScoreInputModal'];
+          if (nonDismissable.includes(overlay.id)) return;
+
+          overlay.classList.add('hidden');
+          if (window.soundEngine) window.soundEngine.playUIClick();
+
+          if (overlay.id === 'hangarModal') {
+            if (hangarOpenedFromPause && window.gameInstance && window.gameInstance.state === 'paused') {
+              hangarOpenedFromPause = false;
+              const pm = document.getElementById('pauseMenu');
+              if (pm) pm.classList.remove('hidden');
+            } else {
+              const sm = document.getElementById('startMenu');
+              if (sm && (!window.gameInstance || window.gameInstance.state !== 'playing')) {
+                sm.classList.remove('hidden');
+                if (typeof updateBridgeResumeButton === 'function') updateBridgeResumeButton();
+              }
+            }
+          }
+        }
+      });
+    });
+
+    // A.R.I.A. Tour Launch Button
+    const btnStartAriaTour = document.getElementById('btnStartAriaTour');
+    if (btnStartAriaTour) {
+      btnStartAriaTour.addEventListener('click', () => {
+        if (window.soundEngine) window.soundEngine.playUIClick();
+        if (window.botAssistant) {
+          window.botAssistant.toggleTour();
+        }
+      });
+    }
+
+    // Initial check for achievements notification badge
+    if (window.achievementsManager) {
+      window.achievementsManager.updateNotificationBadge();
+    }
+
+    // Initial i18n DOM update
+    if (window.i18n) {
+      window.i18n.updateDOM();
+    }
+
+    // ========================================================================
+        // ========================================================================
+    // Fresh Pilot State & Zero Balance Synchronizer
+    // Resets balance to 0 and all achievements to uncompleted if reset token requested
+    // ========================================================================
+    function performZeroBalanceReset() {
+      try {
+        localStorage.setItem('neon_pilot_credits', '0');
+        localStorage.removeItem('neon_overdrive_achievements');
+        localStorage.removeItem('neon_achievements');
+
+        if (window.techTreeManager && typeof window.techTreeManager.resetProgression === 'function') {
+          window.techTreeManager.resetProgression();
+        }
+        if (window.achievementsManager && typeof window.achievementsManager.resetAll === 'function') {
+          window.achievementsManager.resetAll();
+        }
+        if (window.equipmentManager && typeof window.equipmentManager.resetUnlockedShips === 'function') {
+          window.equipmentManager.resetUnlockedShips();
+        }
+        if (window.authManager && window.authManager.profile) {
+          window.authManager.profile.plasmaCredits = 0;
+          if (typeof window.authManager.saveProfile === 'function') window.authManager.saveProfile();
+          if (typeof window.authManager.updateUI === 'function') window.authManager.updateUI();
+        }
+
+        const mc = document.getElementById('menuCreditsDisplay');
+        if (mc) mc.textContent = '0';
+        const lc = document.getElementById('labCreditsDisplay');
+        if (lc) lc.textContent = '💎 0 CREDITS';
+        const hc = document.getElementById('hudPilotCredits');
+        if (hc) hc.textContent = '💎 0';
+
+        console.log('✅ [PILOT PROFILE RESET] Balance reset to 0 💎 and all achievements restored to uncompleted.');
+      } catch (e) {
+        console.warn('Reset error:', e);
+      }
+    }
+    window.performZeroBalanceReset = performZeroBalanceReset;
+
+    // Auto-trigger reset for fresh test session
+    if (localStorage.getItem('neon_zero_reset_v37') !== 'done') {
+      performZeroBalanceReset();
+      localStorage.setItem('neon_zero_reset_v37', 'done');
+    }
+
+    // Responsive Single-Screen Auto-Scaler for Start Menu
+    // Guarantees startMenu always shrinks to fit in 1 screen without scrolling
+    // ========================================================================
+    function autoScaleStartMenu() {
+      const startMenu = document.getElementById('startMenu');
+      if (!startMenu) return;
+      const content = startMenu.querySelector('.modal-content');
+      if (!content) return;
+
+      // Reset transform first to measure true natural dimensions
+      content.style.transform = '';
+
+      if (startMenu.classList.contains('hidden')) return;
+
+      const availWidth = window.innerWidth * 0.96;
+      const availHeight = window.innerHeight * 0.96;
+
+      const rect = content.getBoundingClientRect();
+      const naturalWidth = Math.max(content.scrollWidth, rect.width);
+      const naturalHeight = Math.max(content.scrollHeight, rect.height);
+
+      if (naturalWidth > 0 && naturalHeight > 0) {
+        const scaleX = availWidth / naturalWidth;
+        const scaleY = availHeight / naturalHeight;
+        const scale = Math.min(1, scaleX, scaleY);
+
+        if (scale < 0.995) {
+          content.style.transform = `scale(${scale.toFixed(4)})`;
+          content.style.transformOrigin = 'center center';
+        } else {
+          content.style.transform = '';
+        }
+      }
+    }
+
+    window.addEventListener('resize', autoScaleStartMenu);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(autoScaleStartMenu, 80);
+      setTimeout(autoScaleStartMenu, 250);
+    });
+
+    const startMenuEl = document.getElementById('startMenu');
+    if (startMenuEl) {
+      const startMenuObserver = new MutationObserver(() => {
+        autoScaleStartMenu();
+      });
+      startMenuObserver.observe(startMenuEl, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    window.autoScaleStartMenu = autoScaleStartMenu;
+    autoScaleStartMenu();
+  </script>
+</body>
+</html>

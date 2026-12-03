@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs & Android binaries
+build/
+*.apk
+*.idsig
+*.keystore
+*.jks
+*.tmp
+*.tmp.jpg
+*.log
+
+# Runtime local database & environment
+data.json
+.env
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Scratch & backups
+scratch/
