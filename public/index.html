@@ -11,7 +11,7 @@
   <meta http-equiv="Expires" content="0">
   <title>NEON OVERDRIVE 2088</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=20261017_10ships_v23">
+  <link rel="stylesheet" href="style.css?v=20261102_zero_v37">
 </head>
 <body>
   <!-- Cinematic Splash & Loading Launch Screen -->
@@ -28,14 +28,14 @@
 
     <!-- Splash Center Content -->
     <div class="splash-content">
-      <div class="splash-badge">⚡ ANTIGRAVITY ENGINE 2.0</div>
+      <div class="splash-badge">ARCADE EDITION</div>
       <h1 class="splash-title">NEON OVERDRIVE</h1>
-      <div class="splash-subtitle">ARCADE SPACE SURVIVOR</div>
+      <div class="splash-subtitle">SPACE SURVIVOR</div>
 
       <!-- Loading Progress Module -->
       <div class="splash-loader-box">
         <div class="splash-telemetry-header">
-          <span class="telemetry-tag">NEURAL KERNEL 2088</span>
+          <span class="telemetry-tag">SYSTEM STATUS</span>
           <span id="splashProgressPercent" class="telemetry-percent">0%</span>
         </div>
         
@@ -46,19 +46,17 @@
         </div>
 
         <div id="splashTelemetry" class="splash-telemetry-log">
-          INITIALIZING QUANTUM CORE v2.088...
+          LOADING ASSETS...
         </div>
       </div>
 
       <!-- Launch Action Trigger (Reveals when loaded) -->
       <button id="splashLaunchBtn" class="splash-launch-btn hidden" aria-label="Start Game">
-        <span class="launch-icon">⚡</span>
-        <span class="launch-text" data-i18n="tapToLaunch">ENGAGE SYSTEMS</span>
-        <span class="launch-icon">⚡</span>
+        <span class="launch-text" data-i18n="tapToLaunch">START</span>
       </button>
 
       <div class="splash-footer-note">
-        VERSION 2.088 • CYBER CORE
+        v2.088
       </div>
     </div>
   </div>
@@ -110,13 +108,12 @@
       </div>
     </div>
 
-    <!-- Mortal Kombat Style Terrifying Boss Warning Cinematic -->
+    <!-- Boss Warning Banner -->
     <div id="bossAlert" class="hidden">
       <div class="boss-mk-container">
-        <div class="boss-mk-skull">☠️</div>
-        <div id="bossAlertTitle">⚠️ THREAT LEVEL: EXTINCTION ⚠️</div>
+        <div id="bossAlertTitle">BOSS INCOMING</div>
         <div id="bossAlertName">GIGA-BEHEMOTH PRIME</div>
-        <div id="bossAlertSub">SURVIVE AT ALL COSTS • FIGHT!</div>
+        <div id="bossAlertSub">ENGAGE TARGET</div>
       </div>
     </div>
 
@@ -165,7 +162,7 @@
         <div class="hud-overdrive-box">
           <div class="overdrive-meta">
             <span id="hudOverdriveLabel">OVERDRIVE 0%</span>
-            <span>PRESS [E]</span>
+            <span>OVERDRIVE</span>
           </div>
           <div class="overdrive-bar-bg">
             <div id="hudOverdriveBar"></div>
@@ -176,7 +173,7 @@
         <div class="hud-super-box" id="hudSuperBox">
           <div class="super-meta">
             <span id="hudSuperLabel">🌀 SUPER: READY</span>
-            <span id="hudSuperHint">PRESS [Q] / [X]</span>
+            <span id="hudSuperHint">SUPER</span>
           </div>
           <div class="super-bar-bg">
             <div id="hudSuperBar"></div>
@@ -188,11 +185,6 @@
       <div class="hud-inventory" id="hudWeapons">
         <!-- Weapon & passive slots rendered via JS -->
       </div>
-
-      <!-- Controls Hint -->
-      <div class="hud-controls-hint">
-        WASD: MOVE | SPACE / RMB: DASH | Q / [X]: SUPER | E: OVERDRIVE | ESC / P: PAUSE
-      </div>
       <div id="hudMusicTrack" class="hud-music-track" style="position: absolute; bottom: 8px; left: 16px; font-size: 11px; font-family: 'Orbitron', monospace; color: #00f3ff; opacity: 0.7; pointer-events: none; transition: opacity 0.5s;"></div>
     </div>
   </div>
@@ -201,7 +193,7 @@
   <div id="hudDroneIndicator" class="hud-drone-indicator hidden">
     <span class="hud-drone-badge">🎯</span>
     <span class="hud-drone-label">TACTICAL WINGMAN</span>
-    <span class="hud-drone-sub">LMB: MANUAL FIRE</span>
+    <span class="hud-drone-sub">LASER TARGETING</span>
     <span id="hudDroneTimer" class="hud-drone-timer">30.0s</span>
   </div>
 
@@ -239,7 +231,7 @@
             </div>
             <div class="wallet-stat credits" title="Plasma Credits">
               <span class="stat-icon">💎</span>
-              <strong id="menuCreditsDisplay">150</strong>
+              <strong id="menuCreditsDisplay">0</strong>
             </div>
             <div class="wallet-stat warp-cores" title="Warp Cores">
               <span class="stat-icon">🔮</span>
@@ -258,9 +250,6 @@
               <option value="zh">🇨🇳 中文</option>
             </select>
           </div>
-          <button id="btnStartAriaTour" class="secondary-btn bridge-util-btn" title="A.R.I.A. Nano AI Assistant" data-i18n-title="ariaGuideTitle">
-            <img src="assets/aria_bot_nano.svg" alt="A.R.I.A." style="width: 16px; height: 16px; vertical-align: middle; margin-right: 5px; filter: drop-shadow(0 0 5px #00f3ff);" /> A.R.I.A.
-          </button>
           <button id="btnToggleFullscreen" class="secondary-btn icon-only-btn" title="Fullscreen Mode" data-i18n="btnFullscreen">
             ⛶
           </button>
@@ -291,16 +280,16 @@
               <span id="activeSectorBadge" class="sector-active-badge">SECTOR I</span>
             </div>
             <select id="sectorSelector" class="lang-select sector-command-dropdown">
-              <option value="sector_nexus">🏙️ Sector I: Neon Nexus (Cyber Core)</option>
-              <option value="sector_bio_void">🟢 Sector II: Bio-Void (Emerald Galaxy)</option>
-              <option value="sector_singularity">🕳️ Sector III: Event Horizon (Singularity)</option>
-              <option value="sector_solar_flare">☀️ Sector IV: Solar Tempest (Plasma Storm)</option>
-              <option value="sector_absolute_zero">❄️ Sector V: Absolute Zero (Cryo Stasis)</option>
-              <option value="sector_solar_forge">🔥 Sector VI: Solar Forge (Supernova Reactor)</option>
-              <option value="sector_oblivion_rift">🌌 Sector VII: Oblivion Rift (Void Extinction)</option>
-              <option value="sector_omega_core">👑 Sector VIII: Omega Core (Emerald Singularity)</option>
-              <option value="sector_hyper_rift">🐉 Sector IX: Hyper-Rift (Cosmic Ouroboros)</option>
-              <option value="sector_god_engine">⚡ Sector X: God-Engine (Chronos Deus Prime)</option>
+              <option value="sector_nexus">Sector I: Neon Nexus</option>
+              <option value="sector_bio_void">Sector II: Bio-Void</option>
+              <option value="sector_singularity">Sector III: Event Horizon</option>
+              <option value="sector_solar_flare">Sector IV: Solar Tempest</option>
+              <option value="sector_absolute_zero">Sector V: Absolute Zero</option>
+              <option value="sector_solar_forge">Sector VI: Solar Forge</option>
+              <option value="sector_oblivion_rift">Sector VII: Oblivion Rift</option>
+              <option value="sector_omega_core">Sector VIII: Omega Core</option>
+              <option value="sector_hyper_rift">Sector IX: Hyper-Rift</option>
+              <option value="sector_god_engine">Sector X: Chronos Prime</option>
             </select>
           </div>
 
@@ -379,36 +368,16 @@
 
           <!-- 1-Click Quick Chassis Switcher Tabs (All 10 Starfighters) -->
           <div class="quick-chassis-tabs" id="menuQuickChassisTabs">
-            <button class="quick-chassis-btn active" data-ship="vortex_apex" title="Vortex Apex • Interceptor">
-              <span class="q-icon">⚡</span> VORTEX
-            </button>
-            <button class="quick-chassis-btn" data-ship="solar_titan" title="Solar Titan • Dreadnought">
-              <span class="q-icon">🛡️</span> TITAN
-            </button>
-            <button class="quick-chassis-btn" data-ship="phantom_eclipse" title="Phantom Eclipse • Infiltrator">
-              <span class="q-icon">👁️</span> PHANTOM
-            </button>
-            <button class="quick-chassis-btn" data-ship="chrono_mirage" title="Chrono Mirage • Technomancer">
-              <span class="q-icon">⏳</span> MIRAGE
-            </button>
-            <button class="quick-chassis-btn" data-ship="nova_valkyrie" title="Nova Valkyrie • Heavy Assault">
-              <span class="q-icon">🔥</span> VALKYRIE
-            </button>
-            <button class="quick-chassis-btn" data-ship="aurora_spectre" title="Aurora Spectre • Cryo Frigate">
-              <span class="q-icon">❄️</span> AURORA
-            </button>
-            <button class="quick-chassis-btn" data-ship="hyperion_behemoth" title="Hyperion Behemoth • Siege Carrier">
-              <span class="q-icon">🏰</span> BEHEMOTH
-            </button>
-            <button class="quick-chassis-btn" data-ship="shadow_reaper" title="Shadow Reaper • Void Assassin">
-              <span class="q-icon">⚔️</span> REAPER
-            </button>
-            <button class="quick-chassis-btn" data-ship="tempest_stormbringer" title="Tempest Stormbringer • Ion Corvette">
-              <span class="q-icon">⚡</span> TEMPEST
-            </button>
-            <button class="quick-chassis-btn" data-ship="ouroboros_genesis" title="Ouroboros Genesis • God-Engine">
-              <span class="q-icon">👑</span> OUROBOROS
-            </button>
+            <button class="quick-chassis-btn active" data-ship="vortex_apex" title="Vortex Apex • Interceptor">VORTEX</button>
+            <button class="quick-chassis-btn" data-ship="solar_titan" title="Solar Titan • Dreadnought">TITAN</button>
+            <button class="quick-chassis-btn" data-ship="phantom_eclipse" title="Phantom Eclipse • Infiltrator">PHANTOM</button>
+            <button class="quick-chassis-btn" data-ship="chrono_mirage" title="Chrono Mirage • Technomancer">MIRAGE</button>
+            <button class="quick-chassis-btn" data-ship="nova_valkyrie" title="Nova Valkyrie • Heavy Assault">VALKYRIE</button>
+            <button class="quick-chassis-btn" data-ship="aurora_spectre" title="Aurora Spectre • Cryo Frigate">AURORA</button>
+            <button class="quick-chassis-btn" data-ship="hyperion_behemoth" title="Hyperion Behemoth • Siege Carrier">BEHEMOTH</button>
+            <button class="quick-chassis-btn" data-ship="shadow_reaper" title="Shadow Reaper • Void Assassin">REAPER</button>
+            <button class="quick-chassis-btn" data-ship="tempest_stormbringer" title="Tempest Stormbringer • Ion Corvette">TEMPEST</button>
+            <button class="quick-chassis-btn" data-ship="ouroboros_genesis" title="Ouroboros Genesis • Heavy Flagship">OUROBOROS</button>
           </div>
         </div>
       </div>
@@ -501,7 +470,7 @@
             <p>Permanent account-wide stat enhancements. Funded by Plasma Credits & Warp Cores.</p>
           </div>
           <div class="tech-lab-wallet">
-            <span class="wallet-badge" id="labCreditsDisplay">💎 150 CREDITS</span>
+            <span class="wallet-badge" id="labCreditsDisplay">💎 0 CREDITS</span>
             <span class="wallet-badge" id="labWarpDisplay">🔮 0 WARP CORES</span>
           </div>
         </div>
@@ -653,6 +622,15 @@
             <input type="checkbox" id="optDamageNumbers" checked>
           </div>
           <div class="setting-row">
+            <span>FPS / Thermal Cap</span>
+            <select class="setting-select" id="optFpsLimit">
+              <option value="auto" selected>Auto (60 FPS Cool Mobile)</option>
+              <option value="30">30 FPS (Max Battery Saver)</option>
+              <option value="60">60 FPS (Balanced)</option>
+              <option value="120">120 FPS (High Power)</option>
+            </select>
+          </div>
+          <div class="setting-row">
             <span>Real-Time FPS Counter</span>
             <input type="checkbox" id="optFps" checked>
           </div>
@@ -695,7 +673,7 @@
             <input type="checkbox" id="optAutoAim" checked>
           </div>
           <div class="setting-row">
-            <span>Mouse Crosshair</span>
+            <span>Target Reticle</span>
             <select class="setting-select" id="optCrosshair">
               <option value="reticle" selected>Holographic Reticle</option>
               <option value="dot">Laser Dot</option>
@@ -703,17 +681,17 @@
             </select>
           </div>
           <div class="setting-row">
-            <span>Mobile Viewport Scale</span>
+            <span>Viewport Scale</span>
             <select class="setting-select" id="optMobileScale">
               <option value="auto" selected>Auto • Optimal (0.68x)</option>
               <option value="compact">Compact Field of View (0.60x)</option>
-              <option value="standard">Standard Mobile (0.75x)</option>
-              <option value="pc">Native 1:1 Scale • PC (1.0x)</option>
+              <option value="standard">Standard (0.75x)</option>
+              <option value="pc">Wide View (1.0x)</option>
             </select>
           </div>
           <div class="setting-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0, 240, 255, 0.2);">
-            <span>Xbox Gamepad & Key Bindings</span>
-            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 CONFIGURE CONTROLS</button>
+            <span>Gamepad Bindings</span>
+            <button class="secondary-btn" id="btnOpenControlsFromSettings" style="padding: 6px 14px; font-size: 12px; border-color: var(--neon-cyan); color: var(--neon-cyan);">🎮 GAMEPAD CONTROLS</button>
           </div>
         </div>
       </div>
@@ -747,8 +725,8 @@
   <!-- Level Up Modal -->
   <div id="levelUpModal" class="modal-overlay hidden">
     <div class="modal-content">
-      <h2 class="game-title">NEURAL UPGRADE DETECTED</h2>
-      <div class="game-subtitle">CHOOSE YOUR SYSTEM ENHANCEMENT</div>
+      <h2 class="game-title">LEVEL UP</h2>
+      <div class="game-subtitle">CHOOSE SYSTEM UPGRADE</div>
       <div class="cards-grid" id="upgradeCards">
         <!-- Cards generated dynamically -->
       </div>
@@ -858,12 +836,12 @@
         </div>
 
         <h3>CONTROLS</h3>
-        <p><strong>WASD / Arrow Keys</strong>: Starfighter Movement<br>
-        <strong>Mouse</strong>: Aiming (or enable Auto-Aim in Settings)<br>
-        <strong>SPACE / Right Mouse Click</strong>: Phase Dash (invulnerability window)<br>
-        <strong>Key [E] / [F]</strong>: Activate OVERDRIVE protocol (speed, damage surge, bullet time)<br>
-        <strong>ESC / P</strong>: Tactical Pause<br>
-        <strong>Gamepad</strong>: Full native support for Xbox / PlayStation controllers!</p>
+        <p><strong>Virtual Joystick</strong>: Starfighter Movement<br>
+        <strong>Auto-Aim / Touch Drag</strong>: Targeting (toggle Auto-Aim in Settings)<br>
+        <strong>⚡ DASH Button</strong>: Phase Dash (invulnerability window)<br>
+        <strong>🌀 SUPER Button</strong>: Ship Ultimate Ability<br>
+        <strong>🔥 OVER Button</strong>: Activate OVERDRIVE protocol (speed, damage surge, slow-mo)<br>
+        <strong>Gamepad</strong>: Full support for Bluetooth Xbox / PlayStation controllers</p>
       </div>
 
       <button class="secondary-btn" id="btnCloseGuide">CLOSE GUIDE</button>
@@ -1029,8 +1007,8 @@
   <div id="controlsModal" class="modal-overlay hidden">
     <div class="modal-content controls-config-modal" style="max-width: 820px; position: relative;">
       <button class="modal-close-icon-btn" id="btnCloseControlsTop" title="Close">✕</button>
-      <h2 class="game-title" style="font-size: 28px;">🎮 CONTROLS & KEYBINDINGS</h2>
-      <div class="game-subtitle">XBOX GAMEPAD & KEYBOARD CUSTOMIZATION</div>
+      <h2 class="game-title" style="font-size: 28px;">🎮 GAMEPAD CONTROLS</h2>
+      <div class="game-subtitle">BLUETOOTH CONTROLLER CUSTOMIZATION</div>
 
       <!-- Gamepad Connection Badge -->
       <div id="gamepadConnectionBadge" class="gamepad-badge disconnected">
@@ -1065,7 +1043,7 @@
       </div>
 
       <div style="font-size: 12px; color: rgba(255, 255, 255, 0.6); margin: 10px 0 6px 0; text-align: left;">
-        💡 <em>Click any action binding below to map a keyboard key or Xbox controller button.</em>
+        💡 <em>Tap any action binding below to assign a controller button.</em>
       </div>
 
       <!-- Action Mapping List Generated Dynamically -->
@@ -1090,27 +1068,27 @@
   </div>
 
   <!-- Game Scripts in Strict Load Order -->
-  <script src="i18n.js?v=20261101_boss_v35"></script>
-  <script src="techtree.js?v=20261101_boss_v35"></script>
-  <script src="shop.js?v=20261101_boss_v35"></script>
-  <script src="devpanel.js?v=20261101_boss_v35"></script>
-  <script src="auth.js?v=20261101_boss_v35"></script>
-  <script src="settings.js?v=20261101_boss_v35"></script>
-  <script src="audio.js?v=20261101_boss_v35"></script>
-  <script src="weapons.js?v=20261101_boss_v35"></script>
-  <script src="ships.js?v=20261101_boss_v35"></script>
-  <script src="ship-progression.js?v=20261101_boss_v35"></script>
-  <script src="equipment.js?v=20261101_boss_v35"></script>
-  <script src="enemies.js?v=20261101_boss_v35"></script>
-  <script src="missions.js?v=20261101_boss_v35"></script>
-  <script src="leaderboard.js?v=20261101_boss_v35"></script>
-  <script src="engine.js?v=20261101_boss_v35"></script>
-  <script src="tutorial.js?v=20261101_boss_v35"></script>
-  <script src="bot-assistant.js?v=20261101_boss_v35"></script>
-  <script src="achievements.js?v=20261101_boss_v35"></script>
-  <script src="controls.js?v=20261101_boss_v35"></script>
-  <script src="splash.js?v=20261101_boss_v35"></script>
-  <script src="game.js?v=20261101_boss_v35"></script>
+  <script src="i18n.js?v=20261102_zero_v37"></script>
+  <script src="techtree.js?v=20261102_zero_v37"></script>
+  <script src="shop.js?v=20261102_zero_v37"></script>
+  <script src="devpanel.js?v=20261102_zero_v37"></script>
+  <script src="auth.js?v=20261102_zero_v37"></script>
+  <script src="settings.js?v=20261102_zero_v37"></script>
+  <script src="audio.js?v=20261102_zero_v37"></script>
+  <script src="weapons.js?v=20261102_zero_v37"></script>
+  <script src="ships.js?v=20261102_zero_v37"></script>
+  <script src="ship-progression.js?v=20261102_zero_v37"></script>
+  <script src="equipment.js?v=20261102_zero_v37"></script>
+  <script src="enemies.js?v=20261102_zero_v37"></script>
+  <script src="missions.js?v=20261102_zero_v37"></script>
+  <script src="leaderboard.js?v=20261102_zero_v37"></script>
+  <script src="engine.js?v=20261102_zero_v37"></script>
+  <script src="tutorial.js?v=20261102_zero_v37"></script>
+  <script src="bot-assistant.js?v=20261102_zero_v37"></script>
+  <script src="achievements.js?v=20261102_zero_v37"></script>
+  <script src="controls.js?v=20261102_zero_v37"></script>
+  <script src="splash.js?v=20261102_zero_v37"></script>
+  <script src="game.js?v=20261102_zero_v37"></script>
 
   <!-- Interactive UI Event Controller -->
   <script>
@@ -1325,7 +1303,7 @@
             ${ship.ultimateName ? `
             <div class="showcase-ultimate-card">
               <div class="showcase-ultimate-header">
-                <span class="showcase-ultimate-title">${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : ship.ultimateName} [Q] / [X]</span>
+                <span class="showcase-ultimate-title">${ship.ultimateIcon || '🌀'} ${(isRu && ship.ultimateNameRu) ? ship.ultimateNameRu : ship.ultimateName}</span>
                 <span class="showcase-ultimate-cd">${isRu ? 'ОТКАТ:' : 'CD:'} ${ship.ultimateCooldown}s</span>
               </div>
               <div class="showcase-ultimate-desc">${(isRu && ship.ultimateDescRu) ? ship.ultimateDescRu : (ship.ultimateDesc || '')}</div>
@@ -1569,6 +1547,9 @@
       document.getElementById('optDynamicLights').checked = s.get('dynamicLighting');
       document.getElementById('optScreenShake').value = s.get('screenShake');
       document.getElementById('optDamageNumbers').checked = s.get('damageNumbers');
+      if (document.getElementById('optFpsLimit')) {
+        document.getElementById('optFpsLimit').value = s.get('fpsLimit') || 'auto';
+      }
       document.getElementById('optFps').checked = s.get('fpsCounter');
       document.getElementById('optMasterVol').value = s.get('masterVolume');
       document.getElementById('optMusicVol').value = s.get('musicVolume');
@@ -1598,6 +1579,9 @@
       s.set('dynamicLighting', document.getElementById('optDynamicLights').checked);
       s.set('screenShake', parseFloat(document.getElementById('optScreenShake').value));
       s.set('damageNumbers', document.getElementById('optDamageNumbers').checked);
+      if (document.getElementById('optFpsLimit')) {
+        s.set('fpsLimit', document.getElementById('optFpsLimit').value);
+      }
       s.set('fpsCounter', document.getElementById('optFps').checked);
       s.set('masterVolume', parseFloat(document.getElementById('optMasterVol').value));
       s.set('musicVolume', parseFloat(document.getElementById('optMusicVol').value));
@@ -1822,7 +1806,7 @@
     const btnDeployShip = document.getElementById('btnDeployShip');
     if (btnDeployShip) {
       btnDeployShip.addEventListener('click', () => {
-        if (window.soundEngine) window.soundEngine.playLevelUp();
+        if (window.soundEngine && typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else if (window.soundEngine) window.soundEngine.playLevelUp();
         stopHangarPreviewLoop();
         document.getElementById('hangarModal').classList.add('hidden');
         document.getElementById('startMenu').classList.add('hidden');
@@ -1839,16 +1823,21 @@
           window.soundEngine.ensureContext();
           window.soundEngine.playUIClick();
         }
-        document.getElementById('startMenu').classList.add('hidden');
-        const pm = document.getElementById('pauseMenu');
-        if (pm) pm.classList.add('hidden');
         if (window.gameInstance) {
-          if (window.gameInstance.state === 'paused') {
-            window.gameInstance.togglePause();
+          const gi = window.gameInstance;
+          if (!gi.hasActiveRun || !gi.player || gi.player.isDead || gi.state === 'dying' || gi.state === 'gameover' || gi.state === 'victory') {
+            if (typeof updateBridgeResumeButton === 'function') updateBridgeResumeButton();
+            return;
+          }
+          document.getElementById('startMenu').classList.add('hidden');
+          const pm = document.getElementById('pauseMenu');
+          if (pm) pm.classList.add('hidden');
+          if (gi.state === 'paused') {
+            gi.togglePause();
           } else {
-            window.gameInstance.state = 'playing';
-            window.gameInstance.showTouchControls();
-            window.gameInstance.lastTime = performance.now();
+            gi.state = 'playing';
+            gi.showTouchControls();
+            gi.lastTime = performance.now();
             if (window.soundEngine && !window.soundEngine.isPlayingMusic) {
               window.soundEngine.startMusic();
             }
@@ -1861,7 +1850,7 @@
       const btn = document.getElementById('btnResumeActiveSortie');
       if (!btn) return;
       const gi = window.gameInstance;
-      if (gi && (gi.state === 'paused' || (gi.hasActiveRun && gi.player && !gi.player.isDead))) {
+      if (gi && gi.hasActiveRun && gi.player && !gi.player.isDead && (gi.state === 'paused' || gi.state === 'playing')) {
         btn.classList.remove('hidden');
         const sub = document.getElementById('resumeSortieSubText');
         if (sub && gi.player) {
@@ -1875,7 +1864,7 @@
     window.updateBridgeResumeButton = updateBridgeResumeButton;
 
     document.getElementById('btnQuickLaunch').addEventListener('click', () => {
-      if (window.soundEngine) window.soundEngine.playLevelUp();
+      if (window.soundEngine && typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else if (window.soundEngine) window.soundEngine.playLevelUp();
       document.getElementById('startMenu').classList.add('hidden');
       if (window.botAssistant) window.botAssistant.stopTour();
       const secSel = document.getElementById('sectorSelector');
@@ -1964,7 +1953,9 @@
       const lbModal = document.getElementById('leaderboardModal');
       if (lbModal) lbModal.classList.add('hidden');
 
-      if (leaderboardOpenedFrom === 'gameover') {
+      const gi = window.gameInstance;
+      const isDeadOrEnded = gi && (gi.state === 'gameover' || gi.state === 'victory' || (gi.player && gi.player.isDead));
+      if (leaderboardOpenedFrom === 'gameover' || isDeadOrEnded) {
         const goModal = document.getElementById('gameOverModal');
         if (goModal) goModal.classList.remove('hidden');
       } else {
@@ -2121,7 +2112,7 @@
       btnPlayAgain.addEventListener('click', () => {
         if (window.soundEngine) {
           window.soundEngine.ensureContext();
-          window.soundEngine.playLevelUp();
+          if (typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else window.soundEngine.playLevelUp();
         }
         window.gameInstance.startNewGame();
       });
@@ -2492,12 +2483,12 @@
           </div>
 
           <h3>УПРАВЛЕНИЕ</h3>
-          <p><strong>WASD / Стрелки</strong>: Движение корабля<br>
-          <strong>Мышь</strong>: Прицеливание (или включите автоприцел)<br>
-          <strong>ПРОБЕЛ / Правая кнопка мыши</strong>: Фазовый рывок (Dash с неуязвимостью)<br>
-          <strong>Кнопка [E] / [F]</strong>: Активация режима OVERDRIVE (супер-скорость, урон, замедление врагов)<br>
-          <strong>ESC / P</strong>: Тактическая пауза<br>
-          <strong>Геймпад</strong>: Полная поддержка любого контроллера Xbox / PlayStation!</p>
+          <p><strong>Экранный джойстик</strong>: Движение корабля<br>
+          <strong>Автоприцел / Касание</strong>: Наведение (настраивается в Параметрах)<br>
+          <strong>Кнопка ⚡ DASH</strong>: Фазовый рывок (неуязвимость)<br>
+          <strong>Кнопка 🌀 SUPER</strong>: Суперспособность корабля<br>
+          <strong>Кнопка 🔥 OVER</strong>: Режим OVERDRIVE (ускорение, урон, замедление врагов)<br>
+          <strong>Геймпад</strong>: Поддержка Bluetooth-контроллеров Xbox / PlayStation</p>
         `;
       } else {
         guideBody.innerHTML = `
@@ -2534,12 +2525,12 @@
           </div>
 
           <h3>CONTROLS</h3>
-          <p><strong>WASD / Arrow Keys</strong>: Starfighter Movement<br>
-          <strong>Mouse</strong>: Aiming (or enable Auto-Aim in Settings)<br>
-          <strong>SPACE / Right Mouse Click</strong>: Phase Dash (invulnerability window)<br>
-          <strong>Key [E] / [F]</strong>: Activate OVERDRIVE protocol (speed, damage surge, bullet time)<br>
-          <strong>ESC / P</strong>: Tactical Pause<br>
-          <strong>Gamepad</strong>: Full native support for Xbox / PlayStation controllers!</p>
+          <p><strong>Virtual Joystick</strong>: Starfighter Movement<br>
+          <strong>Auto-Aim / Touch Drag</strong>: Targeting (toggle Auto-Aim in Settings)<br>
+          <strong>⚡ DASH Button</strong>: Phase Dash (invulnerability window)<br>
+          <strong>🌀 SUPER Button</strong>: Ship Ultimate Ability<br>
+          <strong>🔥 OVER Button</strong>: Activate OVERDRIVE protocol (speed, damage surge, slow-mo)<br>
+          <strong>Gamepad</strong>: Full support for Bluetooth Xbox / PlayStation controllers</p>
         `;
       }
     };
@@ -2687,6 +2678,51 @@
     }
 
     // ========================================================================
+        // ========================================================================
+    // Fresh Pilot State & Zero Balance Synchronizer
+    // Resets balance to 0 and all achievements to uncompleted if reset token requested
+    // ========================================================================
+    function performZeroBalanceReset() {
+      try {
+        localStorage.setItem('neon_pilot_credits', '0');
+        localStorage.removeItem('neon_overdrive_achievements');
+        localStorage.removeItem('neon_achievements');
+
+        if (window.techTreeManager && typeof window.techTreeManager.resetProgression === 'function') {
+          window.techTreeManager.resetProgression();
+        }
+        if (window.achievementsManager && typeof window.achievementsManager.resetAll === 'function') {
+          window.achievementsManager.resetAll();
+        }
+        if (window.equipmentManager && typeof window.equipmentManager.resetUnlockedShips === 'function') {
+          window.equipmentManager.resetUnlockedShips();
+        }
+        if (window.authManager && window.authManager.profile) {
+          window.authManager.profile.plasmaCredits = 0;
+          if (typeof window.authManager.saveProfile === 'function') window.authManager.saveProfile();
+          if (typeof window.authManager.updateUI === 'function') window.authManager.updateUI();
+        }
+
+        const mc = document.getElementById('menuCreditsDisplay');
+        if (mc) mc.textContent = '0';
+        const lc = document.getElementById('labCreditsDisplay');
+        if (lc) lc.textContent = '💎 0 CREDITS';
+        const hc = document.getElementById('hudPilotCredits');
+        if (hc) hc.textContent = '💎 0';
+
+        console.log('✅ [PILOT PROFILE RESET] Balance reset to 0 💎 and all achievements restored to uncompleted.');
+      } catch (e) {
+        console.warn('Reset error:', e);
+      }
+    }
+    window.performZeroBalanceReset = performZeroBalanceReset;
+
+    // Auto-trigger reset for fresh test session
+    if (localStorage.getItem('neon_zero_reset_v37') !== 'done') {
+      performZeroBalanceReset();
+      localStorage.setItem('neon_zero_reset_v37', 'done');
+    }
+
     // Responsive Single-Screen Auto-Scaler for Start Menu
     // Guarantees startMenu always shrinks to fit in 1 screen without scrolling
     // ========================================================================

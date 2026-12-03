@@ -333,13 +333,13 @@ const BOSS_CONFIGS = {
     sprite: 'assets/sprite_boss_nexus_architect.png'
   },
 
-  // ☀️ NEW BOSS 6: Solar Colossus Ignis (Supernova Star-Eater)
+  // BOSS 6: Solar Colossus Ignis
   solar_colossus: {
     type: 'boss',
     id: 'solar_colossus',
     name: 'SOLAR COLOSSUS IGNIS',
-    subtitle: 'SUPERNOVA STAR-EATER TITAN',
-    hp: 550000,
+    subtitle: 'THERMAL DREADNOUGHT',
+    hp: 420000,
     speed: 86,
     radius: 114,
     damage: 160,
@@ -350,13 +350,13 @@ const BOSS_CONFIGS = {
     sprite: 'assets/sprite_boss_solar_colossus.png'
   },
 
-  // 🌌 NEW BOSS 7: Oblivion Harbinger Abyss (Void Extinction Entity)
+  // BOSS 7: Oblivion Harbinger
   oblivion_harbinger: {
     type: 'boss',
     id: 'oblivion_harbinger',
     name: 'OBLIVION HARBINGER',
-    subtitle: 'COSMIC EXTINCTION ENTITY',
-    hp: 850000,
+    subtitle: 'RIFT CARRIER',
+    hp: 620000,
     speed: 90,
     radius: 120,
     damage: 190,
@@ -367,13 +367,13 @@ const BOSS_CONFIGS = {
     sprite: 'assets/sprite_boss_oblivion_harbinger.png'
   },
 
-  // 👑 NEW BOSS 8: Apex Cyber-Overmind (Final Infinite Singularity)
+  // BOSS 8: Apex Overmind
   apex_overmind: {
     type: 'boss',
     id: 'apex_overmind',
-    name: 'APEX CYBER-OVERMIND',
-    subtitle: 'SUPREME APEX SINGULARITY',
-    hp: 1400000,
+    name: 'APEX OVERMIND',
+    subtitle: 'COMMAND NEXUS',
+    hp: 900000,
     speed: 96,
     radius: 130,
     damage: 220,
@@ -384,13 +384,13 @@ const BOSS_CONFIGS = {
     sprite: 'assets/sprite_boss_apex_overmind.png'
   },
 
-  // 🐉 NEW BOSS 9: Cosmic Chimera Ouroboros (Dimensional Chaos Dragon)
+  // BOSS 9: Cosmic Chimera Ouroboros
   cosmic_ouroboros: {
     type: 'boss',
     id: 'cosmic_ouroboros',
-    name: 'COSMIC CHIMERA OUROBOROS',
-    subtitle: 'DIMENSIONAL CHAOS OUROBOROS',
-    hp: 2500000,
+    name: 'CHIMERA OUROBOROS',
+    subtitle: 'HEAVY BIO-TITAN',
+    hp: 1350000,
     speed: 104,
     radius: 128,
     damage: 260,
@@ -400,13 +400,13 @@ const BOSS_CONFIGS = {
     shape: 'boss_ouroboros'
   },
 
-  // 👑 NEW BOSS 10: Chronos Deus Prime (The Primordial God-Engine)
+  // BOSS 10: Chronos Prime
   chronos_deus: {
     type: 'boss',
     id: 'chronos_deus',
-    name: 'CHRONOS DEUS PRIME',
-    subtitle: 'THE PRIMORDIAL GOD-ENGINE',
-    hp: 4500000,
+    name: 'CHRONOS PRIME',
+    subtitle: 'ORBITAL CORE TITAN',
+    hp: 1950000,
     speed: 110,
     radius: 142,
     damage: 320,
@@ -660,6 +660,15 @@ class Enemy {
     this.crossLaserActive = false;
     this.muzzleFlashes = [];
     this.bossAnimTimer = 0;
+    this.bossChargeTimer = 0;
+    this.bossChargeActive = 0;
+    this.bossChargeDirX = 0;
+    this.bossChargeDirY = 0;
+
+    // Anti-kiting steering role: 0 = direct pursue, 1 = lead intercept, -1/2 = flank pincer
+    const roll = Math.random();
+    this.steerMode = roll < 0.38 ? 'intercept' : (roll < 0.72 ? 'flank' : 'direct');
+    this.flankSign = Math.random() < 0.5 ? 1 : -1;
   }
 
   getHardpoint(localXRatio, localYRatio) {
@@ -802,9 +811,25 @@ class Enemy {
     } else if (this.type === 'cryo_strider') {
       this.updateCryoAI(dt, player, dist, dx, dy, bulletsArray);
     } else {
-      // Standard swarm rush (neon_bit, bomb_drone, chitin_brood)
-      this.vx = (dx / dist) * this.speed;
-      this.vy = (dy / dist) * this.speed;
+      // Anti-kiting steering: lead-intercept and pincer flanks prevent endless passive circle-kiting
+      let tx = player.x;
+      let ty = player.y;
+      if (this.steerMode === 'intercept') {
+        const leadTime = Math.min(0.75, dist / 460);
+        tx += (player.vx || 0) * leadTime;
+        ty += (player.vy || 0) * leadTime;
+      } else if (this.steerMode === 'flank' && dist > 150 && dist < 560) {
+        const perpX = -dy / dist;
+        const perpY = dx / dist;
+        const flankOffset = Math.min(180, dist * 0.42) * this.flankSign;
+        tx += perpX * flankOffset;
+        ty += perpY * flankOffset;
+      }
+      const sdx = tx - this.x;
+      const sdy = ty - this.y;
+      const sdist = Math.hypot(sdx, sdy) || 1;
+      this.vx = (sdx / sdist) * this.speed;
+      this.vy = (sdy / sdist) * this.speed;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
     }
@@ -1296,12 +1321,36 @@ class Enemy {
   }
 
   updateBossAI(dt, player, dist, dx, dy, bulletsArray, shockwavesArray, enemiesArray, arenaSize) {
-    // Boss moves smoothly towards player
-    const targetSpeed = this.speed * (this.hp < this.maxHp * 0.4 ? 1.3 : 1.0);
-    this.vx = (dx / dist) * targetSpeed;
-    this.vy = (dy / dist) * targetSpeed;
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    // Anti-kiting predictive pursuit + periodic lunge charges so circling around a boss is punished
+    if (this.bossChargeActive > 0) {
+      this.bossChargeActive -= dt;
+      const surgeSpd = this.speed * 1.95;
+      this.vx = this.bossChargeDirX * surgeSpd;
+      this.vy = this.bossChargeDirY * surgeSpd;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    } else {
+      this.bossChargeTimer = (this.bossChargeTimer || 0) + dt;
+      if (this.bossChargeTimer >= 5.5 && dist > 230) {
+        this.bossChargeTimer = 0;
+        this.bossChargeActive = 0.85;
+        const leadX = player.x + (player.vx || 0) * 0.4 - this.x;
+        const leadY = player.y + (player.vy || 0) * 0.4 - this.y;
+        const lDist = Math.hypot(leadX, leadY) || 1;
+        this.bossChargeDirX = leadX / lDist;
+        this.bossChargeDirY = leadY / lDist;
+        this.flashTimer = 0.14;
+      } else {
+        const ldx = (player.x + (player.vx || 0) * 0.35) - this.x;
+        const ldy = (player.y + (player.vy || 0) * 0.35) - this.y;
+        const lDist = Math.hypot(ldx, ldy) || 1;
+        const targetSpeed = this.speed * (this.hp < this.maxHp * 0.4 ? 1.3 : 1.0);
+        this.vx = (ldx / lDist) * targetSpeed;
+        this.vy = (ldy / lDist) * targetSpeed;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      }
+    }
 
     // Cycle through multi-phase bullet hell attacks
     const cycleTime = this.hp < this.maxHp * 0.4 ? 1.5 : 2.1;
@@ -1529,14 +1578,19 @@ class Enemy {
   // ==========================================
   executeScyllaPattern(player, bulletsArray, shockwavesArray, enemiesArray) {
     if (this.attackPhase === 0) {
-      // Phase 0: Brood hatching - spawns 4 Void Leeches from the rear Brood Sac
+      // Phase 0: Brood hatching - capped so Scylla doesn't flood the arena with endless leeches
       const hpSac = this.triggerMuzzleFlash(-0.65, 0, '#39ff14', 16);
       if (enemiesArray && Array.isArray(enemiesArray)) {
-        for (let i = 0; i < 4; i++) {
-          const spawnAng = (i * Math.PI / 2) + Math.random() * 0.5;
+        let activeLeeches = 0;
+        for (let i = 0; i < enemiesArray.length; i++) {
+          if (enemiesArray[i].type === 'void_leech') activeLeeches++;
+        }
+        const spawnCount = Math.max(0, Math.min(3, 8 - activeLeeches));
+        for (let i = 0; i < spawnCount; i++) {
+          const spawnAng = (i * (Math.PI * 2 / Math.max(1, spawnCount))) + Math.random() * 0.5;
           const lx = hpSac.x + Math.cos(spawnAng) * 25;
           const ly = hpSac.y + Math.sin(spawnAng) * 25;
-          enemiesArray.push(new Enemy(ENEMY_TYPES.void_leech, lx, ly, 1.2));
+          enemiesArray.push(new Enemy(ENEMY_TYPES.void_leech, lx, ly, 1.1));
         }
       }
       if (window.soundEngine && window.soundEngine.playTeslaArc) window.soundEngine.playTeslaArc();
@@ -2147,11 +2201,11 @@ class WaveManager {
     this.formationTimer = (this.formationTimer || 0) + dt;
     this.meteorShowerTimer += dt;
 
-    // Calculate wave intensity multiplier (balanced for late game so enemies don't pop like bubbles)
+    // Balanced wave intensity multiplier: smooth linear/sub-linear scaling prevents exponential HP sponges
     const pLevel = (player && player.level) ? player.level : 1;
-    const levelFactor = 1.0 + Math.pow(Math.max(0, pLevel - 1), 1.25) * 0.085;
-    const timeFactor = 1.0 + Math.pow(this.gameTime / 60, 1.30) * 0.45;
-    const waveMultiplier = levelFactor * timeFactor;
+    const levelFactor = 1.0 + Math.max(0, pLevel - 1) * 0.06;
+    const timeFactor = 1.0 + (this.gameTime / 60) * 0.25;
+    const waveMultiplier = Math.min(8.5, levelFactor * 0.55 + timeFactor * 0.45 + Math.max(0, this.gameTime - 360) / 240);
     this.currentWave = 1 + Math.floor(this.gameTime / 45);
 
     // Dynamic spawn interval (gets faster as time progresses)
@@ -2187,10 +2241,10 @@ class WaveManager {
       }
     }
 
-    // Periodic dynamic meteor showers every 70 seconds
-    if (this.meteorShowerTimer >= 70) {
+    // Periodic dynamic meteor showers every 40 seconds so meteor objectives don't stall sectors
+    if (this.meteorShowerTimer >= 40) {
       this.meteorShowerTimer = 0;
-      this.triggerMeteorShower(enemiesArray, player, arenaSize, 5);
+      this.triggerMeteorShower(enemiesArray, player, arenaSize, 6);
     }
 
     // Boss Timers (Handcrafted escalating boss battles matched to active sector)
@@ -2471,7 +2525,9 @@ class WaveManager {
     const sx = Math.max(150, Math.min(arenaSize - 150, player.x + Math.cos(spawnAngle) * spawnDist));
     const sy = Math.max(150, Math.min(arenaSize - 150, player.y + Math.sin(spawnAngle) * spawnDist));
 
-    const boss = new Enemy(bossConfig, sx, sy, waveMultiplier);
+    // Bosses already define escalating base HP in BOSS_CONFIGS; apply a gentle scale so they stay tense & killable
+    const bossScale = Math.min(2.4, 1.0 + Math.max(0, waveMultiplier - 1.0) * 0.22);
+    const boss = new Enemy(bossConfig, sx, sy, bossScale);
     enemiesArray.push(boss);
     this.currentBoss = boss;
 

@@ -490,6 +490,31 @@ class AchievementsManager {
     }
   }
 
+  resetAll() {
+    this.state = {};
+    ACHIEVEMENTS_COLLECTION.forEach((ach) => {
+      this.state[ach.id] = {
+        current: 0,
+        unlocked: false,
+        seen: true,
+        claimed: false,
+        unlockedAt: null
+      };
+    });
+    try {
+      localStorage.removeItem('neon_overdrive_achievements');
+      localStorage.removeItem('neon_achievements');
+      localStorage.removeItem(this.storageKey);
+    } catch (e) {
+      console.warn('Failed to clear legacy achievement keys:', e);
+    }
+    this.saveState();
+    this.updateNotificationBadge();
+    if (typeof this.renderUI === 'function') {
+      try { this.renderUI(); } catch (err) {}
+    }
+  }
+
   // Get current locale code (ru, en, es, zh)
   getLocale() {
     return (window.i18n && window.i18n.currentLocale) ? window.i18n.currentLocale : 'ru';

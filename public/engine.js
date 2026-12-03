@@ -260,7 +260,7 @@ class CanvasRenderer {
 
     // Mobile / Tablet thermal optimization
     this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      ('ontouchstart' in window && window.innerWidth <= 1024);
+      ('ontouchstart' in window && Math.min(window.innerWidth, window.innerHeight) <= 1024);
     CanvasRenderer.isMobileOptimized = this.isMobile;
 
     // Clamp DPR to avoid 3x pixel inflation on mobile (1080x2400 is already extremely dense)
@@ -269,18 +269,23 @@ class CanvasRenderer {
       : Math.min(window.devicePixelRatio || 1, 1.75);
 
     this.camera = new Camera();
-    // 800 particles on mobile, 2000 on desktop
-    this.particles = new ParticlePool(this.isMobile ? 800 : 2000);
+    // 600 particles on mobile, 2000 on desktop
+    this.particles = new ParticlePool(this.isMobile ? 600 : 2000);
 
     // Hit-stop freeze frame timer
     this.hitStopTimer = 0;
 
     // Feature Toggles (managed via SettingsManager)
     this.enableBloom = !this.isMobile;
+    this.allowShadowBlur = !this.isMobile && this.enableBloom;
+    CanvasRenderer.allowShadowBlur = this.allowShadowBlur;
     this.enableScanlines = false; // Scanlines handled via GPU CSS overlay
     this.enableDynamicLighting = true;
     this.showFps = true;
     this.shakeMultiplier = 1.0;
+
+    // Cached radial glow textures to avoid per-frame createRadialGradient allocations
+    this._glowSprites = new Map();
 
     // Real-time FPS tracker
     this.fps = 60;
@@ -334,12 +339,51 @@ class CanvasRenderer {
   }
 
   resize() {
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      ('ontouchstart' in window && Math.min(window.innerWidth, window.innerHeight) <= 1024);
+    CanvasRenderer.isMobileOptimized = this.isMobile;
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.25)
+      : Math.min(window.devicePixelRatio || 1, 1.75);
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const cw = Math.round(w * this.dpr);
+    const ch = Math.round(h * this.dpr);
+    this.width = w;
+    this.height = h;
+    if (this.canvas.width !== cw || this.canvas.height !== ch) {
+      this.canvas.width = cw;
+      this.canvas.height = ch;
+    }
     this.ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transform before scaling
     this.ctx.scale(this.dpr, this.dpr);
+  }
+
+  getGlowSprite(color) {
+    const key = color || 'rgba(0, 243, 255, 0.25)';
+    let sprite = this._glowSprites.get(key);
+    if (sprite) return sprite;
+
+    // Cap cache size so dynamic colors never grow unbounded
+    if (this._glowSprites.size >= 24) {
+      const firstKey = this._glowSprites.keys().next().value;
+      this._glowSprites.delete(firstKey);
+    }
+
+    const size = 128;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    const grad = octx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, key);
+    grad.addColorStop(0.55, key.startsWith('rgba(') ? key.replace(/[\d\.]+\)$/, '0.18)') : key);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = grad;
+    octx.fillRect(0, 0, size, size);
+    this._glowSprites.set(key, off);
+    return off;
   }
 
   // Pixel-perfect boss hit flash tinting on an offscreen canvas
@@ -366,8 +410,8 @@ class CanvasRenderer {
 
   initCosmicEffects(arenaSize = 3400) {
     this.nebulaClouds = [];
-    // 14 large volumetric nebulae
-    for (let i = 0; i < 14; i++) {
+    const nebCount = this.isMobile ? 6 : 14;
+    for (let i = 0; i < nebCount; i++) {
       this.nebulaClouds.push({
         x: Math.random() * arenaSize,
         y: Math.random() * arenaSize,
@@ -381,11 +425,13 @@ class CanvasRenderer {
       });
     }
 
-    // 180 multi-layer celestial stars & relativistic cosmic dust motes
+    // Multi-layer celestial stars & relativistic cosmic dust motes (capped on mobile)
     this.cosmicDust = [];
-    for (let i = 0; i < 180; i++) {
-      // z: 0.2-0.5 = deep distant stars, 0.6-1.2 = mid-stellar dust, 1.3-2.4 = foreground relativistic dust streaks
-      const z = i < 80 ? (0.2 + Math.random() * 0.35) : (i < 135 ? (0.6 + Math.random() * 0.6) : (1.3 + Math.random() * 1.1));
+    const dustCount = this.isMobile ? 55 : 180;
+    const deepCut = Math.floor(dustCount * 0.44);
+    const midCut = Math.floor(dustCount * 0.75);
+    for (let i = 0; i < dustCount; i++) {
+      const z = i < deepCut ? (0.2 + Math.random() * 0.35) : (i < midCut ? (0.6 + Math.random() * 0.6) : (1.3 + Math.random() * 1.1));
       this.cosmicDust.push({
         x: Math.random() * arenaSize,
         y: Math.random() * arenaSize,
@@ -399,9 +445,10 @@ class CanvasRenderer {
       });
     }
 
-    // 40 sparkling 4-point cross diffraction stars (✦)
+    // Sparkling 4-point cross diffraction stars
     this.crossStars = [];
-    for (let i = 0; i < 40; i++) {
+    const crossCount = this.isMobile ? 10 : 40;
+    for (let i = 0; i < crossCount; i++) {
       this.crossStars.push({
         x: Math.random() * arenaSize,
         y: Math.random() * arenaSize,
@@ -552,8 +599,8 @@ class CanvasRenderer {
         }
       }
 
-      // Ambient sector color infusion
-      if (!isEmeraldSector) {
+      // Ambient sector color infusion (skip expensive full-screen screen blend on mobile)
+      if (!isEmeraldSector && !this.isMobile) {
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = primaryColor;
         ctx.globalAlpha = 0.08;
@@ -652,27 +699,33 @@ class CanvasRenderer {
     }
     ctx.restore();
 
-    // 3. Volumetric Radial Nebulae (pulsing sector atmosphere)
+    // 3. Volumetric Radial Nebulae (cached glow sprite on mobile to eliminate gradient churn)
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    this.nebulaClouds.forEach((c, idx) => {
+    for (let idx = 0; idx < this.nebulaClouds.length; idx++) {
+      const c = this.nebulaClouds[idx];
       const pulse = 1 + Math.sin(c.pulsePhase) * 0.14;
       const r = c.radius * pulse;
 
       // Skip clouds outside camera view
-      if (c.x + r < minX || c.x - r > maxX || c.y + r < minY || c.y - r > maxY) return;
+      if (c.x + r < minX || c.x - r > maxX || c.y + r < minY || c.y - r > maxY) continue;
 
       const col = colors[idx % colors.length];
-      const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
-      grad.addColorStop(0, col);
-      grad.addColorStop(0.55, col.replace(/[\d\.]+\)$/, '0.03)'));
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      if (this.isMobile) {
+        const sprite = this.getGlowSprite(col);
+        ctx.drawImage(sprite, c.x - r, c.y - r, r * 2, r * 2);
+      } else {
+        const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+        grad.addColorStop(0, col);
+        grad.addColorStop(0.55, col.replace(/[\d\.]+\)$/, '0.03)'));
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
-      ctx.fill();
-    });
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
 
     // 4. Dynamic Relativistic Starlight & Cosmic Dust Streaks
@@ -680,8 +733,9 @@ class CanvasRenderer {
     const pAngle = player ? Math.atan2(player.vy || 0, player.vx || 0) : 0;
 
     ctx.save();
-    this.cosmicDust.forEach((d) => {
-      if (d.x < minX || d.x > maxX || d.y < minY || d.y > maxY) return;
+    for (let i = 0; i < this.cosmicDust.length; i++) {
+      const d = this.cosmicDust[i];
+      if (d.x < minX || d.x > maxX || d.y < minY || d.y > maxY) continue;
       const twinkle = (Math.sin(d.twinklePhase) + 1) * 0.5;
 
       // When player accelerates, foreground motes stretch into velocity speed streaks!
@@ -690,17 +744,28 @@ class CanvasRenderer {
         const tailX = d.x - Math.cos(pAngle) * streakLen;
         const tailY = d.y - Math.sin(pAngle) * streakLen;
 
-        const grad = ctx.createLinearGradient(d.x, d.y, tailX, tailY);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${(d.alpha * 0.9).toFixed(2)})`);
-        grad.addColorStop(0.35, primaryColor);
-        grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        if (this.isMobile) {
+          ctx.strokeStyle = primaryColor;
+          ctx.globalAlpha = d.alpha * 0.72;
+          ctx.lineWidth = Math.min(2.0, d.radius * 0.85);
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+        } else {
+          const grad = ctx.createLinearGradient(d.x, d.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${(d.alpha * 0.9).toFixed(2)})`);
+          grad.addColorStop(0.35, primaryColor);
+          grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
 
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = Math.min(2.2, d.radius * 0.9);
-        ctx.beginPath();
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(tailX, tailY);
-        ctx.stroke();
+          ctx.strokeStyle = grad;
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = Math.min(2.2, d.radius * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+        }
       } else {
         // Celestial starry pinprick
         const col = d.z > 1.2 ? primaryColor : '#e0f4ff';
@@ -710,14 +775,15 @@ class CanvasRenderer {
         ctx.arc(d.x, d.y, Math.min(d.radius, 1.4), 0, Math.PI * 2);
         ctx.fill();
       }
-    });
+    }
     ctx.restore();
 
     // 4b. Sparkling 4-Point Cross Diffraction Stars (✦)
     if (this.crossStars && this.crossStars.length > 0) {
       ctx.save();
-      this.crossStars.forEach((cs) => {
-        if (cs.x < minX - 60 || cs.x > maxX + 60 || cs.y < minY - 60 || cs.y > maxY + 60) return;
+      for (let i = 0; i < this.crossStars.length; i++) {
+        const cs = this.crossStars[i];
+        if (cs.x < minX - 60 || cs.x > maxX + 60 || cs.y < minY - 60 || cs.y > maxY + 60) continue;
         const twinkle = 0.5 + 0.5 * Math.sin(cs.twinklePhase);
         const a = cs.alpha * (0.65 + twinkle * 0.35);
         const sz = cs.size * (0.8 + twinkle * 0.3);
@@ -726,40 +792,50 @@ class CanvasRenderer {
         ctx.translate(cs.x, cs.y);
         ctx.globalAlpha = a;
 
-        const starColor = isEmeraldSector ? 'rgba(0, 255, 180, ' : 'rgba(180, 230, 255, ';
+        if (this.isMobile) {
+          ctx.fillStyle = isEmeraldSector ? 'rgba(120, 255, 210, 0.8)' : 'rgba(210, 240, 255, 0.85)';
+          ctx.fillRect(-sz * 0.8, -0.8, sz * 1.6, 1.6);
+          ctx.fillRect(-0.8, -sz * 0.8, 1.6, sz * 1.6);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(1.2, sz * 0.12), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const starColor = isEmeraldSector ? 'rgba(0, 255, 180, ' : 'rgba(180, 230, 255, ';
 
-        // 4-point diffraction rays
-        const gradH = ctx.createLinearGradient(-sz, 0, sz, 0);
-        gradH.addColorStop(0, starColor + '0)');
-        gradH.addColorStop(0.5, '#ffffff');
-        gradH.addColorStop(1, starColor + '0)');
-        ctx.fillStyle = gradH;
-        ctx.fillRect(-sz, -1, sz * 2, 2);
+          // 4-point diffraction rays
+          const gradH = ctx.createLinearGradient(-sz, 0, sz, 0);
+          gradH.addColorStop(0, starColor + '0)');
+          gradH.addColorStop(0.5, '#ffffff');
+          gradH.addColorStop(1, starColor + '0)');
+          ctx.fillStyle = gradH;
+          ctx.fillRect(-sz, -1, sz * 2, 2);
 
-        const gradV = ctx.createLinearGradient(0, -sz, 0, sz);
-        gradV.addColorStop(0, starColor + '0)');
-        gradV.addColorStop(0.5, '#ffffff');
-        gradV.addColorStop(1, starColor + '0)');
-        ctx.fillStyle = gradV;
-        ctx.fillRect(-1, -sz, 2, sz * 2);
+          const gradV = ctx.createLinearGradient(0, -sz, 0, sz);
+          gradV.addColorStop(0, starColor + '0)');
+          gradV.addColorStop(0.5, '#ffffff');
+          gradV.addColorStop(1, starColor + '0)');
+          ctx.fillStyle = gradV;
+          ctx.fillRect(-1, -sz, 2, sz * 2);
 
-        // Core bright center
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, Math.max(1.2, sz * 0.12), 0, Math.PI * 2);
-        ctx.fill();
+          // Core bright center
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(1.2, sz * 0.12), 0, Math.PI * 2);
+          ctx.fill();
 
-        // Soft radial glow aura
-        const haloGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, sz * 0.55);
-        haloGrad.addColorStop(0, starColor + (0.35 * a).toFixed(2) + ')');
-        haloGrad.addColorStop(1, starColor + '0)');
-        ctx.fillStyle = haloGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, sz * 0.55, 0, Math.PI * 2);
-        ctx.fill();
+          // Soft radial glow aura
+          const haloGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, sz * 0.55);
+          haloGrad.addColorStop(0, starColor + (0.35 * a).toFixed(2) + ')');
+          haloGrad.addColorStop(1, starColor + '0)');
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, sz * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.restore();
-      });
+      }
       ctx.restore();
     }
 
@@ -769,8 +845,10 @@ class CanvasRenderer {
       const alpha = Math.max(0, l.life / l.maxLife) * 0.65;
       ctx.strokeStyle = primaryColor;
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = primaryColor;
-      ctx.shadowBlur = 15;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = primaryColor;
+        ctx.shadowBlur = 15;
+      }
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       l.segments.forEach((seg) => {
@@ -803,17 +881,19 @@ class CanvasRenderer {
     // Arena glowing neon border fences
     ctx.lineWidth = 4;
     ctx.strokeStyle = primaryColor;
-    ctx.shadowColor = primaryColor;
-    ctx.shadowBlur = 12;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = primaryColor;
+      ctx.shadowBlur = 12;
+    }
     ctx.strokeRect(0, 0, arenaSize, arenaSize);
-    ctx.shadowBlur = 0;
+    if (this.allowShadowBlur) ctx.shadowBlur = 0;
 
     // Inner security wireframe
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.strokeRect(16, 16, arenaSize - 32, arenaSize - 32);
 
-    // Grid lines (culled to visible camera viewport)
+    // Grid lines (culled to visible camera viewport; single batched draw on mobile)
     const cellSize = 80;
     const zoom = this.camera.zoom || 1;
     const viewHalfW = (this.width / zoom) * 0.65;
@@ -825,25 +905,40 @@ class CanvasRenderer {
 
     const now = performance.now();
 
-    // 1. Base grid lines with living traveling energy ripples
     ctx.lineWidth = 1;
-    for (let x = minX; x <= maxX; x += cellSize) {
-      const wave = Math.sin(x * 0.005 - now * 0.002);
+    if (this.isMobile) {
       ctx.strokeStyle = primaryColor;
-      ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
+      ctx.globalAlpha = 0.11;
       ctx.beginPath();
-      ctx.moveTo(x, minY);
-      ctx.lineTo(x, maxY);
+      for (let x = minX; x <= maxX; x += cellSize) {
+        ctx.moveTo(x, minY);
+        ctx.lineTo(x, maxY);
+      }
+      for (let y = minY; y <= maxY; y += cellSize) {
+        ctx.moveTo(minX, y);
+        ctx.lineTo(maxX, y);
+      }
       ctx.stroke();
-    }
-    for (let y = minY; y <= maxY; y += cellSize) {
-      const wave = Math.sin(y * 0.005 - now * 0.002);
-      ctx.strokeStyle = primaryColor;
-      ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
-      ctx.beginPath();
-      ctx.moveTo(minX, y);
-      ctx.lineTo(maxX, y);
-      ctx.stroke();
+    } else {
+      // 1. Base grid lines with living traveling energy ripples
+      for (let x = minX; x <= maxX; x += cellSize) {
+        const wave = Math.sin(x * 0.005 - now * 0.002);
+        ctx.strokeStyle = primaryColor;
+        ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(x, minY);
+        ctx.lineTo(x, maxY);
+        ctx.stroke();
+      }
+      for (let y = minY; y <= maxY; y += cellSize) {
+        const wave = Math.sin(y * 0.005 - now * 0.002);
+        ctx.strokeStyle = primaryColor;
+        ctx.globalAlpha = Math.max(0.04, 0.11 + wave * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(minX, y);
+        ctx.lineTo(maxX, y);
+        ctx.stroke();
+      }
     }
 
     // 2. Major grid pulse lines & Interactive Tech Nodes (every 320px)
@@ -917,7 +1012,7 @@ class CanvasRenderer {
     const minY = this.camera.y - viewHalfH;
     const maxY = this.camera.y + viewHalfH;
 
-    const maxLights = this.isMobile ? 8 : 20;
+    const maxLights = this.isMobile ? 4 : 18;
     let renderedCount = 0;
 
     for (let i = 0; i < lights.length; i++) {
@@ -927,14 +1022,20 @@ class CanvasRenderer {
         continue;
       }
 
-      const grad = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
-      grad.addColorStop(0, light.color);
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      if (this.isMobile) {
+        const sprite = this.getGlowSprite(light.color);
+        ctx.globalAlpha = 0.75;
+        ctx.drawImage(sprite, light.x - light.radius, light.y - light.radius, light.radius * 2, light.radius * 2);
+      } else {
+        const grad = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
+        grad.addColorStop(0, light.color);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       renderedCount++;
       if (renderedCount >= maxLights) break;
@@ -978,8 +1079,10 @@ class CanvasRenderer {
       ctx.save();
       ctx.strokeStyle = 'rgba(0, 243, 255, 0.85)';
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 14;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 14;
+      }
       ctx.beginPath();
       const noseX = player.radius + 12;
       ctx.moveTo(noseX - 32, -26);
@@ -996,8 +1099,10 @@ class CanvasRenderer {
       const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.25;
       ctx.strokeStyle = '#ffe600';
       ctx.lineWidth = 4;
-      ctx.shadowColor = '#ffe600';
-      ctx.shadowBlur = 28;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#ffe600';
+        ctx.shadowBlur = 28;
+      }
       ctx.beginPath();
       ctx.arc(0, 0, (player.radius + 16) * pulse, 0, Math.PI * 2);
       ctx.stroke();
@@ -1010,8 +1115,10 @@ class CanvasRenderer {
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = '#00f3ff';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 18;
+      }
       ctx.beginPath();
       ctx.arc(0, 0, player.radius + 11, 0, Math.PI * 2);
       ctx.stroke();
@@ -1043,10 +1150,10 @@ class CanvasRenderer {
     const isFrozen = enemy.frozenTimer > 0;
     const drawColor = isFlashing ? '#ffffff' : (isFrozen ? '#a0e8ff' : enemy.color);
 
-    if (enemy.isBoss) {
+    if (enemy.isBoss && this.allowShadowBlur) {
       ctx.shadowColor = drawColor;
       ctx.shadowBlur = 20;
-    } else {
+    } else if (this.allowShadowBlur) {
       ctx.shadowBlur = 0;
     }
     ctx.lineWidth = enemy.isBoss ? 4.5 : 2.5;
@@ -1061,8 +1168,10 @@ class CanvasRenderer {
       const champPulse = 1.0 + Math.sin(performance.now() * 0.008) * 0.2;
       const cCol = enemy.championColor || '#ffe600';
       ctx.strokeStyle = cCol;
-      ctx.shadowColor = cCol;
-      ctx.shadowBlur = 16;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = cCol;
+        ctx.shadowBlur = 16;
+      }
       ctx.lineWidth = 2.2;
       ctx.setLineDash([6, 4]);
       ctx.lineDashOffset = performance.now() * 0.02;
@@ -1088,8 +1197,10 @@ class CanvasRenderer {
 
     // Dedicated Boss Rendering Pipeline (Hybrid Sprites + Procedural FX)
     if (enemy.isBoss || (enemy.shape && enemy.shape.startsWith('boss_'))) {
-      ctx.shadowColor = drawColor;
-      ctx.shadowBlur = 24;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = drawColor;
+        ctx.shadowBlur = 24;
+      }
       ctx.lineWidth = 4.5;
       ctx.strokeStyle = drawColor;
       this.renderBoss(enemy, ctx, r, drawColor);
@@ -1228,8 +1339,10 @@ class CanvasRenderer {
 
       ctx.lineWidth = isBlocked ? 3.5 : 2.0;
       ctx.strokeStyle = isBlocked ? '#ffffff' : 'rgba(0, 229, 255, 0.85)';
-      ctx.shadowColor = isBlocked ? '#ffffff' : '#00e5ff';
-      ctx.shadowBlur = isBlocked ? 24 : 14;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = isBlocked ? '#ffffff' : '#00e5ff';
+        ctx.shadowBlur = isBlocked ? 24 : 14;
+      }
 
       // Draw outer curved shield arc
       const halfArc = enemy.shieldArc / 2;
@@ -1291,8 +1404,10 @@ class CanvasRenderer {
     // Internal magma fissures / glowing neon synthwave veins
     ctx.strokeStyle = '#ff5500';
     ctx.lineWidth = 1.8;
-    ctx.shadowColor = '#ff5500';
-    ctx.shadowBlur = 8;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ff5500';
+      ctx.shadowBlur = 8;
+    }
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(-r * 0.5, -r * 0.3);
@@ -1527,8 +1642,10 @@ class CanvasRenderer {
         ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = '#bd00ff';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#bd00ff';
-        ctx.shadowBlur = 15;
+        if (this.allowShadowBlur) {
+          ctx.shadowColor = '#bd00ff';
+          ctx.shadowBlur = 15;
+        }
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -1558,8 +1675,10 @@ class CanvasRenderer {
       if (e.type === 'nano_repair' && e.healTarget && e.healTarget.hp > 0) {
         ctx.strokeStyle = '#00ff66';
         ctx.lineWidth = 2.5;
-        ctx.shadowColor = '#00ff66';
-        ctx.shadowBlur = 12;
+        if (this.allowShadowBlur) {
+          ctx.shadowColor = '#00ff66';
+          ctx.shadowBlur = 12;
+        }
         ctx.beginPath();
         ctx.moveTo(e.x, e.y);
         ctx.lineTo(e.healTarget.x, e.healTarget.y);
@@ -1570,8 +1689,10 @@ class CanvasRenderer {
       if (e.type === 'matrix_weaver' && e.weaverPartner && e.weaverPartner.hp > 0) {
         ctx.strokeStyle = '#00ffcc';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#00ffcc';
-        ctx.shadowBlur = 14;
+        if (this.allowShadowBlur) {
+          ctx.shadowColor = '#00ffcc';
+          ctx.shadowBlur = 14;
+        }
         ctx.setLineDash([12, 6]);
         ctx.lineDashOffset = -performance.now() * 0.02;
         ctx.beginPath();
@@ -1621,8 +1742,10 @@ class CanvasRenderer {
       const hoverScale = 1.0 + Math.sin(time * 1.8) * 0.015;
       ctx.scale(hoverScale, hoverScale);
 
-      ctx.shadowColor = isFlashing ? '#ffffff' : (enemy.color || '#ff007f');
-      ctx.shadowBlur = isFlashing ? 35 : 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = isFlashing ? '#ffffff' : (enemy.color || '#ff007f');
+        ctx.shadowBlur = isFlashing ? 35 : 18;
+      }
 
       if (isFlashing) {
         const tinted = this.getTintedBossSprite(sprite, true);
@@ -1684,8 +1807,10 @@ class CanvasRenderer {
       // 6 Biomechanical Undulating Tentacles behind the carapace
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#b700ff';
-      ctx.shadowColor = '#e000ff';
-      ctx.shadowBlur = 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#e000ff';
+        ctx.shadowBlur = 18;
+      }
 
       for (let t = 0; t < 6; t++) {
         const baseAng = Math.PI - 1.25 + (t / 5) * 2.5;
@@ -1818,8 +1943,10 @@ class CanvasRenderer {
     }
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.2;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 10;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -1847,8 +1974,10 @@ class CanvasRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = k % 2 === 0 ? '#ffe600' : '#ff00aa';
-      ctx.shadowColor = ctx.fillStyle;
-      ctx.shadowBlur = 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 18;
+      }
       ctx.beginPath();
       ctx.arc(nx, ny, 6, 0, Math.PI * 2);
       ctx.fill();
@@ -1864,8 +1993,10 @@ class CanvasRenderer {
     // 4-point diamond core
     const diamondR = r * 0.22 * corePulse;
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffe600';
-    ctx.shadowBlur = 24;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ffe600';
+      ctx.shadowBlur = 24;
+    }
     ctx.beginPath();
     ctx.moveTo(diamondR, 0);
     ctx.lineTo(0, diamondR * 0.7);
@@ -1912,8 +2043,10 @@ class CanvasRenderer {
     mawGrad.addColorStop(0.4, '#00f3ff');
     mawGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = mawGrad;
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 22;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 22;
+    }
     ctx.beginPath();
     ctx.arc(mawX, 0, 18 * mawPulse, 0, Math.PI * 2);
     ctx.fill();
@@ -1921,8 +2054,10 @@ class CanvasRenderer {
     // Twin Piercing Emerald Dragon Eyes [+size * 0.27, ±size * 0.1]
     const eyeYOffsets = [-size * 0.1, size * 0.1];
     ctx.fillStyle = '#00ffcc';
-    ctx.shadowColor = '#00ffcc';
-    ctx.shadowBlur = 14;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#00ffcc';
+      ctx.shadowBlur = 14;
+    }
     eyeYOffsets.forEach(ey => {
       ctx.beginPath();
       ctx.ellipse(size * 0.27, ey, 5.5, 2.8, 0, 0, Math.PI * 2);
@@ -1949,8 +2084,10 @@ class CanvasRenderer {
     ctx.scale(1, 0.42);
     ctx.strokeStyle = 'rgba(0, 255, 204, 0.55)';
     ctx.lineWidth = 2.2;
-    ctx.shadowColor = '#00ffcc';
-    ctx.shadowBlur = 12;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#00ffcc';
+      ctx.shadowBlur = 12;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, size * 0.38, 0, Math.PI * 2);
     ctx.stroke();
@@ -1982,8 +2119,10 @@ class CanvasRenderer {
     // Metallic iris aperture ring with 8 tick marks
     ctx.strokeStyle = '#00ffcc';
     ctx.lineWidth = 2.5;
-    ctx.shadowColor = '#00ffcc';
-    ctx.shadowBlur = 16;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#00ffcc';
+      ctx.shadowBlur = 16;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, eyeR, 0, Math.PI * 2);
     ctx.stroke();
@@ -2049,8 +2188,10 @@ class CanvasRenderer {
     sacGrad.addColorStop(0.65, 'rgba(183, 0, 255, 0.4)');
     sacGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = sacGrad;
-    ctx.shadowColor = '#39ff14';
-    ctx.shadowBlur = 24;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#39ff14';
+      ctx.shadowBlur = 24;
+    }
     ctx.beginPath();
     ctx.arc(sacX, 0, sacR, 0, Math.PI * 2);
     ctx.fill();
@@ -2083,8 +2224,10 @@ class CanvasRenderer {
     eyes.forEach(([ex, ey], idx) => {
       const ep = 1.0 + Math.sin(time * 4 + idx * 0.8) * 0.25;
       ctx.fillStyle = '#ff0055';
-      ctx.shadowColor = '#ff0055';
-      ctx.shadowBlur = 14;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#ff0055';
+        ctx.shadowBlur = 14;
+      }
       ctx.beginPath();
       ctx.arc(ex, ey, 3.8 * ep, 0, Math.PI * 2);
       ctx.fill();
@@ -2120,8 +2263,10 @@ class CanvasRenderer {
       ctx.save();
       ctx.rotate(lyr.speed);
       ctx.fillStyle = lyr.col;
-      ctx.shadowColor = lyr.col;
-      ctx.shadowBlur = 24;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = lyr.col;
+        ctx.shadowBlur = 24;
+      }
       ctx.beginPath();
       ctx.arc(0, 0, lyr.r, 0, Math.PI * 2);
       ctx.fill();
@@ -2142,8 +2287,10 @@ class CanvasRenderer {
       const p1y = Math.sin(pa + 0.2) * coreR;
 
       ctx.strokeStyle = p % 2 === 0 ? '#ff4400' : '#ffe600';
-      ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 18;
+      }
       ctx.beginPath();
       ctx.moveTo(p0x, p0y);
       ctx.quadraticCurveTo(pMidX, pMidY, p1x, p1y);
@@ -2153,8 +2300,10 @@ class CanvasRenderer {
     // Twin Blazing Molten Eyes at [+size * 0.25, ±size * 0.12]
     [-size * 0.12, size * 0.12].forEach(ey => {
       ctx.fillStyle = '#ffe600';
-      ctx.shadowColor = '#ff4400';
-      ctx.shadowBlur = 16;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#ff4400';
+        ctx.shadowBlur = 16;
+      }
       ctx.beginPath();
       ctx.ellipse(size * 0.25, ey, 6, 3, 0.2 * Math.sign(ey), 0, Math.PI * 2);
       ctx.fill();
@@ -2180,8 +2329,10 @@ class CanvasRenderer {
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = '#ff003c';
     ctx.lineWidth = 3.5;
-    ctx.shadowColor = '#ff00aa';
-    ctx.shadowBlur = 24;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ff00aa';
+      ctx.shadowBlur = 24;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, singR * (1.0 + Math.sin(time * 4) * 0.1), 0, Math.PI * 2);
     ctx.stroke();
@@ -2200,8 +2351,10 @@ class CanvasRenderer {
     hydraEyes.forEach(([hx, hy], idx) => {
       const ep = 1.0 + Math.sin(time * 3 + idx) * 0.25;
       ctx.fillStyle = '#ff003c';
-      ctx.shadowColor = '#ff003c';
-      ctx.shadowBlur = 16;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#ff003c';
+        ctx.shadowBlur = 16;
+      }
       ctx.beginPath();
       ctx.arc(hx, hy, 4.5 * ep, 0, Math.PI * 2);
       ctx.fill();
@@ -2231,8 +2384,10 @@ class CanvasRenderer {
     grad.addColorStop(0.35, '#9900ff');
     grad.addColorStop(1, 'transparent');
     ctx.fillStyle = grad;
-    ctx.shadowColor = '#bd00ff';
-    ctx.shadowBlur = 24;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#bd00ff';
+      ctx.shadowBlur = 24;
+    }
     ctx.beginPath();
     ctx.arc(coreX, 0, coreR, 0, Math.PI * 2);
     ctx.fill();
@@ -2240,8 +2395,10 @@ class CanvasRenderer {
     // 3 Procedural Violet Lightning Arcs crackling across the delta wings
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#bd00ff';
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 12;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
+    }
 
     for (let l = 0; l < 3; l++) {
       const lSide = l % 2 === 0 ? -1 : 1;
@@ -2260,8 +2417,10 @@ class CanvasRenderer {
 
     // Antimatter Spinal Lance Prow Flare [+size * 0.44, 0]
     ctx.fillStyle = '#ff00aa';
-    ctx.shadowColor = '#ff00aa';
-    ctx.shadowBlur = 18;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ff00aa';
+      ctx.shadowBlur = 18;
+    }
     ctx.beginPath();
     ctx.arc(size * 0.44, 0, 5, 0, Math.PI * 2);
     ctx.fill();
@@ -2292,8 +2451,10 @@ class CanvasRenderer {
     beamGrad.addColorStop(0.3, '#ff0055');
     beamGrad.addColorStop(1, 'transparent');
     ctx.fillStyle = beamGrad;
-    ctx.shadowColor = '#ff0055';
-    ctx.shadowBlur = 18;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ff0055';
+      ctx.shadowBlur = 18;
+    }
     ctx.beginPath();
     ctx.arc(bridgeX + scanOffset, 0, 8, 0, Math.PI * 2);
     ctx.fill();
@@ -2305,8 +2466,10 @@ class CanvasRenderer {
     const ventPulse = 0.5 + Math.sin(time * 3.5) * 0.35;
     const ventYOffsets = [-size * 0.22, size * 0.22];
     ctx.fillStyle = `rgba(255, 120, 0, ${ventPulse})`;
-    ctx.shadowColor = '#ff7800';
-    ctx.shadowBlur = 14;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = '#ff7800';
+      ctx.shadowBlur = 14;
+    }
 
     ventYOffsets.forEach(vy => {
       ctx.fillRect(-size * 0.18, vy - 4, 16, 8);
@@ -2340,8 +2503,10 @@ class CanvasRenderer {
       ctx.save();
       ctx.translate(mf.localX, mf.localY);
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 24 * life;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 24 * life;
+      }
       ctx.globalAlpha = life;
 
       // Central incandescent core
@@ -2392,8 +2557,10 @@ class CanvasRenderer {
 
     const hpRatio = Math.max(0, boss.hp / boss.maxHp);
     ctx.fillStyle = boss.color;
-    ctx.shadowColor = boss.color;
-    ctx.shadowBlur = 10;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = boss.color;
+      ctx.shadowBlur = 10;
+    }
     ctx.fillRect(bx, by, barWidth * hpRatio, barHeight);
 
     ctx.restore();
@@ -2472,14 +2639,18 @@ class CanvasRenderer {
       ctx.lineTo(0, 0);
       ctx.stroke();
     } else {
-      // Sleek Cyber Laser Dart
+      // Sleek Cyber Laser Dart (gradient-free fast fill on mobile to avoid per-bullet allocations)
       const len = Math.max(12, r * 3.0);
-      const grad = ctx.createLinearGradient(r * 1.2, 0, -len, 0);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.3, col);
-      grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
-
-      ctx.fillStyle = grad;
+      if (this.isMobile) {
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.72;
+      } else {
+        const grad = ctx.createLinearGradient(r * 1.2, 0, -len, 0);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.3, col);
+        grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = grad;
+      }
       ctx.beginPath();
       ctx.moveTo(r * 1.2, 0);
       ctx.lineTo(0, r * 0.7);
@@ -2489,6 +2660,7 @@ class CanvasRenderer {
       ctx.fill();
 
       // Sharp white photon core
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(0, 0, Math.max(1, r * 0.4), 0, Math.PI * 2);
@@ -2559,15 +2731,19 @@ class CanvasRenderer {
       ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // High-Velocity Red/Orange Plasma Comet Dart (Pointed needle nose + fiery plasma wake)
+      // High-Velocity Red/Orange Plasma Comet Dart (gradient-free fast fill on mobile)
       const tailLen = Math.max(16, r * 2.8);
-      const grad = ctx.createLinearGradient(r * 1.4, 0, -tailLen, 0);
-      grad.addColorStop(0, '#ffffff'); // Incandescent white-hot tip
-      grad.addColorStop(0.25, '#ffdd00'); // Searing flare
-      grad.addColorStop(0.55, '#ff2200'); // Danger crimson
-      grad.addColorStop(1, 'rgba(255, 0, 60, 0)'); // Dissipating wake
-
-      ctx.fillStyle = grad;
+      if (this.isMobile) {
+        ctx.fillStyle = '#ff3300';
+        ctx.globalAlpha = 0.78;
+      } else {
+        const grad = ctx.createLinearGradient(r * 1.4, 0, -tailLen, 0);
+        grad.addColorStop(0, '#ffffff'); // Incandescent white-hot tip
+        grad.addColorStop(0.25, '#ffdd00'); // Searing flare
+        grad.addColorStop(0.55, '#ff2200'); // Danger crimson
+        grad.addColorStop(1, 'rgba(255, 0, 60, 0)'); // Dissipating wake
+        ctx.fillStyle = grad;
+      }
       ctx.beginPath();
       ctx.moveTo(r * 1.4, 0); // Sharp forward nose
       ctx.lineTo(0, r * 0.95);
@@ -2577,6 +2753,7 @@ class CanvasRenderer {
       ctx.fill();
 
       // Searing core spark
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(0, 0, Math.max(1.5, r * 0.4), 0, Math.PI * 2);
@@ -2602,8 +2779,10 @@ class CanvasRenderer {
     ctx.strokeStyle = sw.color;
     ctx.globalAlpha = alpha;
     ctx.lineWidth = Math.max(1, 8 * (1 - progress));
-    ctx.shadowColor = sw.color;
-    ctx.shadowBlur = 20;
+    if (this.allowShadowBlur) {
+      ctx.shadowColor = sw.color;
+      ctx.shadowBlur = 20;
+    }
 
     ctx.beginPath();
     ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
@@ -2626,8 +2805,10 @@ class CanvasRenderer {
       // Outer plasma glow
       ctx.strokeStyle = col;
       ctx.lineWidth = (arc.width || 3.0) * (0.6 + alpha * 0.4);
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 18;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 18;
+      }
       ctx.globalAlpha = alpha;
 
       ctx.beginPath();
@@ -2640,7 +2821,7 @@ class CanvasRenderer {
       // Inner electric core (pure white-hot arc)
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = Math.max(1, (arc.width || 3.0) * 0.4);
-      ctx.shadowBlur = 6;
+      if (this.allowShadowBlur) ctx.shadowBlur = 6;
       ctx.beginPath();
       arc.segments.forEach((pt, idx) => {
         if (idx === 0) ctx.moveTo(pt.x, pt.y);
@@ -2680,8 +2861,7 @@ class CanvasRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#00ff88';
-      ctx.shadowColor = '#00ff88';
-      ctx.shadowBlur = 12;
+      if (this.allowShadowBlur) { ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 12; }
       ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2691,8 +2871,7 @@ class CanvasRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#ff0055';
-      ctx.shadowColor = '#ff0055';
-      ctx.shadowBlur = 12;
+      if (this.allowShadowBlur) { ctx.shadowColor = '#ff0055'; ctx.shadowBlur = 12; }
       ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2702,8 +2881,7 @@ class CanvasRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#00f3ff';
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 12;
+      if (this.allowShadowBlur) { ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 12; }
       ctx.font = '700 18px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2717,8 +2895,7 @@ class CanvasRenderer {
       const ringR = 14 + Math.sin(now * 4) * 2.5;
       ctx.strokeStyle = '#00f3ff';
       ctx.lineWidth = 2.0;
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 14;
+      if (this.allowShadowBlur) { ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 14; }
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
       ctx.stroke();
@@ -2776,8 +2953,10 @@ class CanvasRenderer {
       ctx.rotate(now);
       ctx.strokeStyle = col;
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 16;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 16;
+      }
       ctx.beginPath();
       for (let s = 0; s < 6; s++) {
         const ang = (Math.PI / 3) * s;
@@ -2798,7 +2977,7 @@ class CanvasRenderer {
 
       // 5. Rarity diamond marker underneath
       ctx.fillStyle = col;
-      ctx.shadowBlur = 8;
+      if (this.allowShadowBlur) ctx.shadowBlur = 8;
       ctx.font = '900 10px "Orbitron", sans-serif';
       ctx.fillText('✦ LOOT ✦', 0, 22);
 
@@ -2812,8 +2991,10 @@ class CanvasRenderer {
       // Outer tactical targeting brackets
       ctx.strokeStyle = '#00f3ff';
       ctx.lineWidth = 1.8;
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 12;
+      if (this.allowShadowBlur) {
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 12;
+      }
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
       ctx.stroke();
@@ -2983,8 +3164,7 @@ class CanvasRenderer {
     ctx.rotate(this.reticleAngle);
 
     ctx.strokeStyle = '#00f3ff';
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 8;
+    if (this.allowShadowBlur) { ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 8; }
     ctx.lineWidth = 1.5;
 
     // Outer brackets
@@ -3000,8 +3180,7 @@ class CanvasRenderer {
 
     // Inner laser dot
     ctx.fillStyle = '#ff0055';
-    ctx.shadowColor = '#ff0055';
-    ctx.shadowBlur = 10;
+    if (this.allowShadowBlur) { ctx.shadowColor = '#ff0055'; ctx.shadowBlur = 10; }
     ctx.beginPath();
     ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -3038,13 +3217,15 @@ class CanvasRenderer {
       ctx.restore();
     }
 
-    // Show FPS in top-right corner if enabled
+    // Show FPS cleanly (below radar box on mobile so it never overlaps minimap/pause)
     if (this.showFps) {
       ctx.save();
-      ctx.font = '700 12px "Orbitron", sans-serif';
+      ctx.font = '700 11px "Orbitron", sans-serif';
       ctx.fillStyle = this.fps >= 55 ? '#00ff66' : (this.fps >= 30 ? '#ffe600' : '#ff0055');
       ctx.textAlign = 'right';
-      ctx.fillText(`${this.fps} FPS`, this.width - 24, 28);
+      const fpsX = this.width - (this.isMobile ? 12 : 24);
+      const fpsY = this.isMobile ? 92 : 28;
+      ctx.fillText(`${this.fps} FPS`, fpsX, fpsY);
       ctx.restore();
     }
   }

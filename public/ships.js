@@ -1155,8 +1155,10 @@ class ShipRenderer {
     ctx.save();
     ctx.scale(1.0, 0.42);
     ctx.strokeStyle = glowColor;
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 12;
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 12;
+    }
     ctx.lineWidth = 1.6;
     ctx.setLineDash([6, 5]);
     ctx.beginPath();
@@ -1207,8 +1209,10 @@ class ShipRenderer {
 
       // 2. Glow Aura
       ctx.save();
-      ctx.shadowColor = isOverdrive ? '#ffe600' : (isFlashing ? '#ffffff' : mainColor);
-      ctx.shadowBlur = isFlashing ? 28 : (isOverdrive ? 26 : 14);
+      if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+        ctx.shadowColor = isOverdrive ? '#ffe600' : (isFlashing ? '#ffffff' : mainColor);
+        ctx.shadowBlur = isFlashing ? 28 : (isOverdrive ? 26 : 14);
+      }
 
       // 3. Draw 2D Top-Down Sprite with Pixel-Perfect Silhouette Masking (NO square artifacts!)
       if (isFlashing || isOverdrive) {
@@ -1228,8 +1232,10 @@ class ShipRenderer {
 
   static renderVectorFallback(ctx, shipConfig, player, mainColor, secColor) {
     ctx.save();
-    ctx.shadowColor = mainColor;
-    ctx.shadowBlur = player.flashTimer > 0 ? 28 : (player.isOverdrive ? 26 : 14);
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = mainColor;
+      ctx.shadowBlur = player.flashTimer > 0 ? 28 : (player.isOverdrive ? 26 : 14);
+    }
     const shipId = shipConfig.id;
     if (shipId === 'vortex_apex') {
       this.drawVortexApex(ctx, mainColor, secColor, player);
@@ -1475,8 +1481,10 @@ class ShipRenderer {
     ctx.save();
     const corePulse = 1 + Math.sin(performance.now() * 0.01) * 0.2;
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffe600';
-    ctx.shadowBlur = 18;
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = '#ffe600';
+      ctx.shadowBlur = 18;
+    }
     ctx.beginPath();
     ctx.arc(2, 0, 7 * corePulse, 0, Math.PI * 2);
     ctx.fill();
@@ -1676,8 +1684,10 @@ class ShipRenderer {
     ctx.save();
     const corePulse = 1 + Math.sin(t * 4) * 0.25;
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#00ffaa';
-    ctx.shadowBlur = 18;
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = '#00ffaa';
+      ctx.shadowBlur = 18;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, 6 * corePulse, 0, Math.PI * 2);
     ctx.fill();
@@ -1707,8 +1717,10 @@ class ShipRenderer {
 
       // Diamond Prism Shard
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = '#00ffaa';
-      ctx.shadowBlur = 10;
+      if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+        ctx.shadowColor = '#00ffaa';
+        ctx.shadowBlur = 10;
+      }
       ctx.beginPath();
       ctx.moveTo(px, py - 4.5);
       ctx.lineTo(px + 4.5, py);
@@ -1860,8 +1872,10 @@ class ShipRenderer {
     ctx.save();
     const corePulse = 1 + Math.sin(t * 3) * 0.2;
     ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = mainColor;
-    ctx.shadowBlur = 15;
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = mainColor;
+      ctx.shadowBlur = 15;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, 5 * corePulse, 0, Math.PI * 2);
     ctx.fill();
@@ -2148,8 +2162,10 @@ class ShipRenderer {
     ctx.save();
     const corePulse = 1 + Math.sin(t * 4) * 0.2;
     ctx.fillStyle = '#021008';
-    ctx.shadowColor = mainColor;
-    ctx.shadowBlur = 18;
+    if (window.CanvasRenderer && window.CanvasRenderer.allowShadowBlur) {
+      ctx.shadowColor = mainColor;
+      ctx.shadowBlur = 18;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, 7 * corePulse, 0, Math.PI * 2);
     ctx.fill();

@@ -95,6 +95,11 @@ class NeonOverdrive {
 
     // Detect device profile (Mobile Phone vs PC Desktop)
     this.detectDeviceProfile();
+    this.targetFrameIntervalMs = 0;
+    this.updateFpsLimit();
+    this._lastRadarTime = 0;
+    this._hudCache = {};
+    this._lightsPool = [];
     const effZoom = this.getEffectiveZoom();
     this.renderer.camera.targetZoom = effZoom;
     this.renderer.camera.zoom = effZoom;
@@ -117,8 +122,36 @@ class NeonOverdrive {
     this.setupInitialLoadout();
     this.initSpatialGrid();
 
+    // Auto-pause and halt rendering when app/tab moves to background to save mobile battery
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (this.state === 'playing') {
+          this.togglePause();
+        }
+      } else {
+        this.lastTime = performance.now();
+        if (this.state !== 'playing') {
+          this.needsStaticRender = true;
+        }
+      }
+    });
+
     // Start requestAnimationFrame loop
     requestAnimationFrame((t) => this.gameLoop(t));
+  }
+
+  updateFpsLimit() {
+    const mode = window.settingsManager ? window.settingsManager.get('fpsLimit') : 'auto';
+    if (mode === '30') {
+      this.targetFrameIntervalMs = 31.0;
+    } else if (mode === '60') {
+      this.targetFrameIntervalMs = 15.0; // Paces smoothly at 60Hz on 120Hz AMOLED (S21 FE)
+    } else if (mode === '120') {
+      this.targetFrameIntervalMs = this.isMobilePhone ? 7.5 : 0;
+    } else {
+      // Auto: 60 FPS cool cap on mobile phones/tablets, uncapped on desktop
+      this.targetFrameIntervalMs = (this.isMobilePhone || this.isTouchDevice) ? 15.0 : 0;
+    }
   }
 
   initSpatialGrid() {
@@ -147,9 +180,17 @@ class NeonOverdrive {
 
     for (let i = 0; i < len; i++) {
       const e = enemies[i];
-      const cx = Math.max(0, Math.min(cols - 1, (e.x / cellSize) | 0));
-      const cy = Math.max(0, Math.min(rows - 1, (e.y / cellSize) | 0));
-      this.enemyGrid[cy * cols + cx].push(e);
+      const er = e.radius || 20;
+      const minCX = Math.max(0, ((e.x - er) / cellSize) | 0);
+      const maxCX = Math.min(cols - 1, ((e.x + er) / cellSize) | 0);
+      const minCY = Math.max(0, ((e.y - er) / cellSize) | 0);
+      const maxCY = Math.min(rows - 1, ((e.y + er) / cellSize) | 0);
+      for (let cy = minCY; cy <= maxCY; cy++) {
+        const rowOff = cy * cols;
+        for (let cx = minCX; cx <= maxCX; cx++) {
+          this.enemyGrid[rowOff + cx].push(e);
+        }
+      }
     }
   }
 
@@ -326,8 +367,8 @@ class NeonOverdrive {
           }
         }
 
-        // If in game and not game-over, toggle pause
-        if (this.state === 'playing' || this.state === 'paused') {
+        // If in game and not dying/game-over, toggle pause
+        if ((this.state === 'playing' || this.state === 'paused') && this.player && !this.player.isDead) {
           this.togglePause();
         }
         return;
@@ -388,18 +429,26 @@ class NeonOverdrive {
 
     window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Window resize handler to maintain device profile & zoom
-    window.addEventListener('resize', () => {
+    // Window resize / orientation handler to maintain device profile, canvas backing & zoom
+    const handleViewportChange = () => {
       this.detectDeviceProfile();
+      this.updateFpsLimit();
+      if (this.renderer && this.renderer.resize) {
+        this.renderer.resize();
+      }
       const zoom = this.getEffectiveZoom();
       this.renderer.camera.targetZoom = zoom;
       if (this.touchJoystick) {
         this.touchJoystick.maxRadius = this.isMobilePhone ? 42 : 55;
       }
-      if (this.state !== 'playing') {
+      if (this.state === 'playing') {
+        this.showTouchControls();
+      } else {
         this.needsStaticRender = true;
       }
-    });
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
 
     // ==========================================
     // MOBILE / TABLET TOUCH JOYSTICK & CONTROLS
@@ -568,6 +617,8 @@ class NeonOverdrive {
   }
 
   startNewGame(sectorId = null) {
+    clearTimeout(this._deathTimeout);
+    this._deathTimeout = null;
     window.soundEngine.ensureContext();
     window.soundEngine.startMusic();
 
@@ -739,6 +790,9 @@ class NeonOverdrive {
   }
 
   togglePause() {
+    if (!this.player || this.player.isDead || this.state === 'dying' || this.state === 'gameover' || this.state === 'victory') {
+      return;
+    }
     if (this.state === 'playing') {
       this.state = 'paused';
       this.needsStaticRender = true;
@@ -760,13 +814,15 @@ class NeonOverdrive {
   }
 
   returnToMainMenu(preserveActiveRun = true) {
-    if (preserveActiveRun && this.player && !this.player.isDead && (this.state === 'playing' || this.state === 'paused')) {
+    const canPreserve = preserveActiveRun && this.player && !this.player.isDead &&
+      (this.state === 'playing' || this.state === 'paused');
+    if (canPreserve) {
       this.state = 'paused';
       this.needsStaticRender = true;
       this.hasActiveRun = true;
       this.hideTouchControls();
       const pauseMenu = document.getElementById('pauseMenu');
-      if (pauseMenu) pauseMenu.classList.add('hidden');
+      if (pauseMenu) pauseMenu.classList.remove('hidden');
       if (window.soundEngine) window.soundEngine.stopMusic();
       const startMenu = document.getElementById('startMenu');
       if (startMenu) startMenu.classList.remove('hidden');
@@ -774,6 +830,8 @@ class NeonOverdrive {
       return;
     }
 
+    clearTimeout(this._deathTimeout);
+    this._deathTimeout = null;
     this.hasActiveRun = false;
     this.state = 'menu';
     this.needsStaticRender = true;
@@ -1004,17 +1062,6 @@ class NeonOverdrive {
   announceOverdriveReady() {
     if (this._overdriveReadyAnnounced) return;
     this._overdriveReadyAnnounced = true;
-    const assistant = window.ariaAssistant || window.botAssistant;
-    if (assistant && typeof assistant.say === 'function') {
-      const isRu = (window.i18n && window.i18n.getCurrentLanguage && window.i18n.getCurrentLanguage() === 'ru') ||
-                   (localStorage.getItem('galaxy_selected_language') === 'ru');
-      assistant.say(
-        isRu ? 'Квантовая перегрузка готова к активации!' : 'Overdrive matrix fully charged! Unleash fury!',
-        isRu ? 'ПЕРЕГРУЗКА ГОТОВА' : 'OVERDRIVE READY',
-        3000,
-        'assets/audio/aria_overdrive_ready.wav'
-      );
-    }
   }
 
   showBossAlert(name, subtitle) {
@@ -1125,17 +1172,36 @@ class NeonOverdrive {
   gameLoop(now) {
     requestAnimationFrame((t) => this.gameLoop(t));
 
+    if (document.hidden) return;
+
     if (!this.lastTime) this.lastTime = now;
     const elapsed = now - this.lastTime;
 
-    // Mobile frame limiter: allows full 120Hz (120 FPS, ~8.0ms) on high-refresh flagships (Samsung Galaxy S21 FE),
-    // while preventing runaway CPU spin on ultra-fast rAF loops.
-    if (this.isMobilePhone && elapsed < 7.5) return;
+    // When idle in menu/pause/gameover, throttle checks so phone CPU/GPU drops near 0%
+    if (this.state !== 'playing' && this.state !== 'dying') {
+      if (this.needsStaticRender) {
+        this.render();
+        this.needsStaticRender = false;
+        this.lastTime = now;
+      } else if (elapsed < 200) {
+        return;
+      } else {
+        this.lastTime = now;
+      }
+      return;
+    }
+
+    // Active gameplay pacing: 60 FPS cool mode on mobile (15ms ticks cleanly at 60Hz on 120Hz displays)
+    if (this.targetFrameIntervalMs > 0 && elapsed < this.targetFrameIntervalMs) return;
 
     const dt = Math.min(elapsed / 1000, 0.08);
     this.lastTime = now;
 
     if (this.state === 'playing') {
+      if (!this.player || this.player.isDead) {
+        this.triggerGameOver();
+        return;
+      }
       this.mouse.worldX = this.player.x + (this.mouse.x - window.innerWidth / 2) / this.renderer.camera.zoom;
       this.mouse.worldY = this.player.y + (this.mouse.y - window.innerHeight / 2) / this.renderer.camera.zoom;
 
@@ -1145,11 +1211,15 @@ class NeonOverdrive {
         this.updateSimulation(dt);
       }
       this.render();
-    } else {
-      if (this.needsStaticRender) {
-        this.render();
-        this.needsStaticRender = false;
+    } else if (this.state === 'dying') {
+      if (this.renderer.hitStopTimer > 0) {
+        this.renderer.hitStopTimer -= dt;
+      } else {
+        this.updateShockwaves(dt);
+        this.renderer.particles.update(dt);
+        this.renderer.camera.update(dt, this.player, this.mouse.worldX, this.mouse.worldY, this.arenaSize, this.renderer.width, this.renderer.height);
       }
+      this.render();
     }
   }
 
@@ -1191,16 +1261,16 @@ class NeonOverdrive {
       }
       if (this.damageFreeTimer >= 20 && !this.damageFreeMilestones[20]) {
         this.damageFreeMilestones[20] = true;
-        this.showStreakCallout('phantom', '🛡️ PHANTOM SHIELD x20s!', '+10 💎 FLAWLESS 20 SEC', 10);
+        this.showStreakCallout('phantom', 'UNTOUCHABLE 20s', '+10 💎', 10);
       } else if (this.damageFreeTimer >= 40 && !this.damageFreeMilestones[40]) {
         this.damageFreeMilestones[40] = true;
-        this.showStreakCallout('kinetic_zero', '⚡ KINETIC ZERO x40s!', '+20 💎 FLAWLESS 40 SEC', 20);
+        this.showStreakCallout('kinetic_zero', 'EVASION 40s', '+20 💎', 20);
       } else if (this.damageFreeTimer >= 60 && !this.damageFreeMilestones[60]) {
         this.damageFreeMilestones[60] = true;
-        this.showStreakCallout('pristine', '💠 PRISTINE MATRIX x60s!', '+35 💎 FLAWLESS 60 SEC', 35);
+        this.showStreakCallout('pristine', 'FLAWLESS 60s', '+35 💎', 35);
       } else if (this.damageFreeTimer >= 90 && !this.damageFreeMilestones[90]) {
         this.damageFreeMilestones[90] = true;
-        this.showStreakCallout('transcendent', '✨ TRANSCENDENT ASCENT x90s!', '+50 💎 FLAWLESS 90 SEC', 50);
+        this.showStreakCallout('transcendent', 'ACE PILOT 90s', '+50 💎', 50);
       }
     }
 
@@ -1279,7 +1349,11 @@ class NeonOverdrive {
     this.renderer.camera.update(dt, this.player, this.mouse.worldX, this.mouse.worldY, this.arenaSize, this.renderer.width, this.renderer.height);
 
     this.updateHUD();
-    this.renderRadar();
+    const radarNow = performance.now();
+    if (!this._lastRadarTime || radarNow - this._lastRadarTime >= 85) {
+      this._lastRadarTime = radarNow;
+      this.renderRadar();
+    }
   }
 
   updatePlayer(dt) {
@@ -1853,7 +1927,7 @@ class NeonOverdrive {
     const isRu = (typeof i18n !== 'undefined' && i18n.currentLocale === 'ru') ||
                  (localStorage.getItem('galaxy_selected_language') === 'ru');
     const title = isRu ? '🎯 ДРОН-СНАЙПЕР В БОЮ!' : '🎯 TACTICAL DRONE ONLINE!';
-    const sub = isRu ? 'ПРИЦЕЛ МЫШИ: ЗАЖМИТЕ ЛКМ ДЛЯ СТРЕЛЬБЫ' : 'MOUSE RETICLE: HOLD LMB TO SNIPE';
+    const sub = isRu ? 'ЛАЗЕРНОЕ НАВЕДЕНИЕ АКТИВНО' : 'LASER TARGETING ACTIVE';
     this.showStreakCallout('drone_online', title, sub, 0);
 
     if (window.soundEngine && window.soundEngine.playLevelUp) {
@@ -1950,7 +2024,8 @@ class NeonOverdrive {
       pierce: 3 + (d.level || 0),
       life: 0.95,
       isCrit: isCrit,
-      isSniperSlug: true
+      isSniperSlug: true,
+      hitList: new Set()
     });
 
     // Muzzle flash & shockwave ring
@@ -1993,8 +2068,10 @@ class NeonOverdrive {
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = 'rgba(0, 255, 238, 0.45)';
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 8;
+    if (this.renderer && this.renderer.allowShadowBlur) {
+      ctx.shadowColor = '#00ffff';
+      ctx.shadowBlur = 8;
+    }
     ctx.beginPath();
     ctx.moveTo(d.x, d.y);
     ctx.lineTo(mx, my);
@@ -2020,8 +2097,10 @@ class NeonOverdrive {
     ctx.fillStyle = '#0a1622';
     ctx.strokeStyle = '#00f3ff';
     ctx.lineWidth = 2;
-    ctx.shadowColor = '#00f3ff';
-    ctx.shadowBlur = 10;
+    if (this.renderer && this.renderer.allowShadowBlur) {
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 10;
+    }
 
     // Wing geometry
     ctx.beginPath();
@@ -2060,8 +2139,10 @@ class NeonOverdrive {
     ctx.rotate(bracketRot);
     ctx.strokeStyle = d.cooldownTimer <= 0 ? '#00ffcc' : '#ffaa00';
     ctx.lineWidth = 2;
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 12;
+    if (this.renderer && this.renderer.allowShadowBlur) {
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 12;
+    }
 
     const bSize = 14;
     // 4 Corner Brackets
@@ -2506,10 +2587,11 @@ class NeonOverdrive {
       const cols = this.gridCols;
       const rows = this.gridRows;
 
-      const minCX = Math.max(0, ((bx - br - 35) / cellSize) | 0);
-      const maxCX = Math.min(cols - 1, ((bx + br + 35) / cellSize) | 0);
-      const minCY = Math.max(0, ((by - br - 35) / cellSize) | 0);
-      const maxCY = Math.min(rows - 1, ((by + br + 35) / cellSize) | 0);
+      const minCX = Math.max(0, ((bx - br) / cellSize) | 0);
+      const maxCX = Math.min(cols - 1, ((bx + br) / cellSize) | 0);
+      const minCY = Math.max(0, ((by - br) / cellSize) | 0);
+      const maxCY = Math.min(rows - 1, ((by + br) / cellSize) | 0);
+      if (!b.hitList) b.hitList = new Set();
 
       let bulletDone = false;
 
@@ -2889,25 +2971,25 @@ class NeonOverdrive {
     this.comboTimer = 3.5;
     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
-    // Kill combo streak callouts & rewards (balanced sci-fi announcer rewards)
+    // Kill combo streak callouts & rewards
     if (this.combo >= 10 && !this.comboMilestones[10]) {
       this.comboMilestones[10] = true;
-      this.showStreakCallout('surge', '⚡ OVERDRIVE SURGE x10!', '+5 💎 SURGE BONUS', 5);
+      this.showStreakCallout('surge', 'COMBO x10', '+5 💎', 5);
     } else if (this.combo >= 25 && !this.comboMilestones[25]) {
       this.comboMilestones[25] = true;
-      this.showStreakCallout('vortex', '🌀 APEX VORTEX x25!', '+10 💎 VORTEX BONUS', 10);
+      this.showStreakCallout('vortex', 'COMBO x25', '+10 💎', 10);
     } else if (this.combo >= 50 && !this.comboMilestones[50]) {
       this.comboMilestones[50] = true;
-      this.showStreakCallout('breach', '💥 QUANTUM BREACH x50!', '+20 💎 BREACH BONUS', 20);
+      this.showStreakCallout('breach', 'COMBO x50', '+20 💎', 20);
     } else if (this.combo >= 75 && !this.comboMilestones[75]) {
       this.comboMilestones[75] = true;
-      this.showStreakCallout('supernova', '🔥 SUPERNOVA FURY x75!', '+35 💎 SUPERNOVA BONUS', 35);
+      this.showStreakCallout('supernova', 'COMBO x75', '+35 💎', 35);
     } else if (this.combo >= 100 && !this.comboMilestones[100]) {
       this.comboMilestones[100] = true;
-      this.showStreakCallout('singularity', '👑 SINGULARITY OVERLORD x100!', '+50 💎 OVERLORD BONUS', 50);
+      this.showStreakCallout('singularity', 'COMBO x100', '+50 💎', 50);
     } else if (this.combo >= 150 && !this.comboMilestones[150]) {
       this.comboMilestones[150] = true;
-      this.showStreakCallout('godengine', '⚡ HYPERDRIVE GOD-ENGINE x150! ⚡', '+100 💎 GOD-ENGINE BONUS', 100);
+      this.showStreakCallout('godengine', 'COMBO x150', '+100 💎', 100);
     }
 
     const chargeVal = enemy.isBoss ? 40 : (enemy.type === 'heavy_cruiser' ? 8 : 2);
@@ -3396,6 +3478,7 @@ class NeonOverdrive {
 
   gainXP(amount) {
     const p = this.player;
+    if (!p || p.isDead || this.state === 'dying' || this.state === 'gameover' || this.state === 'victory') return;
     p.xp += amount;
     if (this.missionManager) {
       this.missionManager.recordProgress('crystals', 1);
@@ -3652,8 +3735,10 @@ class NeonOverdrive {
         ctx.rotate(obj.rot);
         const isFlash = obj.flashTimer > 0;
         ctx.strokeStyle = isFlash ? '#ffffff' : '#00f3ff';
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = isFlash ? 20 : 10;
+        if (this.renderer && this.renderer.allowShadowBlur) {
+          ctx.shadowColor = '#00f3ff';
+          ctx.shadowBlur = isFlash ? 20 : 10;
+        }
         ctx.lineWidth = 2.2;
         ctx.fillStyle = 'rgba(6, 22, 38, 0.88)';
 
@@ -3694,8 +3779,10 @@ class NeonOverdrive {
         const coreCol = isArming ? '#ff0044' : (isActive ? '#bd00ff' : '#9900ff');
 
         ctx.strokeStyle = coreCol;
-        ctx.shadowColor = coreCol;
-        ctx.shadowBlur = 18;
+        if (this.renderer && this.renderer.allowShadowBlur) {
+          ctx.shadowColor = coreCol;
+          ctx.shadowBlur = 18;
+        }
         ctx.lineWidth = 2.5;
 
         ctx.rotate(obj.rot);
@@ -3723,8 +3810,10 @@ class NeonOverdrive {
         const isReady = obj.rechargeTimer <= 0;
         const riftCol = isReady ? '#00ffff' : 'rgba(0, 255, 255, 0.35)';
         ctx.strokeStyle = riftCol;
-        ctx.shadowColor = riftCol;
-        ctx.shadowBlur = isReady ? 22 : 6;
+        if (this.renderer && this.renderer.allowShadowBlur) {
+          ctx.shadowColor = riftCol;
+          ctx.shadowBlur = isReady ? 22 : 6;
+        }
         ctx.lineWidth = 3.0;
 
         const pulse = 1.0 + Math.sin(obj.pulsePhase) * 0.12;
@@ -3803,6 +3892,7 @@ class NeonOverdrive {
   // ==========================================
 
   triggerLevelUp() {
+    if (!this.player || this.player.isDead || this.state === 'dying' || this.state === 'gameover' || this.state === 'victory') return;
     const choices = this.generateUpgradeChoices();
 
     // Emergency safety guard: if choices are empty, immediately award surplus bonus and resume without getting stuck!
@@ -3840,7 +3930,7 @@ class NeonOverdrive {
         <div class="card-title">${choice.name}</div>
         <div class="card-level">${choice.isEvolution ? 'EVOLUTION AVAILABLE' : (choice.isNew ? 'NEW ITEM' : (choice.level ? (typeof choice.level === 'number' ? `LEVEL ${choice.level}` : choice.level) : 'SURPLUS MATRIX'))}</div>
         <div class="card-desc">${choice.desc}</div>
-        <button class="select-btn">SELECT UPGRADE [${index + 1}]</button>
+        <button class="select-btn">SELECT UPGRADE</button>
       `;
 
       card.addEventListener('mouseenter', () => {
@@ -3849,8 +3939,9 @@ class NeonOverdrive {
 
       card.addEventListener('click', () => {
         if (window.soundEngine) window.soundEngine.playUIClick();
-        this.applyUpgrade(choice);
         modal.classList.add('hidden');
+        if (!this.player || this.player.isDead || this.state === 'dying' || this.state === 'gameover' || this.state === 'victory') return;
+        this.applyUpgrade(choice);
         this.state = 'playing';
         this.showTouchControls();
         this.lastTime = performance.now();
@@ -3965,7 +4056,7 @@ class NeonOverdrive {
         icon: '🎯',
         tier: 'epic',
         level: droneLvl + 1,
-        desc: isRu ? ('Редкая поддержка: вызов дрона-снайпера с лазерным наведением мыши. Зажмите [ЛКМ] для стрельбы. +' + (droneLvl ? 60 : 160) + ' урона.') : ('Rare tactical air-support: sniper wingman with mouse laser reticle. Hold [LMB] to snipe. +' + (droneLvl ? 60 : 160) + ' damage.'),
+        desc: isRu ? ('Редкая поддержка: вызов дрона-снайпера с лазерным наведением. +' + (droneLvl ? 60 : 160) + ' урона.') : ('Rare tactical air-support: sniper wingman with laser targeting. +' + (droneLvl ? 60 : 160) + ' damage.'),
         isNew: droneLvl === 0
       });
     }
@@ -4136,10 +4227,18 @@ class NeonOverdrive {
 
   triggerPlayerDeathSequence() {
     const p = this.player;
-    if (!p) return;
+    if (!p || p.isDead || this.state === 'dying' || this.state === 'gameover') return;
     p.isDead = true;
     p.vx = 0;
     p.vy = 0;
+    this.state = 'dying';
+    this.hasActiveRun = false;
+    this.hideTouchControls();
+    const pm = document.getElementById('pauseMenu');
+    if (pm) pm.classList.add('hidden');
+    const lm = document.getElementById('levelUpModal');
+    if (lm) lm.classList.add('hidden');
+    if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
 
     // 1. Play massive multi-layered explosion audio
     if (window.soundEngine) {
@@ -4201,15 +4300,25 @@ class NeonOverdrive {
     }
 
     // 6. Dramatic 1.35s delay allowing the player to fully experience the explosion
-    setTimeout(() => {
-      this.triggerGameOver();
+    clearTimeout(this._deathTimeout);
+    this._deathTimeout = setTimeout(() => {
+      if (this.state === 'dying') {
+        this.triggerGameOver();
+      }
     }, 1350);
   }
 
   triggerGameOver() {
+    if (this.state === 'gameover') return;
+    clearTimeout(this._deathTimeout);
+    this._deathTimeout = null;
     this.state = 'gameover';
     this.needsStaticRender = true;
     this.hasActiveRun = false;
+    const pm = document.getElementById('pauseMenu');
+    if (pm) pm.classList.add('hidden');
+    const lm = document.getElementById('levelUpModal');
+    if (lm) lm.classList.add('hidden');
     if (typeof window.updateBridgeResumeButton === 'function') window.updateBridgeResumeButton();
     if (window.soundEngine) {
       window.soundEngine.stopMusic();
@@ -4444,31 +4553,35 @@ class NeonOverdrive {
     // 1. Synthwave Floor Grid (with dynamic sector matrix & interactive tech nodes)
     this.renderer.renderSynthwaveFloor(this.arenaSize, this.player);
 
-    // 2. Dynamic Lighting from player, missiles, shockwaves, and bosses (capped allocations)
-    const lights = [];
-    lights.push({
-      x: this.player.x,
-      y: this.player.y,
-      radius: 280,
-      color: this.player.isOverdrive ? 'rgba(255, 230, 0, 0.22)' : 'rgba(0, 243, 255, 0.16)'
-    });
-    const pbLen = Math.min(this.playerBullets.length, 12);
-    for (let i = 0; i < pbLen; i++) {
-      const b = this.playerBullets[i];
-      lights.push({ x: b.x, y: b.y, radius: b.isMissile ? 90 : 40, color: b.color });
-    }
-    const swLen = Math.min(this.shockwaves.length, 6);
-    for (let i = 0; i < swLen; i++) {
-      const sw = this.shockwaves[i];
-      lights.push({ x: sw.x, y: sw.y, radius: sw.radius, color: sw.color });
-    }
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
-      if (e.isBoss) {
-        lights.push({ x: e.x, y: e.y, radius: 340, color: e.color });
+    // 2. Dynamic Lighting from player, missiles, shockwaves, and bosses (reuse pooled array)
+    const lights = this._lightsPool || (this._lightsPool = []);
+    lights.length = 0;
+    if (this.renderer.enableDynamicLighting) {
+      lights.push({
+        x: this.player.x,
+        y: this.player.y,
+        radius: 280,
+        color: this.player.isOverdrive ? 'rgba(255, 230, 0, 0.22)' : 'rgba(0, 243, 255, 0.16)'
+      });
+      const pbCap = this.isMobilePhone ? 4 : 12;
+      const pbLen = Math.min(this.playerBullets.length, pbCap);
+      for (let i = 0; i < pbLen; i++) {
+        const b = this.playerBullets[i];
+        lights.push({ x: b.x, y: b.y, radius: b.isMissile ? 90 : 40, color: b.color });
       }
+      const swLen = Math.min(this.shockwaves.length, 6);
+      for (let i = 0; i < swLen; i++) {
+        const sw = this.shockwaves[i];
+        lights.push({ x: sw.x, y: sw.y, radius: sw.radius, color: sw.color });
+      }
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        if (e.isBoss) {
+          lights.push({ x: e.x, y: e.y, radius: 340, color: e.color });
+        }
+      }
+      this.renderer.renderDynamicLights(lights);
     }
-    this.renderer.renderDynamicLights(lights);
 
     // 3. Cryo Mines
     this.cryoMines.forEach((m) => {
@@ -4610,8 +4723,10 @@ class NeonOverdrive {
 
       // Top-center Chrono Indicator
       ctx.fillStyle = '#00f3ff';
-      ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 12;
+      if (this.renderer && this.renderer.allowShadowBlur) {
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 12;
+      }
       ctx.font = '700 16px "Orbitron", sans-serif';
       ctx.textAlign = 'center';
       const timeLeft = this.timeFreezeTimer.toFixed(1);
@@ -4666,16 +4781,14 @@ class NeonOverdrive {
     ctx.lineTo(tj.curX, tj.curY);
     ctx.stroke();
 
-    // Glowing thumb stick knob
-    const grad = ctx.createRadialGradient(tj.curX, tj.curY, 2, tj.curX, tj.curY, glowRadius);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.3, '#00ffff');
-    grad.addColorStop(1, 'rgba(0, 160, 255, 0.6)');
-    ctx.fillStyle = grad;
-    ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 10;
+    // Crisp thumb stick knob (no per-frame gradient or shadowBlur allocation)
+    ctx.fillStyle = 'rgba(0, 220, 255, 0.55)';
     ctx.beginPath();
-    ctx.arc(tj.curX, tj.curY, knobRadius, 0, Math.PI * 2);
+    ctx.arc(tj.curX, tj.curY, glowRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0ffff';
+    ctx.beginPath();
+    ctx.arc(tj.curX, tj.curY, knobRadius * 0.72, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -4737,31 +4850,56 @@ class NeonOverdrive {
       };
     }
     const h = this.hudElements;
+    const c = this._hudCache || (this._hudCache = {});
 
     const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
-    if (h.hpBar) h.hpBar.style.width = `${hpPct}%`;
-    if (h.hpText) h.hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    const hpW = `${hpPct.toFixed(1)}%`;
+    if (h.hpBar && c.hpW !== hpW) {
+      c.hpW = hpW;
+      h.hpBar.style.width = hpW;
+    }
+    const hpTxt = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    if (h.hpText && c.hpTxt !== hpTxt) {
+      c.hpTxt = hpTxt;
+      h.hpText.textContent = hpTxt;
+    }
 
-    if (h.shield) {
-      h.shield.textContent = p.shieldCount > 0 ? `🛡️ x${p.shieldCount}` : '';
+    const shieldTxt = p.shieldCount > 0 ? `🛡️ x${p.shieldCount}` : '';
+    if (h.shield && c.shieldTxt !== shieldTxt) {
+      c.shieldTxt = shieldTxt;
+      h.shield.textContent = shieldTxt;
     }
 
     const xpPct = Math.min(100, (p.xp / p.xpNeeded) * 100);
-    if (h.xpBar) h.xpBar.style.width = `${xpPct}%`;
-    if (h.level) h.level.textContent = `LVL ${p.level}`;
+    const xpW = `${xpPct.toFixed(1)}%`;
+    if (h.xpBar && c.xpW !== xpW) {
+      c.xpW = xpW;
+      h.xpBar.style.width = xpW;
+    }
+    const lvlTxt = `LVL ${p.level}`;
+    if (h.level && c.lvlTxt !== lvlTxt) {
+      c.lvlTxt = lvlTxt;
+      h.level.textContent = lvlTxt;
+    }
 
     const odPct = Math.min(100, (p.overdrive / p.maxOverdrive) * 100);
+    const odW = `${odPct.toFixed(1)}%`;
     if (h.odBar) {
-      h.odBar.style.width = `${odPct}%`;
-      if (p.isOverdrive) {
-        h.odBar.classList.add('overdrive-active');
-        if (h.odLabel) h.odLabel.textContent = `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`;
-      } else if (p.overdrive >= p.maxOverdrive) {
-        h.odBar.classList.add('overdrive-ready');
-        if (h.odLabel) h.odLabel.textContent = 'READY! PRESS [E]';
-      } else {
-        h.odBar.classList.remove('overdrive-active', 'overdrive-ready');
-        if (h.odLabel) h.odLabel.textContent = `OVERDRIVE ${Math.floor(odPct)}%`;
+      if (c.odW !== odW) {
+        c.odW = odW;
+        h.odBar.style.width = odW;
+      }
+      const odState = p.isOverdrive ? 'active' : (p.overdrive >= p.maxOverdrive ? 'ready' : 'charge');
+      if (c.odState !== odState) {
+        c.odState = odState;
+        h.odBar.classList.toggle('overdrive-active', odState === 'active');
+        h.odBar.classList.toggle('overdrive-ready', odState === 'ready');
+      }
+      const odTxt = p.isOverdrive
+        ? `OVERDRIVE ACTIVE [${p.overdriveTimer.toFixed(1)}s]`
+        : (p.overdrive >= p.maxOverdrive ? 'OVERDRIVE READY!' : `OVERDRIVE ${Math.floor(odPct)}%`);
+      if (h.odLabel && c.odTxt !== odTxt) {
+        h.odLabel.textContent = c.odTxt = odTxt;
       }
     }
 
@@ -4775,52 +4913,84 @@ class NeonOverdrive {
     const superName = (isRu && shipCfg && shipCfg.ultimateNameRu) ? shipCfg.ultimateNameRu : ((shipCfg && shipCfg.ultimateName) || (shipCfg && shipCfg.name) || (isRu ? 'Супер' : 'SUPER'));
 
     if (h.superBar) {
-      h.superBar.style.width = `${superPct}%`;
-      if (superCd <= 0) {
-        h.superBar.classList.add('super-ready');
-        if (h.superLabel) h.superLabel.innerHTML = `${superIcon} ${superName}: <strong>${isRu ? 'ГОТОВО! [Q]/[X]' : 'READY! [Q]/[X]'}</strong>`;
-      } else {
-        h.superBar.classList.remove('super-ready');
-        if (h.superLabel) h.superLabel.textContent = `${superIcon} ${superName} [${superCd.toFixed(1)}s]`;
+      const superW = `${superPct.toFixed(1)}%`;
+      if (c.superW !== superW) {
+        c.superW = superW;
+        h.superBar.style.width = superW;
+      }
+      const superReady = superCd <= 0;
+      if (c.superReady !== superReady) {
+        c.superReady = superReady;
+        h.superBar.classList.toggle('super-ready', superReady);
+      }
+      const superKey = superReady ? `${superIcon}|${superName}|ready|${isRu}` : `${superIcon}|${superName}|${superCd.toFixed(1)}`;
+      if (h.superLabel && c.superKey !== superKey) {
+        c.superKey = superKey;
+        if (superReady) {
+          h.superLabel.innerHTML = `${superIcon} ${superName}: <strong>${isRu ? 'ГОТОВО!' : 'READY!'}</strong>`;
+        } else {
+          h.superLabel.textContent = `${superIcon} ${superName} [${superCd.toFixed(1)}s]`;
+        }
       }
     }
 
     if (h.touchSuper) {
-      if (superCd <= 0) {
-        h.touchSuper.className = 'touch-action-btn ready pulse-cyan';
-        h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
-      } else {
-        h.touchSuper.className = 'touch-action-btn cooling';
-        h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px;">${superCd.toFixed(1)}s</span>`;
+      const tSupKey = superCd <= 0 ? `r|${superIcon}` : `c|${superIcon}|${superCd.toFixed(1)}`;
+      if (c.tSupKey !== tSupKey) {
+        c.tSupKey = tSupKey;
+        if (superCd <= 0) {
+          h.touchSuper.className = 'touch-action-btn ready pulse-cyan';
+          h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
+        } else {
+          h.touchSuper.className = 'touch-action-btn cooling';
+          h.touchSuper.innerHTML = `${superIcon}<span style="font-size: 8px; margin-top: 1px;">${superCd.toFixed(1)}s</span>`;
+        }
       }
     }
 
-    if (h.time) h.time.textContent = this.formatTime(this.gameTime);
-    if (h.kills) h.kills.textContent = `${this.kills} KILLS`;
+    const timeTxt = this.formatTime(this.gameTime);
+    if (h.time && c.timeTxt !== timeTxt) {
+      c.timeTxt = timeTxt;
+      h.time.textContent = timeTxt;
+    }
+    const killsTxt = `${this.kills} KILLS`;
+    if (h.kills && c.killsTxt !== killsTxt) {
+      c.killsTxt = killsTxt;
+      h.kills.textContent = killsTxt;
+    }
 
-    // Dynamic Touch Buttons Feedback (only on touch devices)
+    // Dynamic Touch Buttons Feedback (dirty-checked to avoid DOM thrashing mid-touch)
     if (this.isTouchDevice) {
       if (h.touchOd) {
-        if (p.isOverdrive) {
-          h.touchOd.className = 'touch-action-btn active';
-          h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">ACTIVE</span>`;
-        } else if (p.overdrive >= p.maxOverdrive) {
-          h.touchOd.className = 'touch-action-btn ready pulse-gold';
-          h.touchOd.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
-        } else {
-          h.touchOd.className = 'touch-action-btn charging';
-          h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">${Math.floor(odPct)}%</span>`;
+        const tOdKey = p.isOverdrive ? 'act' : (p.overdrive >= p.maxOverdrive ? 'rdy' : `ch|${Math.floor(odPct)}`);
+        if (c.tOdKey !== tOdKey) {
+          c.tOdKey = tOdKey;
+          if (p.isOverdrive) {
+            h.touchOd.className = 'touch-action-btn active';
+            h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">ACTIVE</span>`;
+          } else if (p.overdrive >= p.maxOverdrive) {
+            h.touchOd.className = 'touch-action-btn ready pulse-gold';
+            h.touchOd.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px; font-weight: 900;">READY!</span>`;
+          } else {
+            h.touchOd.className = 'touch-action-btn charging';
+            h.touchOd.innerHTML = `🔥<span style="font-size: 8px; margin-top: 1px;">${Math.floor(odPct)}%</span>`;
+          }
         }
       }
 
       if (h.touchDash) {
-        if (p.dashCooldownTimer > 0) {
-          h.touchDash.classList.add('cooling');
-          const sec = p.dashCooldownTimer.toFixed(1);
-          h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">${sec}s</span>`;
-        } else {
-          h.touchDash.classList.remove('cooling');
-          h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">DASH</span>`;
+        const dashCool = p.dashCooldownTimer > 0;
+        const tDashKey = dashCool ? `c|${p.dashCooldownTimer.toFixed(1)}` : 'rdy';
+        if (c.tDashKey !== tDashKey) {
+          c.tDashKey = tDashKey;
+          if (dashCool) {
+            h.touchDash.classList.add('cooling');
+            const sec = p.dashCooldownTimer.toFixed(1);
+            h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">${sec}s</span>`;
+          } else {
+            h.touchDash.classList.remove('cooling');
+            h.touchDash.innerHTML = `⚡<span style="font-size: 8px; margin-top: 1px;">DASH</span>`;
+          }
         }
       }
     }

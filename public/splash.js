@@ -6,23 +6,14 @@
 (function() {
   'use strict';
 
-  // Telemetry log lines during neural boot sequence
   const TELEMETRY_RU = [
-    'ИНИЦИАЛИЗАЦИЯ КВАНТОВОГО ЯДРА v2.088...',
-    'КАЛИБРОВКА ТАХИОННЫХ ДВИГАТЕЛЕЙ И ЩИТОВ...',
-    'СИНХРОНИЗАЦИЯ БОЕВЫХ АНГАРОВ И ЧЕРТЕЖЕЙ...',
-    'СКАНИРОВАНИЕ СЕКТОРА 7 НА АНОМАЛИИ БЕЗДНЫ...',
-    'ЗАГРУЗКА МАТРИЦЫ СИНЕРГИЙ ОРУЖИЯ...',
-    'ВСЕ СИСТЕМЫ В НОРМЕ. БОЕГОТОВНОСТЬ 100%.'
+    'ЗАГРУЗКА РЕСУРСОВ...',
+    'СИСТЕМЫ ГОТОВЫ.'
   ];
 
   const TELEMETRY_EN = [
-    'BOOTING QUANTUM KERNEL v2.088...',
-    'CALIBRATING TACHYON HYPERDRIVE & SHIELD EMITTERS...',
-    'SYNCHRONIZING STARFIGHTER COMBAT BAY...',
-    'SCANNING SECTOR 7 FOR VOID ANOMALIES & SWARM...',
-    'INITIALIZING WEAPON SYNERGY MATRIX...',
-    'ALL SYSTEMS NOMINAL. COMBAT READY 100%.'
+    'LOADING ASSETS...',
+    'SYSTEMS READY.'
   ];
 
   let isLoaded = false;
@@ -81,6 +72,7 @@
     // 1. Enter Fullscreen & Lock Landscape
     requestFullscreen();
     lockLandscape();
+    checkOrientation();
 
     // 2. Wake up Audio Engine with user gesture
     if (window.soundEngine) {
@@ -89,7 +81,7 @@
         if (window.soundEngine.ctx && window.soundEngine.ctx.state === 'suspended') {
           window.soundEngine.ctx.resume();
         }
-        window.soundEngine.playLevelUp(); // Satisfying sci-fi power-up chime
+        if (typeof window.soundEngine.playSortieLaunch === 'function') window.soundEngine.playSortieLaunch(); else window.soundEngine.playLevelUp();
       } catch (err) {
         console.warn('Sound engine init warning:', err);
       }
@@ -122,7 +114,7 @@
     const lines = lang === 'ru' ? TELEMETRY_RU : TELEMETRY_EN;
 
     const startTime = performance.now();
-    const duration = 2000; // 2 seconds smooth loading
+    const duration = 350; // Fast launch without artificial loader stall
 
     function update(now) {
       const elapsed = now - startTime;
@@ -145,8 +137,8 @@
         isLoaded = true;
         if (telemetry) {
           telemetry.textContent = lang === 'ru'
-            ? '⚡ ВСЕ СИСТЕМЫ В НОРМЕ. НАЖМИТЕ ДЛЯ СТАРТА'
-            : '⚡ ALL SYSTEMS ONLINE. PRESS ANYWHERE TO LAUNCH';
+            ? 'ГОТОВО К ЗАПУСКУ'
+            : 'READY TO LAUNCH';
         }
         if (launchBtn) {
           launchBtn.classList.remove('hidden');
@@ -207,6 +199,7 @@
     });
 
     checkOrientation();
+    setTimeout(checkOrientation, 150);
     startProgress();
   });
 

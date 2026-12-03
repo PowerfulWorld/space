@@ -1838,8 +1838,8 @@ body, html {
   box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
 }
 
-/* Responsive Scaling for Phones / Tablets */
-@media (max-width: 768px) {
+/* Responsive Scaling for Portrait Tablets / Narrow Windows */
+@media (max-width: 768px) and (min-height: 551px) {
   .hud-top {
     flex-wrap: wrap;
     gap: 8px;
@@ -2547,6 +2547,10 @@ body, html {
   text-align: center;
   padding: 30px;
   box-sizing: border-box;
+}
+
+.portrait-warning.hidden-override {
+  display: none !important;
 }
 
 @media screen and (orientation: portrait) and (max-width: 1024px) {
@@ -3960,6 +3964,9 @@ body, html {
 .command-center-overlay {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
   z-index: 95;
   display: flex;
   align-items: center;
@@ -3979,12 +3986,16 @@ body, html {
   z-index: 120 !important;
 }
 
+/* ============================================================================
+   COMMAND BRIDGE // AAA SCI-FI CYBERNETIC GLASS INTERFACE
+   ============================================================================ */
+
 .command-bridge-bg {
   position: absolute;
   inset: 0;
   background-size: cover;
   background-position: center;
-  filter: brightness(0.65) saturate(1.35) contrast(1.1);
+  filter: brightness(0.65) saturate(1.4) contrast(1.15);
   transform: scale(1.03);
   animation: bridgeBgDrift 28s ease-in-out infinite alternate;
   z-index: 1;
@@ -3999,8 +4010,10 @@ body, html {
 .command-bridge-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, transparent 35%, rgba(2, 4, 12, 0.85) 90%),
-              linear-gradient(to bottom, rgba(4, 7, 18, 0.75) 0%, transparent 20%, transparent 80%, rgba(3, 5, 14, 0.9) 100%);
+  background: 
+    radial-gradient(circle at center, transparent 30%, rgba(2, 4, 14, 0.88) 85%),
+    linear-gradient(to bottom, rgba(4, 7, 20, 0.8) 0%, transparent 18%, transparent 82%, rgba(2, 5, 16, 0.94) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.015) 0px, rgba(0, 243, 255, 0.015) 1px, transparent 1px, transparent 4px);
   pointer-events: none;
   z-index: 2;
 }
@@ -4016,14 +4029,31 @@ body, html {
   flex-direction: column !important;
   justify-content: space-between !important;
   padding: clamp(8px, 1.4vh, 14px) clamp(10px, 1.6vw, 20px) !important;
-  background: rgba(6, 10, 24, 0.92) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1.5px solid rgba(0, 243, 255, 0.5) !important;
+  background: radial-gradient(ellipse at 50% -10%, rgba(14, 25, 58, 0.94) 0%, rgba(5, 9, 22, 0.97) 100%) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1.5px solid rgba(0, 243, 255, 0.45) !important;
   border-radius: 14px !important;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 243, 255, 0.25) !important;
+  box-shadow: 
+    0 0 50px rgba(0, 243, 255, 0.22),
+    inset 0 0 35px rgba(0, 243, 255, 0.06),
+    0 25px 60px rgba(0, 0, 0, 0.95) !important;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+/* Ambient Top Shimmer Bar */
+.command-bridge-content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(0, 243, 255, 0.8) 25%, #ffffff 50%, rgba(217, 70, 239, 0.8) 75%, transparent 100%);
+  box-shadow: 0 0 12px #00f3ff;
+  pointer-events: none;
+  z-index: 20;
 }
 
 /* Top Tactical Status Bar */
@@ -4033,7 +4063,7 @@ body, html {
   align-items: center;
   width: 100%;
   padding-bottom: clamp(6px, 1vh, 10px);
-  border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+  border-bottom: 1px solid rgba(0, 243, 255, 0.22);
   flex-shrink: 0;
 }
 
@@ -4047,14 +4077,16 @@ body, html {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(0, 243, 255, 0.1);
-  border: 1px solid rgba(0, 243, 255, 0.4);
-  padding: 3px 8px;
-  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.15), rgba(0, 102, 255, 0.1));
+  border: 1.5px solid rgba(0, 243, 255, 0.5);
+  padding: 3px 9px;
+  border-radius: 8px;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.2);
 }
 
 .avatar-icon {
   font-size: clamp(14px, 2vh, 18px);
+  filter: drop-shadow(0 0 4px rgba(0, 243, 255, 0.6));
 }
 
 .pilot-rank-tag {
@@ -4063,6 +4095,7 @@ body, html {
   font-weight: 800;
   color: var(--neon-cyan);
   letter-spacing: 0.8px;
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
 }
 
 .pilot-info-box {
@@ -4076,28 +4109,49 @@ body, html {
   font-weight: 900;
   color: #ffffff;
   letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
 }
 
 .pilot-status-tag {
   font-size: clamp(8px, 1.2vh, 10px);
-  color: #00ff66;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  color: #00ff88;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pilot-status-tag::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+  animation: pulseGreen 2s infinite ease-in-out;
+}
+
+@keyframes pulseGreen {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
 }
 
 .bridge-wallet-pill {
   display: flex;
-  gap: clamp(6px, 1vw, 10px);
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 230, 0, 0.35);
-  padding: 3px 10px;
+  gap: clamp(6px, 1vw, 12px);
+  background: rgba(4, 8, 20, 0.7);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  padding: 3px 12px;
   border-radius: 20px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.1);
 }
 
 .wallet-stat {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: 'Orbitron', sans-serif;
   font-size: clamp(9px, 1.4vh, 12px);
   color: #ffffff;
@@ -4105,15 +4159,17 @@ body, html {
 
 .wallet-stat.best-score strong {
   color: var(--neon-gold);
-  text-shadow: 0 0 10px rgba(255, 230, 0, 0.6);
+  text-shadow: 0 0 10px rgba(255, 230, 0, 0.7);
 }
 
 .wallet-stat.credits strong {
   color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
 }
 
 .wallet-stat.warp-cores strong {
-  color: #d946ef;
+  color: #e879f9;
+  text-shadow: 0 0 10px rgba(232, 121, 249, 0.6);
 }
 
 .bridge-top-actions {
@@ -4122,14 +4178,53 @@ body, html {
   gap: 8px;
 }
 
+.lang-selector-container {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 243, 255, 0.08);
+  border: 1px solid rgba(0, 243, 255, 0.35);
+  padding: 2px 8px;
+  border-radius: 6px;
+  transition: border-color 0.2s ease;
+}
+
+.lang-selector-container:hover {
+  border-color: var(--neon-cyan);
+}
+
+.lang-select {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(8px, 1.3vh, 11px);
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.lang-select option {
+  background: #080e22;
+  color: #ffffff;
+}
+
 .bridge-util-btn {
   padding: 4px 10px !important;
   font-size: clamp(8px, 1.3vh, 11px) !important;
   letter-spacing: 0.5px;
-  border-color: rgba(0, 243, 255, 0.5) !important;
+  border-color: rgba(0, 243, 255, 0.45) !important;
+  background: rgba(0, 243, 255, 0.08) !important;
+  transition: all 0.2s ease !important;
 }
 
-/* Main Deck (2 Wide Panoramic Tactical Cards) */
+.bridge-util-btn:hover {
+  background: rgba(0, 243, 255, 0.22) !important;
+  border-color: var(--neon-cyan) !important;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.4) !important;
+}
+
+/* Main Deck: 2 Wide Panoramic Tactical Cards */
 .bridge-main-deck {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
@@ -4142,24 +4237,30 @@ body, html {
 
 .bridge-card {
   position: relative;
-  background: rgba(8, 14, 32, 0.85);
+  background: radial-gradient(ellipse at 50% 0%, rgba(12, 22, 48, 0.88) 0%, rgba(6, 12, 26, 0.94) 100%);
   border: 1.5px solid rgba(0, 243, 255, 0.35);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: clamp(8px, 1.4vh, 16px) clamp(10px, 1.5vw, 18px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.08);
+  box-shadow: 
+    0 0 30px rgba(0, 0, 0, 0.7),
+    inset 0 0 25px rgba(0, 243, 255, 0.06);
+  background-image: 
+    radial-gradient(rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .card-corner-bracket {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-color: var(--neon-cyan);
   pointer-events: none;
   z-index: 5;
+  filter: drop-shadow(0 0 4px var(--neon-cyan));
 }
 
 .card-corner-bracket.top-left { top: 4px; left: 4px; border-top: 2px solid; border-left: 2px solid; }
@@ -4180,6 +4281,7 @@ body, html {
   font-weight: 800;
   color: var(--neon-cyan);
   letter-spacing: 1.2px;
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
 }
 
 .game-branding-row {
@@ -4192,11 +4294,12 @@ body, html {
   font-family: 'Orbitron', sans-serif;
   font-size: clamp(14px, 2.4vh, 22px);
   font-weight: 900;
-  background: linear-gradient(135deg, #00f3ff 0%, #ffffff 50%, #ff00ea 100%);
+  background: linear-gradient(135deg, #00f3ff 0%, #ffffff 50%, #d946ef 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin: 0;
   letter-spacing: 1.5px;
+  filter: drop-shadow(0 0 12px rgba(0, 243, 255, 0.5));
 }
 
 .bridge-version-chip {
@@ -4204,15 +4307,20 @@ body, html {
   font-family: 'Orbitron', sans-serif;
   color: #ffaa00;
   font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 170, 0, 0.15);
+  border: 1px solid rgba(255, 170, 0, 0.3);
 }
 
 /* Left Card: Sector Command */
 .sector-command-strip {
   background: rgba(0, 243, 255, 0.05);
-  border: 1px solid rgba(0, 243, 255, 0.25);
+  border: 1.5px solid rgba(0, 243, 255, 0.3);
   border-radius: 8px;
   padding: clamp(4px, 0.8vh, 8px) clamp(6px, 1vw, 12px);
   margin-bottom: clamp(6px, 1vh, 10px);
+  box-shadow: inset 0 0 15px rgba(0, 243, 255, 0.04);
 }
 
 .sector-strip-label {
@@ -4226,26 +4334,40 @@ body, html {
   margin-bottom: 4px;
 }
 
+.sector-active-badge {
+  color: var(--neon-gold);
+  font-weight: 800;
+  text-shadow: 0 0 6px rgba(255, 215, 0, 0.6);
+}
+
 .sector-command-dropdown {
   width: 100%;
   font-family: 'Orbitron', sans-serif;
   font-size: clamp(8px, 1.4vh, 11px) !important;
   font-weight: 700;
-  padding: clamp(4px, 0.6vh, 6px) 8px !important;
-  background: #091024 !important;
-  border: 1px solid var(--neon-cyan) !important;
+  padding: clamp(5px, 0.7vh, 7px) 10px !important;
+  background: #081024 !important;
+  border: 1.5px solid rgba(0, 243, 255, 0.6) !important;
   color: #ffffff !important;
   border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sector-command-dropdown:hover, .sector-command-dropdown:focus {
+  border-color: var(--neon-cyan) !important;
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.4) !important;
 }
 
 .sector-objectives-preview {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(0, 243, 255, 0.15);
   border-radius: 8px;
   padding: clamp(6px, 1vh, 10px);
   display: flex;
   flex-direction: column;
   gap: clamp(3px, 0.6vh, 6px);
+  box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
 }
 
 .preview-title {
@@ -4269,16 +4391,18 @@ body, html {
 .directive-item.boss-target {
   color: #ffaa00;
   font-weight: 700;
+  text-shadow: 0 0 8px rgba(255, 170, 0, 0.5);
 }
 
+/* Primary Sortie Launch Button - AAA Centerpiece */
 .bridge-primary-launch-btn {
   position: relative;
   width: 100%;
   margin-top: clamp(6px, 1.2vh, 12px);
-  padding: clamp(8px, 1.8vh, 14px) clamp(12px, 2vw, 20px);
-  background: linear-gradient(135deg, rgba(0, 243, 255, 0.35) 0%, rgba(255, 0, 150, 0.35) 100%);
+  padding: clamp(9px, 1.9vh, 15px) clamp(12px, 2vw, 20px);
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.32) 0%, rgba(217, 70, 239, 0.32) 100%);
   border: 2px solid var(--neon-cyan);
-  border-radius: 8px;
+  border-radius: 10px;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -4286,18 +4410,49 @@ body, html {
   gap: 12px;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 20px rgba(0, 243, 255, 0.4), inset 0 0 14px rgba(0, 243, 255, 0.2);
+  box-shadow: 
+    0 0 25px rgba(0, 243, 255, 0.55),
+    inset 0 0 18px rgba(0, 243, 255, 0.25);
   overflow: hidden;
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+/* Continuous Light Shimmer Reflection */
+.bridge-primary-launch-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  transform: translateX(-150%) skewX(-25deg);
+  animation: launchShimmer 3.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes launchShimmer {
+  0% { transform: translateX(-150%) skewX(-25deg); }
+  35%, 100% { transform: translateX(250%) skewX(-25deg); }
 }
 
 .bridge-primary-launch-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 35px rgba(0, 243, 255, 0.7), inset 0 0 20px rgba(0, 243, 255, 0.4);
-  background: linear-gradient(135deg, rgba(0, 243, 255, 0.55) 0%, rgba(255, 0, 150, 0.55) 100%);
+  transform: translateY(-3px) scale(1.015);
+  box-shadow: 
+    0 0 45px rgba(0, 243, 255, 0.85),
+    0 0 20px rgba(217, 70, 239, 0.6),
+    inset 0 0 28px rgba(0, 243, 255, 0.4);
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.55) 0%, rgba(217, 70, 239, 0.55) 100%);
+  border-color: #ffffff;
+}
+
+.bridge-primary-launch-btn:active {
+  transform: translateY(1px) scale(0.99);
 }
 
 .launch-btn-icon {
-  font-size: clamp(14px, 2.2vh, 20px);
+  font-size: clamp(14px, 2.2vh, 22px);
+  filter: drop-shadow(0 0 8px #00f3ff);
 }
 
 .launch-btn-texts {
@@ -4308,19 +4463,20 @@ body, html {
 
 .btn-main-text {
   font-family: 'Orbitron', sans-serif;
-  font-size: clamp(11px, 2vh, 16px);
+  font-size: clamp(12px, 2.1vh, 17px);
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.8px;
   color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+  text-shadow: 0 0 12px rgba(0, 243, 255, 0.9), 0 0 4px #ffffff;
 }
 
 .btn-sub-text {
   font-family: 'Orbitron', sans-serif;
-  font-size: clamp(6px, 1.1vh, 8.5px);
-  letter-spacing: 1px;
+  font-size: clamp(6.5px, 1.1vh, 9px);
+  letter-spacing: 1.2px;
   color: var(--neon-gold);
-  font-weight: 700;
+  font-weight: 800;
+  text-shadow: 0 0 6px rgba(255, 215, 0, 0.6);
 }
 
 /* Right Card: Starfighter Showcase */
@@ -4336,7 +4492,8 @@ body, html {
   font-weight: 900;
   color: var(--neon-cyan);
   margin: 0;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
+  text-shadow: 0 0 10px rgba(0, 243, 255, 0.7);
 }
 
 .active-ship-class {
@@ -4353,9 +4510,14 @@ body, html {
   height: clamp(80px, 15vh, 145px);
   border-radius: 8px;
   overflow: hidden;
-  background: #020409;
-  border: 1px solid rgba(0, 243, 255, 0.3);
+  background: 
+    radial-gradient(circle at center, rgba(0, 243, 255, 0.08) 0%, rgba(2, 4, 10, 0.95) 80%),
+    linear-gradient(0deg, rgba(0, 243, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 243, 255, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+  border: 1.5px solid rgba(0, 243, 255, 0.4);
   margin-bottom: clamp(3px, 0.6vh, 6px);
+  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 243, 255, 0.15);
 }
 
 .ship-showcase-image {
@@ -4363,12 +4525,19 @@ body, html {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: contrast(1.1) brightness(1.05);
+  filter: contrast(1.15) brightness(1.1);
   transition: transform 0.4s ease;
+  animation: shipHoloFloat 3.8s ease-in-out infinite alternate;
+}
+
+@keyframes shipHoloFloat {
+  0% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.02); }
+  100% { transform: translateY(2px) scale(1.01); }
 }
 
 .ship-showcase-render-box:hover .ship-showcase-image {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
 .ship-scanner-line {
@@ -4378,7 +4547,7 @@ body, html {
   right: 0;
   height: 2px;
   background: linear-gradient(90deg, transparent 0%, #00f3ff 50%, transparent 100%);
-  box-shadow: 0 0 10px #00f3ff;
+  box-shadow: 0 0 12px #00f3ff, 0 0 4px #ffffff;
   animation: shipScanLine 3s infinite linear;
   pointer-events: none;
 }
@@ -4398,14 +4567,20 @@ body, html {
 }
 
 .spec-mini-item {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(0, 243, 255, 0.18);
+  background: rgba(4, 8, 20, 0.65);
+  border: 1px solid rgba(0, 243, 255, 0.25);
   border-radius: 6px;
   padding: 3px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.spec-mini-item:hover {
+  border-color: var(--neon-cyan);
+  background: rgba(0, 243, 255, 0.1);
 }
 
 .spec-label {
@@ -4431,8 +4606,8 @@ body, html {
 }
 
 .quick-chassis-btn {
-  background: rgba(12, 18, 38, 0.9);
-  border: 1px solid rgba(0, 243, 255, 0.3);
+  background: rgba(10, 18, 40, 0.9);
+  border: 1px solid rgba(0, 243, 255, 0.35);
   border-radius: 6px;
   padding: clamp(3px, 0.6vh, 6px) 3px;
   color: #94a3b8;
@@ -4449,32 +4624,35 @@ body, html {
 }
 
 .quick-chassis-btn:hover {
-  background: rgba(22, 34, 70, 0.95);
+  background: rgba(20, 36, 78, 0.95);
   color: #ffffff;
   border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+  transform: translateY(-1px);
 }
 
 .quick-chassis-btn.active {
-  background: linear-gradient(135deg, rgba(0, 243, 255, 0.25) 0%, rgba(0, 102, 255, 0.35) 100%);
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.3) 0%, rgba(0, 102, 255, 0.4) 100%);
   border-color: var(--neon-cyan);
   color: #ffffff;
-  box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.6), inset 0 0 8px rgba(0, 243, 255, 0.3);
 }
 
-/* Bottom Tactical Unified Dock (4 Consolidated AAA Modules) */
+/* Bottom Tactical Unified Dock (5 Consolidated AAA Modules) */
 .bridge-bottom-dock {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: clamp(4px, 0.8vw, 10px);
   width: 100%;
   flex-shrink: 0;
   padding-top: clamp(4px, 0.8vh, 8px);
-  border-top: 1px solid rgba(0, 243, 255, 0.2);
+  border-top: 1px solid rgba(0, 243, 255, 0.22);
   box-sizing: border-box;
 }
 
 .dock-tab-btn {
-  background: rgba(10, 16, 36, 0.85);
+  position: relative;
+  background: linear-gradient(180deg, rgba(12, 20, 44, 0.9) 0%, rgba(6, 12, 28, 0.95) 100%);
   border: 1.5px solid rgba(0, 243, 255, 0.3);
   border-radius: 8px;
   padding: clamp(5px, 0.9vh, 9px) clamp(6px, 0.7vw, 10px);
@@ -4486,18 +4664,37 @@ body, html {
   text-align: left;
   box-sizing: border-box;
   min-width: 0;
+  overflow: hidden;
+}
+
+.dock-tab-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--neon-cyan);
+  opacity: 0;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dock-tab-btn:hover {
-  background: rgba(18, 28, 62, 0.95);
+  background: linear-gradient(180deg, rgba(20, 36, 76, 0.95) 0%, rgba(10, 18, 42, 0.98) 100%);
   border-color: var(--neon-cyan);
   transform: translateY(-2px);
-  box-shadow: 0 4px 18px rgba(0, 243, 255, 0.35);
+  box-shadow: 0 4px 20px rgba(0, 243, 255, 0.4), inset 0 0 12px rgba(0, 243, 255, 0.15);
+}
+
+.dock-tab-btn:hover::after {
+  opacity: 1;
+  box-shadow: 0 0 8px #00f3ff;
 }
 
 .dock-tab-icon {
   font-size: clamp(12px, 1.8vh, 18px);
   flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(0, 243, 255, 0.5));
 }
 
 .dock-tab-texts {
@@ -4516,6 +4713,7 @@ body, html {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 0 0 6px rgba(0, 243, 255, 0.4);
 }
 
 .dock-tab-desc {
@@ -6651,5 +6849,233 @@ body, html {
   }
   .showcase-ship-name {
     font-size: 16px;
+  }
+}
+
+/* ============================================================================
+   MOBILE THERMAL OPTIMIZATION & MULTI-RESOLUTION PHONE RESPONSIVENESS
+   Eliminates GPU-heavy backdrop-filter blurs over live canvas & ensures
+   clean, non-overlapping layouts from 568x320 up to Galaxy S21 FE (800x360 / 914x412)
+   ============================================================================ */
+#startMenu.hidden *,
+#splashLoadingScreen[style*="display: none"] * {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .hud-xp-container,
+  .hud-badge,
+  .radar-box,
+  .hud-hp-box,
+  .hud-overdrive-box,
+  .hud-super-box,
+  .touch-action-btn,
+  .hud-mission-tracker,
+  .hyperspace-hud-banner,
+  .streak-callout,
+  .command-bridge-content,
+  .modal-content,
+  #startMenu .modal-content:not(.command-bridge-content),
+  .portrait-warning,
+  .viewport-lock-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .hud-xp-container,
+  .hud-badge,
+  .hud-hp-box,
+  .hud-overdrive-box,
+  .hud-super-box {
+    background: rgba(8, 12, 26, 0.88) !important;
+  }
+
+  .hud-mission-tracker {
+    background: rgba(6, 10, 22, 0.88) !important;
+  }
+
+  .command-bridge-bg {
+    animation: none !important;
+    filter: brightness(0.7) !important;
+  }
+}
+
+@media (max-height: 550px), (max-width: 950px) and (orientation: landscape) {
+  .hud-player-status {
+    width: clamp(138px, 21vw, 170px) !important;
+    top: max(6px, env(safe-area-inset-top)) !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+  }
+
+  .hp-meta,
+  .overdrive-meta,
+  .super-meta {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .hud-top {
+    margin-left: calc(clamp(138px, 21vw, 170px) + 8px) !important;
+    gap: clamp(4px, 0.8vw, 8px) !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .hud-xp-container {
+    flex: 1 1 100px !important;
+    min-width: 90px !important;
+    max-width: 240px !important;
+  }
+
+  .hud-stats-cluster {
+    flex-shrink: 0 !important;
+    gap: 4px !important;
+    margin-right: 38px !important;
+  }
+
+  .radar-box {
+    width: 68px !important;
+    height: 68px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #touchPauseBtn {
+    top: max(6px, env(safe-area-inset-top)) !important;
+    right: max(82px, calc(env(safe-area-inset-right) + 74px)) !important;
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  /* Position Mission Tracker cleanly BELOW Player HP/Overdrive/Super bars */
+  .hud-mission-tracker {
+    top: max(106px, calc(env(safe-area-inset-top) + 100px)) !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+    max-width: clamp(148px, 23vw, 195px) !important;
+    padding: 4px 7px !important;
+    gap: 2px !important;
+  }
+
+  .mission-sec-badge,
+  .mission-sec-name {
+    font-size: 7.5px !important;
+  }
+
+  .mission-task-row {
+    font-size: 8px !important;
+    gap: 3px !important;
+  }
+
+  /* Command Bridge Main Menu compact single-screen fit on S21 FE & small phones */
+  .command-bridge-content {
+    width: min(97vw, 1000px) !important;
+    max-height: min(96dvh, 760px) !important;
+    padding: 6px 10px !important;
+    overflow-y: auto !important;
+  }
+
+  .bridge-top-bar {
+    padding-bottom: 4px !important;
+    gap: 6px !important;
+  }
+
+  .bridge-main-deck {
+    margin: 5px 0 !important;
+    gap: 8px !important;
+  }
+
+  .bridge-card {
+    padding: 6px 8px !important;
+    overflow-y: auto !important;
+  }
+
+  .bridge-card-header {
+    margin-bottom: 3px !important;
+  }
+
+  .sector-command-strip {
+    padding: 4px 6px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .sector-objectives-preview {
+    padding: 4px 6px !important;
+    gap: 2px !important;
+  }
+
+  .bridge-primary-launch-btn {
+    margin-top: 4px !important;
+    padding: 7px 10px !important;
+  }
+
+  .ship-showcase-render-box {
+    height: clamp(50px, 14dvh, 96px) !important;
+    margin-bottom: 3px !important;
+  }
+
+  .ship-specs-mini-grid {
+    margin-bottom: 3px !important;
+  }
+
+  .quick-chassis-tabs {
+    margin-top: 3px !important;
+    gap: 3px !important;
+  }
+
+  .quick-chassis-btn {
+    padding: 3px 2px !important;
+    font-size: 6.5px !important;
+  }
+
+  .bridge-bottom-dock {
+    padding-top: 4px !important;
+    gap: 4px !important;
+  }
+
+  .dock-tab-btn {
+    padding: 4px 6px !important;
+  }
+
+  .dock-tab-desc {
+    display: none !important;
+  }
+}
+
+@media (max-width: 680px) and (orientation: landscape), (max-height: 350px) {
+  .hud-badge {
+    padding: 2px 5px !important;
+    font-size: 9px !important;
+  }
+
+  #touchDashBtn {
+    width: 56px !important;
+    height: 56px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    right: max(14px, env(safe-area-inset-right)) !important;
+  }
+
+  #touchSuperBtn {
+    width: 50px !important;
+    height: 50px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    right: max(76px, calc(env(safe-area-inset-right) + 64px)) !important;
+  }
+
+  #touchOverdriveBtn {
+    width: 48px !important;
+    height: 48px !important;
+    bottom: max(74px, calc(env(safe-area-inset-bottom) + 64px)) !important;
+    right: max(18px, calc(env(safe-area-inset-right) + 4px)) !important;
+  }
+
+  .ship-showcase-render-box {
+    height: 44px !important;
+  }
+
+  .directive-item {
+    font-size: 8px !important;
+  }
+
+  .spec-mini-item {
+    padding: 2px 3px !important;
   }
 }

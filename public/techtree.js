@@ -120,7 +120,7 @@ class TechTreeManager {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (!parsed.upgrades) parsed.upgrades = {};
-        if (typeof parsed.credits !== 'number') parsed.credits = 150;
+        if (typeof parsed.credits !== 'number') parsed.credits = 0;
         if (typeof parsed.warpCores !== 'number') parsed.warpCores = 0;
         return parsed;
       }
@@ -129,7 +129,7 @@ class TechTreeManager {
     }
 
     return {
-      credits: 150, // Starting bonus for new pilots
+      credits: 0, // Zero balance for new pilots
       warpCores: 0,
       totalRuns: 0,
       totalCreditsEarned: 0,
@@ -152,6 +152,27 @@ class TechTreeManager {
     } catch (e) {
       console.warn('Failed to save tech tree:', e);
     }
+  }
+
+  resetProgression() {
+    this.data = {
+      credits: 0,
+      warpCores: 0,
+      totalRuns: 0,
+      totalCreditsEarned: 0,
+      upgrades: {
+        hull: 0,
+        shields: 0,
+        thrusters: 0,
+        plasma: 0,
+        magnet: 0,
+        overdrive: 0,
+        crit: 0,
+        regen: 0
+      }
+    };
+    this.saveData();
+    this.updateHUDDisplay();
   }
 
   getCredits() {

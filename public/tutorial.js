@@ -39,9 +39,9 @@ class PilotAcademy {
         titleEn: 'STAGE 1: THRUSTERS & NAVIGATION',
         sub: 'УПРАВЛЕНИЕ ДВИЖЕНИЕМ КОРАБЛЯ',
         subEn: 'VESSEL MOVEMENT CONTROL',
-        desc: 'Используйте клавиши [W, A, S, D] (или экранный джойстик на мобильном) для управления кораблем. Совершите облет 3 голографических навигационных маяков.',
-        descEn: 'Use [W, A, S, D] (or the on-screen joystick on mobile) to maneuver. Fly through 3 holographic navigation beacons.',
-        highlight: 'controlsHint',
+        desc: 'Используйте экранный джойстик для управления кораблем. Совершите облет 3 голографических навигационных маяков.',
+        descEn: 'Use the on-screen joystick to maneuver your starfighter. Fly through 3 holographic navigation beacons.',
+        highlight: 'joystick',
         action: () => this.spawnWaypoints()
       },
       {
@@ -50,8 +50,8 @@ class PilotAcademy {
         titleEn: 'STAGE 2: TACTICAL PHASE DASH',
         sub: 'ТАКТИЧЕСКАЯ НЕУЯЗВИМОСТЬ И СБРАСЫВАНИЕ ПАРАЗИТОВ',
         subEn: 'INVULNERABILITY & SHAKING OFF PARASITES',
-        desc: 'Нажмите [ПРОБЕЛ] или [ПРАВУЮ КНОПКУ МЫШИ] (кнопку ⚡ DASH на телефоне). Рывок дает полную неуязвимость на 0.35с и стряхивает паразитов Void Leech. Преодолейте лазерный барьер!',
-        descEn: 'Press [SPACE] or [RIGHT MOUSE CLICK] (or ⚡ DASH on mobile). Dash grants 0.35s total invulnerability and purges clinging leeches. Dash through the laser barrier!',
+        desc: 'Нажмите кнопку [⚡ DASH] для фазового рывка. Рывок дает полную неуязвимость на 0.35с и стряхивает паразитов Void Leech. Преодолейте лазерный барьер!',
+        descEn: 'Tap [⚡ DASH] to perform a Phase Dash. Dash grants 0.35s total invulnerability and purges clinging leeches. Dash through the laser barrier!',
         highlight: 'dash',
         action: () => this.spawnLaserBarrier()
       },
@@ -61,8 +61,8 @@ class PilotAcademy {
         titleEn: 'STAGE 3: RADAR, TARGETING & EXP MATRIX',
         sub: 'ОБНАРУЖЕНИЕ ЦЕЛЕЙ И СБОР РЕСУРСОВ',
         subEn: 'HOSTILE DETECTION & XP HARVESTING',
-        desc: 'Обратите внимание на РАДАР вверху справа: красные точки — враги, желтые — боссы и кристаллы. Орудия ведут огонь автоматически (или направляйте мышь). Уничтожьте дронов и соберите кристаллы опыта!',
-        descEn: 'Observe the RADAR in top right: red dots are hostiles, gold dots are bosses and crystals. Weapons auto-target (or aim with mouse). Destroy training drones and collect EXP crystals!',
+        desc: 'Обратите внимание на РАДАР вверху справа: красные точки — враги, желтые — боссы и кристаллы. Орудия ведут огонь автоматически. Уничтожьте дронов и соберите кристаллы опыта!',
+        descEn: 'Observe the RADAR in top right: red dots are hostiles, gold dots are bosses and crystals. Weapons auto-target nearby threats. Destroy training drones and collect EXP crystals!',
         highlight: 'radar',
         action: () => this.spawnCombatDrones()
       },
@@ -83,8 +83,8 @@ class PilotAcademy {
         titleEn: 'STAGE 5: OVERDRIVE SUPREME PROTOCOL',
         sub: 'ТАКТИЧЕСКИЙ УЛЬТИМЕЙТ • ВСПЛЕСК МОЩИ',
         subEn: 'TACTICAL ULTIMATE • POWER SURGE',
-        desc: 'Когда нижняя шкала перегрузки заполнена на 100%, нажмите кнопку [E] / [F] (или 🔥 OVER на телефоне). Скорость возрастет в 2 раза, враги замедлятся, а урон удвоится. Уничтожьте бронированного титана!',
-        descEn: 'When the bottom gauge hits 100%, press [E] / [F] (or 🔥 OVER on mobile). Double speed, slowed hostiles, doubled firepower. Vaporize the armored titan-dummy!',
+        desc: 'Когда нижняя шкала перегрузки заполнена на 100%, нажмите кнопку [🔥 OVER]. Скорость возрастет в 2 раза, враги замедлятся, а урон удвоится. Уничтожьте бронированного титана!',
+        descEn: 'When the bottom gauge hits 100%, tap [🔥 OVER]. Double speed, slowed hostiles, doubled firepower. Vaporize the armored titan-dummy!',
         highlight: 'overdrive',
         action: () => this.spawnTitanDummy()
       },
@@ -255,22 +255,13 @@ class PilotAcademy {
     titleEl.textContent = isRu ? step.title : (step.titleEn || step.title);
     subEl.textContent = isRu ? step.sub : (step.subEn || step.sub);
 
-    const isTouch = this.game.isTouchDevice || this.game.isMobilePhone || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 950);
     let desc = isRu ? step.desc : (step.descEn || step.desc);
-    if (isTouch) {
-      if (step.id === 'navigation') {
-        desc = isRu ? 'Используйте экранный джойстик слева внизу для управления кораблем. Совершите облет 3 маяков.' : 'Drag the virtual touch joystick on the bottom-left to steer your starfighter. Fly through 3 holographic navigation beacons.';
-      } else if (step.id === 'dash') {
-        desc = isRu ? 'Нажмите кнопку [⚡ DASH] справа внизу. Рывок дает неуязвимость на 0.35с. Преодолейте барьер!' : 'Tap the [⚡ DASH] button on the bottom-right. Dash grants 0.35s total invulnerability and purges parasites. Dash through the laser barrier!';
-      } else if (step.id === 'overdrive') {
-        desc = isRu ? 'Когда нижняя шкала достигнет 100%, нажмите кнопку [🔥 OVER]. Ускоряет корабль, замедляет врагов и удваивает урон!' : 'When the bottom gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
-      }
-    } else {
-      if (step.id === 'navigation') {
-        desc = isRu ? 'Используйте [W, A, S, D] или Стрелки для управления кораблем. Совершите облет 3 навигационных маяков.' : 'Use [W, A, S, D] or Arrow Keys to maneuver your vessel. Fly through 3 holographic navigation beacons.';
-      } else if (step.id === 'dash') {
-        desc = isRu ? 'Нажмите [ПРОБЕЛ] или [ПРАВУЮ КНОПКУ МЫШИ] для рывка. Преодолейте лазерный барьер!' : 'Press [SPACE] or [RIGHT MOUSE CLICK] to Dash. Grants 0.35s invulnerability and clears clingers. Dash through the barrier!';
-      }
+    if (step.id === 'navigation') {
+      desc = isRu ? 'Используйте экранный джойстик слева внизу для управления кораблем. Совершите облет 3 маяков.' : 'Drag the virtual touch joystick on the bottom-left to steer your starfighter. Fly through 3 holographic navigation beacons.';
+    } else if (step.id === 'dash') {
+      desc = isRu ? 'Нажмите кнопку [⚡ DASH] справа внизу. Рывок дает неуязвимость на 0.35с. Преодолейте барьер!' : 'Tap the [⚡ DASH] button on the bottom-right. Dash grants 0.35s total invulnerability and purges parasites. Dash through the laser barrier!';
+    } else if (step.id === 'overdrive') {
+      desc = isRu ? 'Когда нижняя шкала достигнет 100%, нажмите кнопку [🔥 OVER]. Ускоряет корабль, замедляет врагов и удваивает урон!' : 'When the bottom gauge reaches 100%, tap the [🔥 OVER] button. Speeds up ship, slows hostiles, and doubles weapon damage!';
     }
     descEl.textContent = desc;
     btnEl.textContent = isRu ? step.btnText : (step.btnTextEn || 'CONTINUE');
@@ -331,8 +322,7 @@ class PilotAcademy {
       { x: center, y: center + 300, radius: 45, reached: false, label: 'GAMMA' }
     ];
     this.activeWaypointIndex = 0;
-    const moveHint = this.game.isTouchDevice ? 'JOYSTICK' : 'WASD';
-    this.updateHudTask(`THRUSTERS [${moveHint}]`, 'Reach beacons (0/3)');
+    this.updateHudTask('THRUSTERS [JOYSTICK]', 'Reach beacons (0/3)');
   }
 
   // Stage 2: Laser Barrier Dash
@@ -351,8 +341,7 @@ class PilotAcademy {
       completed: false
     };
 
-    const dashHint = this.game.isTouchDevice ? '⚡ DASH' : 'SPACE';
-    this.updateHudTask(`TACTICAL DASH [${dashHint}]`, 'Dash through barrier');
+    this.updateHudTask('TACTICAL DASH [⚡ DASH]', 'Dash through barrier');
   }
 
   // Stage 3: Combat drones & Radar
@@ -467,8 +456,7 @@ class PilotAcademy {
           this.activeWaypointIndex++;
           if (window.soundEngine) window.soundEngine.playGemPickup();
 
-          const moveHint = this.game.isTouchDevice ? 'JOYSTICK' : 'WASD';
-          this.updateHudTask(`THRUSTERS [${moveHint}]`, `Reach beacons (${this.activeWaypointIndex}/3)`);
+          this.updateHudTask('THRUSTERS [JOYSTICK]', `Reach beacons (${this.activeWaypointIndex}/3)`);
 
           if (this.activeWaypointIndex >= this.waypoints.length) {
             // Completed Step 1!

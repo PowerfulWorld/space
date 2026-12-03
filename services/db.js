@@ -94,10 +94,10 @@ class Database {
     this.data.gameProfiles[user.id] = {
       userId: user.id,
       codename: user.codename,
-      plasmaCredits: 500,
+      plasmaCredits: 0,
       accountLevel: 1,
       accountXp: 0,
-      unlockedShips: ['vortex_apex', 'solar_titan'],
+      unlockedShips: ['vortex_apex'],
       selectedShip: 'vortex_apex',
       skillTree: {
         hullArmor: 0,

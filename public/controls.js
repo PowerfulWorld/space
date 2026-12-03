@@ -57,7 +57,7 @@ const DEFAULT_BINDINGS = {
     padButtons: [0, 4, 7] // A, LB, RT
   },
   ultimate: {
-    labelRu: 'Суперспособность [Q]',
+    labelRu: 'Суперспособность',
     labelEn: 'Super-Ability (Ultimate)',
     keys: ['KeyQ'],
     mouseButtons: [],
@@ -527,8 +527,6 @@ class ControlsManager {
       const row = document.createElement('div');
       row.className = 'control-mapping-row';
 
-      // Keyboard label
-      const kbStr = act.keys.map(k => this.formatKeyLabel(k)).join(' / ') || '—';
       // Pad label
       const padStr = act.padButtons.map(b => this.formatPadButtonLabel(b)).join(' / ') || '—';
 
@@ -539,26 +537,12 @@ class ControlsManager {
         </div>
 
         <div class="control-device-col">
-          <span class="device-tag">${isRu ? '⌨️ КЛАВИАТУРА' : '⌨️ KEYBOARD'}</span>
-          <button class="key-binding-chip" data-action="${actionKey}" data-device="keyboard">
-            ${kbStr}
-          </button>
-        </div>
-
-        <div class="control-device-col">
-          <span class="device-tag">${isRu ? '🎮 XBOX ГЕЙМПАД' : '🎮 XBOX GAMEPAD'}</span>
+          <span class="device-tag">${isRu ? '🎮 ГЕЙМПАД' : '🎮 GAMEPAD'}</span>
           <button class="pad-binding-chip" data-action="${actionKey}" data-device="gamepad">
             ${padStr}
           </button>
         </div>
       `;
-
-      // Click to rebind keyboard
-      const kbBtn = row.querySelector('.key-binding-chip');
-      kbBtn.addEventListener('click', () => {
-        if (window.soundEngine) window.soundEngine.playUIClick();
-        this.startRebinding(actionKey, 'keyboard');
-      });
 
       // Click to rebind gamepad
       const padBtn = row.querySelector('.pad-binding-chip');
@@ -1010,6 +994,16 @@ class ControlsManager {
         } else if (window.gameInstance) {
           window.gameInstance.togglePause();
         }
+        return;
+      }
+
+      if (container.id === 'gameOverModal') {
+        const bridgeBtn = document.getElementById('btnGameOverBridge');
+        if (bridgeBtn) bridgeBtn.click();
+        return;
+      }
+
+      if (container.id === 'highScoreInputModal' || container.id === 'levelUpModal' || container.id === 'startMenu') {
         return;
       }
 

@@ -42,16 +42,6 @@ app.get('/download/neon-overdrive.apk', (req, res) => {
   }
 });
 
-// Serve Saved v1 Backup of Game if present
-app.get('/game-v1', (req, res) => {
-  const backupIndex = path.join(__dirname, 'public', 'game_v1_backup', 'index.html');
-  if (fs.existsSync(backupIndex)) {
-    res.sendFile(backupIndex);
-  } else {
-    res.redirect('/');
-  }
-});
-
 // -------------------------------------------------------------
 // PILOT AUTHENTICATION & CLOUD PROGRESSION API
 // -------------------------------------------------------------

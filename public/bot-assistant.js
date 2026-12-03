@@ -332,7 +332,8 @@ class BotAssistant {
     // Floating Holographic Assistant Widget in Bottom Left
     const widget = document.createElement('div');
     widget.id = 'ariaBotWidget';
-    widget.className = 'aria-bot-widget';
+    widget.className = 'aria-bot-widget hidden';
+    widget.style.display = 'none';
     widget.innerHTML = `
       <div class="aria-avatar-circle" id="ariaAvatarBtn">
         <div class="aria-hologram-glow"></div>
@@ -462,6 +463,11 @@ class BotAssistant {
   }
 
   say(text, customTitle = null, autoHideMs = 6000, audioFile = null) {
+    // Disabled unsolicited AI bot popups during combat
+    return;
+  }
+
+  _legacySay(text, customTitle = null, autoHideMs = 6000, audioFile = null) {
     const strings = this.getStrings();
 
     const box = document.getElementById('ariaDialogBox');
@@ -597,6 +603,11 @@ class BotAssistant {
   }
 
   initAudioAndVoices() {
+    // Voice assistant preloading disabled
+    return;
+  }
+
+  _legacyInitAudioAndVoices() {
     // Preload studio-recorded WAV voice assets
     const audioFiles = [
       'assets/audio/aria_tour_en_1.wav', 'assets/audio/aria_tour_en_2.wav', 'assets/audio/aria_tour_en_3.wav',

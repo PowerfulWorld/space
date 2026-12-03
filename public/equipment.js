@@ -160,8 +160,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Темное ядро сингулярности',
     icon: '🕳️',
     sellPrice: 460,
-    desc: '-30% Super-Ability [Q] cooldown, crystals attract through obstacles.',
-    descRu: '-30% Время отката Суперспособности [Q], кристаллы притягиваются сквозь стены.',
+    desc: '-30% Super-Ability cooldown, crystals attract through obstacles.',
+    descRu: '-30% Время отката Суперспособности, кристаллы притягиваются сквозь стены.',
     stats: { ultimateCooldownMult: -0.30, pickupRadius: 100 }
   },
   temporal_tachyon_drive: {
@@ -196,8 +196,8 @@ const EQUIPMENT_DATABASE = {
     nameRu: 'Ядро Творения Космического Уробороса',
     icon: '🐉',
     sellPrice: 1950,
-    desc: '+4.0 HP/s regen, +40% speed, +50% faster Ultimate [Q] charge.',
-    descRu: '+4.0 HP/сек реген, +40% скорость, +50% ускорение зарядки Ульты [Q].',
+    desc: '+4.0 HP/s regen, +40% speed, +50% faster Ultimate charge.',
+    descRu: '+4.0 HP/сек реген, +40% скорость, +50% ускорение зарядки Ульты.',
     stats: { hpRegen: 4.0, speedMult: 0.40, ultimateCooldownMult: -0.50 }
   },
   god_engine_singularity: {
@@ -457,6 +457,11 @@ class EquipmentManager {
     } catch (e) {
       console.warn('Error saving unlocked ships:', e);
     }
+  }
+
+  resetUnlockedShips() {
+    this.unlockedShips = ['vortex_apex'];
+    this.saveUnlockedShips();
   }
 
   isShipUnlocked(shipId) {

@@ -8,6 +8,7 @@ class SettingsManager {
     this.defaults = {
       // Graphics
       quality: 'high', // 'ultra', 'high', 'medium', 'low'
+      fpsLimit: 'auto', // 'auto' (60fps mobile / uncapped desktop), '60', '30', '120'
       bloom: true,
       scanlines: true,
       screenShake: 0.5, // 0.0 to 1.5 (0.5 is comfortable, cinema-grade recoil)
@@ -90,13 +91,19 @@ class SettingsManager {
     // Apply to CanvasRenderer if available
     if (window.gameInstance && window.gameInstance.renderer) {
       const r = window.gameInstance.renderer;
-      r.enableBloom = this.settings.bloom && this.settings.quality !== 'low';
+      // Keep expensive Skia Gaussian blur (shadowBlur) off on mobile unless explicitly Ultra
+      r.enableBloom = this.settings.bloom && this.settings.quality !== 'low' && (!r.isMobile || this.settings.quality === 'ultra');
+      r.allowShadowBlur = Boolean(r.enableBloom && !r.isMobile);
+      if (window.CanvasRenderer) window.CanvasRenderer.allowShadowBlur = r.allowShadowBlur;
       r.enableScanlines = this.settings.scanlines;
       r.enableDynamicLighting = this.settings.dynamicLighting && this.settings.quality !== 'low';
       r.showFps = this.settings.fpsCounter;
       r.shakeMultiplier = this.settings.screenShake;
 
-      // Update mobile camera zoom
+      // Update mobile camera zoom & FPS limit
+      if (typeof window.gameInstance.updateFpsLimit === 'function') {
+        window.gameInstance.updateFpsLimit();
+      }
       if (typeof window.gameInstance.getEffectiveZoom === 'function') {
         const zoom = window.gameInstance.getEffectiveZoom();
         r.camera.targetZoom = zoom;
